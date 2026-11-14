@@ -44,7 +44,7 @@ Bounds on these answers, chosen so no ordinary document reaches them:
 - An address whose trimmed length is over 2,000 characters is returned empty or left out. `ownSiteUrl` refuses such an address already, so results are the same. The number is `ownSiteUrl`'s own, written once.
 - At most 5,000 structured-data entities per page, each with its first two images (the caller only ever used two).
 - At most 200 distinct share addresses.
-- A cover sitemap gives at most 2,000,000 characters of each kind of `loc` text: no more than the largest sitemap that is fetched holds, so only a sitemap whose `loc` elements are nested inside each other loses anything.
+- A cover sitemap gives at most 3 × 1024 × 1024 characters of each kind of `loc` text: the number of bytes real covers fetch of a sitemap (`PAGE_MAX_BYTES`), so only a sitemap whose `loc` elements are nested inside each other loses anything. (This brief first said 2,000,000, the crawler's cap; the engineer measured that a full 3 MB sitemap of 120-character addresses then kept 16,666 of its 18,395.)
 - The link check needs `displayUrl` on both sides; the reader's copy sits beside a test that holds the two equal, as for `normUrl`.
 
 What an ordinary large page still gets: everything. The 1.5 MB pages above take 0.04 to 0.19 s in-process today and are far from every bound.
@@ -68,9 +68,15 @@ Time: the cover paths already carry a budget (25 s owner, 20 s automatic) that s
 - AC4. Memory: the 173 KB font page through each HTML caller gives that caller's unreadable outcome and the calling process is still running.
 - AC5. Outcomes as listed, each covered by a test through the public function.
 - AC6. Same results: a set of ordinary documents through `readPage`, `shareImages`, `pictureFromAddress`, `findSubjectPicture`, `extractPage`/`readUrl` and `checkLink` gives results identical to a record made by the same harness on `c14e3459`. Existing tests pass with no assertion changed (calls that became asynchronous gain an `await`).
-- AC7. Web process: `npm run build` passes, and under `next start` with dev stubs the owner's "picture from your site" action works in a browser (the reader runs inside the web process).
+- AC7. Web process: `npm run build` passes; under `next start` a read through the reader works inside the web process (a backlink re-check against locally served pages, stalling ones included, with the server still answering other requests); and the owner's "picture from your site" action works in a browser under `next dev` with dev stubs. (Dev stubs are off under `next start`, which sets `NODE_ENV=production`, so the stub site cannot be used there.)
 - AC8. `npm run typecheck` passes. Full suite: no failure that is not on the base.
 - AC9. File headers, `docs/CONTRACTS.md` (real covers) and any `DIVERGENCES.md` row that describes these reads say what now happens.
+
+## Decided during implementation
+- The caller's own lists are looked up, not searched. With the bounds above, `add` in `realCover/page.ts` still held the web process 883 ms on a page of 5,000 entities with images on 10,000 other hosts (`offSite.includes`, `pictures.find`). A set and a map replace the two searches; results are identical against the record; the delay is 18 ms.
+- A reader that cannot run while the home page is read for its share images throws, where the old catch-all would have answered "could not be read". It is not the page's fault and should be loud.
+- A page of 85,000 links took 10.4 s as a pack's source before and is unreadable after 5 s now.
+- Pull request 59 merged while this was being built (`main` `ead40f9b`); the branch is rebased onto it and its pull request targets `main`. The record of earlier results was made on `c14e3459`; the four callers are identical there and on `ead40f9b`.
 
 ## Out of scope
 - `linkcheck.ts` fetches with redirects followed and no private-address guard; `social/source.ts` has its own. Not parsing.
@@ -78,4 +84,4 @@ Time: the cover paths already carry a budget (25 s owner, 20 s automatic) that s
 - Robots checks and failed fetches in the crawler: session `crawl-robots-bounds`.
 
 ## Delivery
-Branch `kenny-dev/cheerio-users-reader`, stacked on `kenny-dev/bounded-page-parse` (`c14e3459`, pull request 59, open). Pull request against that branch, to be retargeted to `main` when 59 merges. No merge, no deploy.
+Branch `kenny-dev/cheerio-users-reader` on `main` `ead40f9b` (pull request 59 is merged). Pull request to `main`. No merge, no deploy.
