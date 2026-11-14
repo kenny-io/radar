@@ -351,7 +351,7 @@ function social(html) {
 }
 
 // --- Link verification: the page's link to the target, the first one whose rel is the expected one if any is. ---
-// displayUrl is backlinks/network.ts's; linkRead.test.ts holds the two equal on a table of addresses.
+// displayUrl is backlinks/network.ts's; backlinks/linkcheck.test.ts holds the two equal on a table of addresses.
 const displayUrl = u => u.trim().replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/[?#].*$/, '').replace(/\/$/, '');
 function link(html, base, target, expectRel) {
   const $ = cheerio.load(html);

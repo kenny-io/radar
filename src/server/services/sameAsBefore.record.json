@@ -2678,6 +2678,45 @@
     "https://lived.ae/media/hh.png"
    ]
   },
+  "bound: 5,000 entities, the last of them a blog post": {
+   "facts": {
+    "h1": "Places",
+    "entityNames": {
+     "entries": 5000,
+     "sha256": "9bdbb13b0a51aeacbbd29e99c3c7d647926cdc45f9480512f81f14c42a551c38"
+    },
+    "article": true,
+    "listing": false,
+    "pictures": {
+     "entries": 5000,
+     "sha256": "87b550e45edac71052380be26bb914a8842ad1c2be610b8e4f05c3cb83abe5f7"
+    },
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "bound: 200 share images": {
+   "facts": {
+    "h1": "Cards",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": {
+     "entries": 200,
+     "sha256": "264c1c0308075d4b5705039965f7d75411cbb0bf95e620624233d8090706bccd"
+    },
+    "offSite": [],
+    "shareKeys": {
+     "entries": 200,
+     "sha256": "9d636e76d09414dc11fe1df0f32d41a5196768fdcb4e917f0d2811ece62b1faa"
+    }
+   },
+   "share": {
+    "entries": 200,
+    "sha256": "0ef7b6062c051dd0758d90fdc260061f54fb14d0be1c0789b78d33aa8d1eef08"
+   }
+  },
   "ordinary: a blog index of 4,000 cards (1.5 MB), as an index": {
    "facts": {
     "h1": "Blog",
@@ -4417,6 +4456,53 @@
     "https://lived.ae/robots.txt",
     "https://lived.ae/places/shop",
     "https://lived.ae/p/front.jpg"
+   ]
+  },
+  "bound: a sitemap whose addresses come to 2,000,000 characters, the subject’s page last": {
+   "picture": {
+    "page": "https://lived.ae/property/wasl-611-al-warsan",
+    "src": "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75",
+    "w": 1200,
+    "h": 800,
+    "fit": "crop",
+    "alt": "Wasl 611 · photo 1",
+    "png": {
+     "type": "image/png",
+     "width": 1200,
+     "height": 628,
+     "complete": true
+    }
+   },
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/property/wasl-611-al-warsan",
+    "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75"
+   ]
+  },
+  "bound: a sitemap index whose addresses come to 2,000,000 characters, the site’s own sitemap last": {
+   "picture": {
+    "page": "https://lived.ae/property/wasl-611-al-warsan",
+    "src": "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75",
+    "w": 1200,
+    "h": 800,
+    "fit": "crop",
+    "alt": "Wasl 611 · photo 1",
+    "png": {
+     "type": "image/png",
+     "width": 1200,
+     "height": 628,
+     "complete": true
+    }
+   },
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/pages.xml",
+    "https://lived.ae/property/wasl-611-al-warsan",
+    "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75"
    ]
   },
   "a subject too short to look for": {

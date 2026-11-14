@@ -15,11 +15,26 @@ const img = (attrs: string) => `<img alt="Wasl 611" ${attrs}>`;
 /** An ordinary large page beside the two of stalling.fixtures.ts: a shop's home page, 1.5 MB at 2,500 products (the page
  *  the probes under .factory/bounded-page-parse measure). The 85,000 links of `ordinary.links` are ordinary for real
  *  covers and for link verification, and not for a pack's source, which took over ten seconds on them before: that
- *  page is with the stalling ones in sourcesUnreadable.test.ts. */
+ *  page is with the stalling ones in social/source.test.ts. */
 export const shop = (n = 2_500) => `<!doctype html><html lang="fr"><head><title>Shop</title><style>:root{--brand-primary:#2563eb}</style><link rel="apple-touch-icon" href="/apple.png"><meta property="og:image" content="/og.png"><meta name="theme-color" content="#0f766e"></head><body>`
   + `<header class="site-header"><div class="logo"><svg viewBox="0 0 10 10"><path fill="#0f766e" d="M0 0h10v10z"/></svg></div><nav>${rep(60, i => `<ul class="menu"><li><a href="/c/${i}">Category ${i}</a><ul>${rep(12, j => `<li><a href="/c/${i}/${j}">Sub ${j}</a></li>`)}</ul></li></ul>`)}</nav></header>`
   + `<main>${rep(n, i => `<div class="product-card" data-id="${i}"><div class="media"><picture><source srcset="/p/${i}.webp 400w, /p/${i}@2x.webp 800w" type="image/webp"><img src="/p/${i}.jpg" alt="Product ${i}" width="400" height="400"></picture></div><div class="info"><a class="title" href="/products/item-${i}">Product ${i} with a longer name</a><div class="price"><span class="was">$29.00</span><span class="now">$19.00</span></div><div class="rating"><span>★</span><span>★</span><span>★</span><span>★</span><span>☆</span></div><button type="button" class="add">Add to cart</button></div></div>`)}</main>`
   + `<footer>${rep(40, i => `<a href="/f/${i}">Footer ${i}</a>`)}</footer></body></html>`;
+
+// --- what the page reader gives at most, reached and not passed -----------------------------------------------------
+// Each of these is exactly as much as the reader gives of one thing, so all of it is given, as before. The same
+// documents with one more are in the tests of the bounds (realCover/unreadable.test.ts), where the one more is lost.
+
+/** A page of `n` structured-data entities. The last one makes the page an article. */
+export const entitiesPage = (n: number) => doc(ld({ '@graph': Array.from({ length: n }, (_, i) => ({ '@type': i === n - 1 ? 'BlogPosting' : 'Place', name: `Place ${i}`, image: `/m/e-${i}.jpg` })) }), '<h1>Places</h1>');
+/** A page of `n` share images. */
+export const sharePage = (n: number) => doc(rep(n, i => `<meta property="og:image" content="/cards/${i}.jpg">`), '<h1>Cards</h1>');
+const filler = (n: number) => 'https://other.example/' + 'f'.repeat(n - 'https://other.example/'.length);
+const full = (last: string, over: number) => [...Array.from({ length: 999 }, () => filler(2000)), filler(2000 - last.length + over), last];
+/** A sitemap whose addresses come to 2,000,000 characters and `over` more. The last is the subject's page; the others are on another host. */
+export const fullSitemap = (over = 0) => ({ xml: `<urlset>${full('https://lived.ae/property/wasl-611-al-warsan', over).map(l => `<url><loc>${l}</loc></url>`).join('')}</urlset>` });
+/** A sitemap index whose addresses come to 2,000,000 characters and `over` more. The last is the site's own sitemap of pages. */
+export const fullIndex = (over = 0) => ({ xml: `<sitemapindex>${full('https://lived.ae/pages.xml', over).map(l => `<sitemap><loc>${l}</loc></sitemap>`).join('')}</sitemapindex>` });
 
 // --- pages of the business's own site, as readPage and shareImages read them ----------------------------------------
 
@@ -172,6 +187,10 @@ export const COVER_PAGES: CoverPage[] = [
   { name: 'share: thirty distinct ones', html: doc(rep(30, i => `<meta property="og:image" content="/cards/${i}.jpg">`) + rep(10, i => `<meta name="twitter:image" content="/cards/${i * 2}.jpg">`), '') },
   { name: 'share: also a structured-data picture and an <img>', html: subjectPage({ name: 'Harbour House', share: 'https://lived.ae/media/hh.png', ld: { '@type': 'Place', name: 'Harbour House', image: 'https://www.lived.ae/media/hh.png?w=1200' }, main: '<img src="/media/hh.png" alt="Harbour House · photo 1" width="1600" height="900">' }) },
 
+  // As much as the page reader gives of one thing.
+  { name: 'bound: 5,000 entities, the last of them a blog post', html: entitiesPage(5_000) },
+  { name: 'bound: 200 share images', html: sharePage(200) },
+
   // Large and small ordinary pages.
   { name: 'ordinary: a blog index of 4,000 cards (1.5 MB), as an index', html: ordinary.blogIndex(), url: O + '/blog' },
   { name: 'ordinary: a blog index of 4,000 cards (1.5 MB), as a page', html: ordinary.blogIndex(), url: O + '/places/all' },
@@ -258,6 +277,8 @@ export const AUTO: AutoCase[] = [
   { name: 'ordinary: a blog index of 4,000 cards as the candidate', site: { ...home, [O + '/places/blog-index']: { html: ordinary.blogIndex() } }, rows: [{ url: O + '/places/blog-index', title: 'Blog', h1: 'Blog' }], subject: 'Blog', kind: 'product' },
   { name: 'ordinary: 85,000 links as the candidate', site: { ...home, [O + '/places/link-list']: { html: ordinary.links() } }, rows: [{ url: O + '/places/link-list', title: 'Link list — Lived', h1: null }], subject: 'Link list', kind: 'product' },
   { name: 'ordinary: a shop home page of 2,500 products as the candidate', site: { ...home, [O + '/places/shop']: { html: shop().replace('<main>', '<main><h1>Shop</h1><img src="/p/front.jpg" alt="Shop · photo 1" width="1600" height="900">') }, [O + '/p/front.jpg']: { picture: [1600, 900] } }, rows: [{ url: O + '/places/shop', title: 'Shop', h1: 'Shop' }], subject: 'Shop', kind: 'product' },
+  { name: 'bound: a sitemap whose addresses come to 2,000,000 characters, the subject’s page last', site: { ...wasl, [SITEMAP]: fullSitemap() }, subject: 'Wasl 611' },
+  { name: 'bound: a sitemap index whose addresses come to 2,000,000 characters, the site’s own sitemap last', site: { ...wasl, [SITEMAP]: fullIndex(), [O + '/pages.xml']: urlset([WASL_URL]) }, subject: 'Wasl 611' },
   { name: 'a subject too short to look for', site: { ...wasl, [SITEMAP]: urlset([WASL_URL]) }, subject: 'W 1' },
 ];
 
