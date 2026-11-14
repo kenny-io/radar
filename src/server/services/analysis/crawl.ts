@@ -7,16 +7,19 @@
 // the crawl). A crawl stops reading and returns what it has after MAX_UNREADABLE such documents, or when its documents
 // have had CRAWL_READ_MS of the reader between them: so one crawl costs the reader at most that plus one document's
 // limit, and the second try of a document that ended its first reader, which is not counted (a document that ends two
-// is counted as one limit; three of those end the crawl, so at most 15 s more).
+// is counted as one limit; three of those end the crawl, so at most 15 s more). That time is by the reader's own
+// clock, which starts when a document has arrived there: by the clock on the wall a crawl's reads take longer by what
+// it takes to send them (4.4 s more over 242 reads of the largest robots.txt text a crawl sends, 64.5 s in all).
 // Every analysis in this process uses the same reader, one document at a time, so one may wait for another's share.
+// Of a robots.txt the crawl uses the first MAX_ROBOTS_BYTES, in whole lines, and ignores the rest.
 // The robots.txt is asked about addresses in the reader too, and only about those the crawl is about to fetch: found
 // addresses wait unchecked in the order found, and ROBOTS_BATCH of them are checked when the crawl has fewer checked
 // ones than its next batch of requests needs. A check is a read like any other: one that fails counts as an
 // unreadable document and its addresses are not fetched. Two more bounds end a crawl with the pages it has: at most
 // MAX_ROBOTS_CHECKS addresses are checked, and at most MAX_REQUESTS addresses are asked for after the home page,
 // whatever became of them (only pages that are read count towards the hundred, so without it a site of dead links
-// would be asked for every one). With the requests before those (three tries for the home page, robots.txt, twelve
-// sitemaps) a crawl makes at most 416, each following at most five redirects.
+// would be asked for every one). With the addresses before those (three tries for the home page, robots.txt, twelve
+// sitemaps) a crawl asks for at most 416, each following at most five redirects: 2,496 requests at the very most.
 import dns from 'node:dns/promises';
 import net from 'node:net';
 import { env } from '../../env';

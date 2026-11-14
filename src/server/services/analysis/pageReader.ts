@@ -4,8 +4,8 @@
 // nested thousands deep), and a 173 KB page of unclosed formatting elements ends the process with "heap out of memory".
 // Nor can robots-parser: checking one address against a robots.txt costs up to the characters of its rules times the
 // characters of the address, which is 8.7 s for one address of 2,000 characters against 2 MB of wildcard rules.
-// So every cheerio call on a site's document, and every use of a site's robots.txt, runs in one child process, the
-// page reader:
+// So every cheerio call on a site's document, and every use the analysis crawl makes of a site's robots.txt, runs in
+// one child process, the page reader (real covers still parse a robots.txt in their own process: realCover/index.ts):
 //  - it is started on first use and reused, because starting one costs about as much as reading a large page;
 //  - it reads one document at a time and the others wait their turn;
 //  - a document gets PAGE_READ_MS of it, by the reader's own clock: a second thread inside the reader (its watchdog)
@@ -26,8 +26,12 @@
 // This process sends the text and gets plain data back; it runs no cheerio call on a site's document, parses no
 // robots.txt and matches no address against a rule. What it still does itself is small and bounded by what it sends
 // and what comes back:
-//  - it writes the document out as JSON (4 ms for 2 MB of ordinary text, 38 ms for 2 MB of control characters). A
-//    robots.txt is written out once for the crawl and once more for every batch of addresses checked against it;
+//  - it writes the document out as JSON: 4 ms for 2 MB of ordinary text; for 2 MB of control characters, which are
+//    six bytes of JSON each, 44 to 55 ms, and 49 to 88 ms when the text also holds a character outside Latin-1. A page
+//    or a sitemap is written out once. A robots.txt is written out once for the crawl and once more for every batch
+//    of addresses checked against it, up to 345 times in a crawl, which is why the crawler sends no more than its
+//    first 500 KiB (crawl.ts): for that much of control characters 8 to 11 ms a time and 21 ms at most, 2.3 to 4.3 s
+//    of this thread over a crawl made to check as often as it can (9 to 18 s before the 500 KiB);
 //  - for each address in an answer the crawler does a set lookup and keeps the address (crawl.ts). A page gives at
 //    most MAX_LINKS_CHARS of addresses (some 21,000 of the shortest) and a sitemap MAX_SITEMAP_URLS_CHARS. Measured:
 //    this process's 10 ms timer was 2 to 5 ms late for a page's 20,888 links, and between 6 and 37 ms over a dozen
