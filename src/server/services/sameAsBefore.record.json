@@ -1,0 +1,8423 @@
+{
+ "from": "c14e3459b4f4d48c5ded0611e6b3c847a3ee14b6",
+ "pages": {
+  "fixture: the home page": {
+   "facts": {
+    "h1": "Honest reviews of where you live",
+    "entityNames": [],
+    "article": false,
+    "listing": true,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/lived-social-preview.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/lived-social-preview.png"
+   ]
+  },
+  "fixture: a subject page tied by alt text": {
+   "facts": {
+    "h1": "Wasl 611",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75",
+      "alt": "Wasl 611 · photo 1",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/lived-social-preview.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/lived-social-preview.png"
+   ]
+  },
+  "fixture: a subject page tied by structured data": {
+   "facts": {
+    "h1": "Princess Tower",
+    "entityNames": [
+     "Princess Tower"
+    ],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/api/media/9zt4c0de1fg.jpg?bucket=properties",
+      "alt": "",
+      "from": "ld",
+      "of": "Princess Tower"
+     },
+     {
+      "url": "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F9zt4c0de1fg.jpg%3Fbucket%3Dproperties&w=1200&q=75",
+      "alt": "Princess Tower · photo 1",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/lived-social-preview.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/lived-social-preview.png"
+   ]
+  },
+  "fixture: one block of a development": {
+   "facts": {
+    "h1": "Wasl 611 Tower B",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/api/media/3hh8wq2zz0p.jpg?bucket=properties",
+      "alt": "Wasl 611 Tower B · photo 1",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/lived-social-preview.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/lived-social-preview.png"
+   ]
+  },
+  "fixture: a blog post": {
+   "facts": {
+    "h1": "Wasl 611 review: what tenants say",
+    "entityNames": [
+     "Wasl 611"
+    ],
+    "article": true,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/api/media/5tt1blog77x.png?bucket=blog",
+      "alt": "",
+      "from": "ld",
+      "of": "Wasl 611"
+     },
+     {
+      "url": "https://lived.ae/api/media/5tt1blog77x.png?bucket=blog",
+      "alt": "Illustration of Wasl 611",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/lived-social-preview.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/lived-social-preview.png"
+   ]
+  },
+  "fixture: a listing": {
+   "facts": {
+    "h1": "Wasl 611",
+    "entityNames": [
+     "Wasl 611"
+    ],
+    "article": false,
+    "listing": true,
+    "pictures": [
+     {
+      "url": "https://lived.ae/api/media/1aa2listing3.jpg?bucket=properties",
+      "alt": "Wasl 611",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/lived-social-preview.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/lived-social-preview.png"
+   ]
+  },
+  "ld: a graph, a typed graph holder, an array inside a graph": {
+   "facts": {
+    "h1": "",
+    "entityNames": [
+     "Harbour House",
+     "Inside an array"
+    ],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/m/graph-1.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Harbour House"
+     },
+     {
+      "url": "https://lived.ae/m/in-array.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Inside an array"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: an array of entities, several images each": {
+   "facts": {
+    "h1": "",
+    "entityNames": [
+     "Array one",
+     "Array two"
+    ],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/m/a1.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Array one"
+     },
+     {
+      "url": "https://lived.ae/m/a2.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Array one"
+     },
+     {
+      "url": "https://lived.ae/m/a-url.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Array two"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: an entity inside a property is not looked at": {
+   "facts": {
+    "h1": "",
+    "entityNames": [
+     "Outer"
+    ],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/m/content-only.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Outer"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: how deep an entity may sit": {
+   "facts": {
+    "h1": "",
+    "entityNames": [
+     "Three arrays deep",
+     "In a graph",
+     "Holder with its own graph"
+    ],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/m/deep-3.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Three arrays deep"
+     },
+     {
+      "url": "https://lived.ae/m/graph.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "In a graph"
+     },
+     {
+      "url": "https://lived.ae/m/holder.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Holder with its own graph"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: several blocks, some of them not JSON": {
+   "facts": {
+    "h1": "",
+    "entityNames": [
+     "First good block",
+     "White space around",
+     "Upper-case type attribute",
+     "A block in the body"
+    ],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/m/first.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "First good block"
+     },
+     {
+      "url": "https://lived.ae/m/spaced.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "White space around"
+     },
+     {
+      "url": "https://lived.ae/m/upper-type.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Upper-case type attribute"
+     },
+     {
+      "url": "https://lived.ae/m/body.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "A block in the body"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: types as written": {
+   "facts": {
+    "h1": "",
+    "entityNames": [
+     "https type",
+     "http type",
+     "upper-case address",
+     "prefixed",
+     "mixed array",
+     "empty type",
+     "lower-case generic"
+    ],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/m/t1.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "https type"
+     },
+     {
+      "url": "https://lived.ae/m/t2.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "http type"
+     },
+     {
+      "url": "https://lived.ae/m/t3.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "upper-case address"
+     },
+     {
+      "url": "https://lived.ae/m/t4.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "prefixed"
+     },
+     {
+      "url": "https://lived.ae/m/t6.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "mixed array"
+     },
+     {
+      "url": "https://lived.ae/m/t7.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "empty type"
+     },
+     {
+      "url": "https://lived.ae/m/t12.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "lower-case generic"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: image in every shape": {
+   "facts": {
+    "h1": "",
+    "entityNames": [
+     "a string",
+     "an array",
+     "objects in an array",
+     "url",
+     "contentUrl",
+     "empty url, then contentUrl",
+     "neither",
+     "a number",
+     "null",
+     "arrays in arrays",
+     "empty string",
+     "white space first",
+     "empty entries first",
+     "url that is not a string",
+     "the same twice",
+     "no image"
+    ],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/m/i1.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "a string"
+     },
+     {
+      "url": "https://lived.ae/m/i2.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "an array"
+     },
+     {
+      "url": "https://lived.ae/m/i3.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "an array"
+     },
+     {
+      "url": "https://lived.ae/m/i4.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "objects in an array"
+     },
+     {
+      "url": "https://lived.ae/m/i5.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "objects in an array"
+     },
+     {
+      "url": "https://lived.ae/m/i6.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "url"
+     },
+     {
+      "url": "https://lived.ae/m/i7.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "contentUrl"
+     },
+     {
+      "url": "https://lived.ae/m/i8.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "empty url, then contentUrl"
+     },
+     {
+      "url": "https://lived.ae/m/i9.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "arrays in arrays"
+     },
+     {
+      "url": "https://lived.ae/m/i10.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "arrays in arrays"
+     },
+     {
+      "url": "https://lived.ae/m/i12.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "white space first"
+     },
+     {
+      "url": "https://lived.ae/m/i14.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "empty entries first"
+     },
+     {
+      "url": "https://lived.ae/m/i15.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "empty entries first"
+     },
+     {
+      "url": "https://lived.ae/m/i18.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "the same twice"
+     },
+     {
+      "url": "https://lived.ae/m/i18.jpg",
+      "alt": "The same as a structured-data picture",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: names as written": {
+   "facts": {
+    "h1": "",
+    "entityNames": [
+     "Wasl 611",
+     "Café Müller &amp; Söhne"
+    ],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/m/n1.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Wasl 611"
+     },
+     {
+      "url": "https://lived.ae/m/n2.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Wasl 611"
+     },
+     {
+      "url": "https://lived.ae/m/n3.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Wasl 611"
+     },
+     {
+      "url": "https://lived.ae/m/n4.jpg",
+      "alt": "",
+      "from": "ld"
+     },
+     {
+      "url": "https://lived.ae/m/n5.jpg",
+      "alt": "",
+      "from": "ld"
+     },
+     {
+      "url": "https://lived.ae/m/n6.jpg",
+      "alt": "",
+      "from": "ld"
+     },
+     {
+      "url": "https://lived.ae/m/n7.jpg",
+      "alt": "",
+      "from": "ld"
+     },
+     {
+      "url": "https://lived.ae/m/n8.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Café Müller &amp; Söhne"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a Organization gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a WebSite gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a WebPage gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a BreadcrumbList gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a ListItem gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a ItemList gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": true,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a FAQPage gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a Question gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a Answer gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a Person gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a ImageObject gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a SearchAction gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a Review gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a Rating gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a AggregateRating gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a Comment gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a Offer gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a AggregateOffer gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a VideoObject gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a MediaObject gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a AudioObject gives no name and no picture": {
+   "facts": {
+    "h1": "Somewhere else",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a Article and what kind of page that makes": {
+   "facts": {
+    "h1": "Named",
+    "entityNames": [
+     "Named"
+    ],
+    "article": true,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/m/kind.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Named"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a BlogPosting and what kind of page that makes": {
+   "facts": {
+    "h1": "Named",
+    "entityNames": [
+     "Named"
+    ],
+    "article": true,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/m/kind.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Named"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a NewsArticle and what kind of page that makes": {
+   "facts": {
+    "h1": "Named",
+    "entityNames": [
+     "Named"
+    ],
+    "article": true,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/m/kind.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Named"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a TechArticle and what kind of page that makes": {
+   "facts": {
+    "h1": "Named",
+    "entityNames": [
+     "Named"
+    ],
+    "article": true,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/m/kind.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Named"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a CollectionPage and what kind of page that makes": {
+   "facts": {
+    "h1": "Named",
+    "entityNames": [
+     "Named"
+    ],
+    "article": false,
+    "listing": true,
+    "pictures": [
+     {
+      "url": "https://lived.ae/m/kind.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Named"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a SearchResultsPage and what kind of page that makes": {
+   "facts": {
+    "h1": "Named",
+    "entityNames": [
+     "Named"
+    ],
+    "article": false,
+    "listing": true,
+    "pictures": [
+     {
+      "url": "https://lived.ae/m/kind.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Named"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a Blog and what kind of page that makes": {
+   "facts": {
+    "h1": "Named",
+    "entityNames": [
+     "Named"
+    ],
+    "article": false,
+    "listing": true,
+    "pictures": [
+     {
+      "url": "https://lived.ae/m/kind.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Named"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a ItemList and what kind of page that makes": {
+   "facts": {
+    "h1": "Named",
+    "entityNames": [],
+    "article": false,
+    "listing": true,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a Report and what kind of page that makes": {
+   "facts": {
+    "h1": "Named",
+    "entityNames": [
+     "Named"
+    ],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/m/kind.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Named"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: a article and what kind of page that makes": {
+   "facts": {
+    "h1": "Named",
+    "entityNames": [
+     "Named"
+    ],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/m/kind.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Named"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: pictures on other hosts, invalid and over-long addresses": {
+   "facts": {
+    "h1": "",
+    "entityNames": [
+     "Other host",
+     "Invalid",
+     "Port and user",
+     "Exactly as long as allowed",
+     "One character too long",
+     "Too long, then two more",
+     "As long as allowed, in white space",
+     "Longer than allowed only with its white space",
+     "Subdomain, http",
+     "Backslash and control",
+     "Named like a card or a logo",
+     "A format Radar refuses"
+    ],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": {
+       "characters": 2000,
+       "sha256": "e4c14bdd1c2236ee5031e949a05acf0dda3129bd9a25f1a609f02cf2143a9be9"
+      },
+      "alt": "",
+      "from": "ld",
+      "of": "Exactly as long as allowed"
+     },
+     {
+      "url": "https://lived.ae/m/after-long.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Too long, then two more"
+     },
+     {
+      "url": {
+       "characters": 2000,
+       "sha256": "2f0431033ce9cd0b9e589b100c3e3ff30c9f0a8356bc8999b9a089e957dfd4a7"
+      },
+      "alt": "",
+      "from": "ld",
+      "of": "As long as allowed, in white space"
+     },
+     {
+      "url": {
+       "characters": 2013,
+       "sha256": "0bea2411db8ce58542b6b4c2eef8a3fe611d2c4e935c359032b737eaa02ac024"
+      },
+      "alt": "",
+      "from": "ld",
+      "of": "Longer than allowed only with its white space"
+     },
+     {
+      "url": "https://media.lived.ae/c.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Subdomain, http"
+     },
+     {
+      "url": "https://www.lived.ae/d.jpg",
+      "alt": "",
+      "from": "ld",
+      "of": "Subdomain, http"
+     }
+    ],
+    "offSite": [
+     "images.other.net",
+     "cdn.other.com"
+    ],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ld: three hundred entities in one graph": {
+   "facts": {
+    "h1": "",
+    "entityNames": [
+     "Place 1",
+     "Place 2",
+     "Place 4",
+     "Place 5",
+     "Place 7",
+     "Place 8",
+     "Place 10",
+     "Place 11",
+     "Place 13",
+     "Place 14",
+     "Place 16",
+     "Place 17",
+     "Place 19",
+     "Place 20",
+     "Place 22",
+     "Place 23",
+     "Place 25",
+     "Place 26",
+     "Place 28",
+     "Place 29",
+     "Place 31",
+     "Place 32",
+     "Place 34",
+     "Place 35",
+     "Place 37",
+     "Place 38",
+     "Place 40",
+     "Place 41",
+     "Place 43",
+     "Place 44",
+     "Place 46",
+     "Place 47",
+     "Place 49",
+     "Place 0",
+     "Place 3",
+     "Place 6",
+     "Place 9",
+     "Place 12",
+     "Place 15",
+     "Place 18",
+     "Place 21",
+     "Place 24",
+     "Place 27",
+     "Place 30",
+     "Place 33",
+     "Place 36",
+     "Place 39",
+     "Place 42",
+     "Place 45",
+     "Place 48"
+    ],
+    "article": false,
+    "listing": false,
+    "pictures": {
+     "entries": 400,
+     "sha256": "892ad93e527baffcfde8062b742000438367e4f95df65fd13fb2cd85904726b6"
+    },
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "h1: none": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "h1: the first has no text": {
+   "facts": {
+    "h1": "Wasl 611",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "h1: markup and line breaks inside": {
+   "facts": {
+    "h1": "Wasl 611 & CoTower",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "h1: long": {
+   "facts": {
+    "h1": "Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House Harbour House",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "h1: inside a heading": {
+   "facts": {
+    "h1": "Outer",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "og:type: as a property": {
+   "facts": {
+    "h1": "x",
+    "entityNames": [],
+    "article": true,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "og:type: as a name": {
+   "facts": {
+    "h1": "x",
+    "entityNames": [],
+    "article": true,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "og:type: upper case and padded": {
+   "facts": {
+    "h1": "x",
+    "entityNames": [],
+    "article": true,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "og:type: the first is empty": {
+   "facts": {
+    "h1": "x",
+    "entityNames": [],
+    "article": true,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "og:type: the first with a value wins": {
+   "facts": {
+    "h1": "x",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "og:type: a property of another name hides the name": {
+   "facts": {
+    "h1": "x",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "og:type: an empty property lets the name through": {
+   "facts": {
+    "h1": "x",
+    "entityNames": [],
+    "article": true,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "og:type: another kind, and in the body": {
+   "facts": {
+    "h1": "x",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "og:type: no content attribute": {
+   "facts": {
+    "h1": "x",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "address: /blog/why-wasl-611": {
+   "facts": {
+    "h1": "Wasl 611",
+    "entityNames": [],
+    "article": true,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/lived-social-preview.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/lived-social-preview.png"
+   ]
+  },
+  "address: /blog/": {
+   "facts": {
+    "h1": "Wasl 611",
+    "entityNames": [],
+    "article": false,
+    "listing": true,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/lived-social-preview.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/lived-social-preview.png"
+   ]
+  },
+  "address: /": {
+   "facts": {
+    "h1": "Wasl 611",
+    "entityNames": [],
+    "article": false,
+    "listing": true,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/lived-social-preview.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/lived-social-preview.png"
+   ]
+  },
+  "address: /news/page/2": {
+   "facts": {
+    "h1": "Wasl 611",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/lived-social-preview.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/lived-social-preview.png"
+   ]
+  },
+  "address: /tag/wasl-611": {
+   "facts": {
+    "h1": "Wasl 611",
+    "entityNames": [],
+    "article": false,
+    "listing": true,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/lived-social-preview.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/lived-social-preview.png"
+   ]
+  },
+  "address: /guides/moving/": {
+   "facts": {
+    "h1": "Wasl 611",
+    "entityNames": [],
+    "article": true,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/lived-social-preview.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/lived-social-preview.png"
+   ]
+  },
+  "address: /Search/wasl": {
+   "facts": {
+    "h1": "Wasl 611",
+    "entityNames": [],
+    "article": false,
+    "listing": true,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/lived-social-preview.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/lived-social-preview.png"
+   ]
+  },
+  "address: /property/wasl-611": {
+   "facts": {
+    "h1": "Wasl 611",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/lived-social-preview.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/lived-social-preview.png"
+   ]
+  },
+  "address: not an address": {
+   "facts": {
+    "h1": "Wasl 611",
+    "entityNames": [],
+    "article": false,
+    "listing": true,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "address: the page is on a subdomain": {
+   "facts": {
+    "h1": "Wasl 611",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://stay.lived.ae/m/rel.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/m/abs.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/lived-social-preview.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/lived-social-preview.png"
+   ]
+  },
+  "domain: with www.": {
+   "facts": {
+    "h1": "Wasl 611",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://www.lived.ae/m/rel.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://www.lived.ae/m/www.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "domain: upper case with a dot": {
+   "facts": {
+    "h1": "Wasl 611",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/m/rel.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/lived-social-preview.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/lived-social-preview.png"
+   ]
+  },
+  "domain: not a domain": {
+   "facts": {
+    "h1": "Wasl 611",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "img: sixty of them, the first forty are read": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/g/0.jpg",
+      "alt": "Photo 0",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/1.jpg",
+      "alt": "Photo 1",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/2.jpg",
+      "alt": "Photo 2",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/3.jpg",
+      "alt": "Photo 3",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/4.jpg",
+      "alt": "Photo 4",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/5.jpg",
+      "alt": "Photo 5",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/6.jpg",
+      "alt": "Photo 6",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/7.jpg",
+      "alt": "Photo 7",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/8.jpg",
+      "alt": "Photo 8",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/9.jpg",
+      "alt": "Photo 9",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/10.jpg",
+      "alt": "Photo 10",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/11.jpg",
+      "alt": "Photo 11",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/12.jpg",
+      "alt": "Photo 12",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/13.jpg",
+      "alt": "Photo 13",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/14.jpg",
+      "alt": "Photo 14",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/15.jpg",
+      "alt": "Photo 15",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/16.jpg",
+      "alt": "Photo 16",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/17.jpg",
+      "alt": "Photo 17",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/18.jpg",
+      "alt": "Photo 18",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/19.jpg",
+      "alt": "Photo 19",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/20.jpg",
+      "alt": "Photo 20",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/21.jpg",
+      "alt": "Photo 21",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/22.jpg",
+      "alt": "Photo 22",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/23.jpg",
+      "alt": "Photo 23",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/24.jpg",
+      "alt": "Photo 24",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/25.jpg",
+      "alt": "Photo 25",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/26.jpg",
+      "alt": "Photo 26",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/27.jpg",
+      "alt": "Photo 27",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/28.jpg",
+      "alt": "Photo 28",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/29.jpg",
+      "alt": "Photo 29",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/30.jpg",
+      "alt": "Photo 30",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/31.jpg",
+      "alt": "Photo 31",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/32.jpg",
+      "alt": "Photo 32",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/33.jpg",
+      "alt": "Photo 33",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/34.jpg",
+      "alt": "Photo 34",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/35.jpg",
+      "alt": "Photo 35",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g/36.jpg",
+      "alt": "Photo 36",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "img: page furniture": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/f/main.jpg",
+      "alt": "x",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/f/class-header.jpg",
+      "alt": "x",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/f/article.jpg",
+      "alt": "x",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "img: hidden and decorative": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/a/3.jpg",
+      "alt": "aria-hidden=false",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/a/4.jpg",
+      "alt": "aria-hidden",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/a/7.jpg",
+      "alt": "role=none",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/a/8.jpg",
+      "alt": "role=img",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/a/9.jpg",
+      "alt": "hidden",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/a/10.jpg",
+      "alt": "style=display:none",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "img: declared sizes": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/s/1.jpg",
+      "alt": "width=200",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/s/3.jpg",
+      "alt": "height=200",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/s/6.jpg",
+      "alt": "width=250PX",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/s/7.jpg",
+      "alt": "width=100%",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/s/8.jpg",
+      "alt": "width=auto",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/s/11.jpg",
+      "alt": "width=0200",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/s/13.jpg",
+      "alt": "width=",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/s/14.jpg",
+      "alt": "width=2e2",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/s/16.jpg",
+      "alt": "width=-5",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "img: srcset": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/a-800.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/b-1600.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/c.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/d.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/cdn-cgi/w_1600,q_80/e.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/f-1.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/g-1200.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/h-2.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/i-3.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/j-2.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/k.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/l.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/m-1.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/n-2.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/o-1400.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/q.jpg?w=1&h=2,3",
+      "alt": "Wasl 611",
+      "from": "img"
+     }
+    ],
+    "offSite": [
+     "cdn.other.com"
+    ],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "img: lazy loading and inline data": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/lazy.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/lazy2.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/lazy3.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/lazy4.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/l-1400.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/spaced.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/only-set.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/both-a.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/real.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "img: inside <picture>": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/p1-1200.webp",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p2-1300.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p3.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p4-1250.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p5-1400.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p6-a.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p7.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p8.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "img: alt text, and the same picture twice": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/t/a.jpg",
+      "alt": "The first alt",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/t/b.jpg",
+      "alt": "Kept",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/t/c.jpg",
+      "alt": "Café & bar \"x\"",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "img: names, formats, other hosts and addresses that are not addresses": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/img/logotype-history.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/iconic-tower.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/logo/wasl-611.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/wasl-611.webp",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://media.lived.ae/wasl-own.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/Caps.JPG",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/dot.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/property/wasl-611-al-warsan?only=query",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/property/wasl-611-al-warsan",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": {
+       "characters": 2000,
+       "sha256": "e4c14bdd1c2236ee5031e949a05acf0dda3129bd9a25f1a609f02cf2143a9be9"
+      },
+      "alt": "Wasl 611",
+      "from": "img"
+     }
+    ],
+    "offSite": [
+     "cdn.other.com",
+     "lived.ae.evil.com",
+     "notlived.ae"
+    ],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "share: every tag that carries one": {
+   "facts": {
+    "h1": "Wasl 611",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/card.png",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/card-secure.png",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/card-tw.png",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/card-tw-src.png",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/card-link.png",
+      "alt": "",
+      "from": "share"
+     }
+    ],
+    "offSite": [
+     "cdn.other.com"
+    ],
+    "shareKeys": [
+     "lived.ae/card.png",
+     "lived.ae/card-secure.png",
+     "lived.ae/card-tw.png",
+     "lived.ae/card-tw-src.png",
+     "lived.ae/card-link.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/card.png",
+    "https://lived.ae/card-secure.png",
+    "https://lived.ae/card-tw.png",
+    "https://lived.ae/card-tw-src.png",
+    "https://lived.ae/card-link.png"
+   ]
+  },
+  "share: the order is by tag, not by place in the page": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/1.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/1b.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/1c-in-the-body.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/2.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/3.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/4.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/5.jpg",
+      "alt": "",
+      "from": "share"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/1.jpg",
+     "lived.ae/1b.jpg",
+     "lived.ae/1c-in-the-body.jpg",
+     "lived.ae/2.jpg",
+     "lived.ae/3.jpg",
+     "lived.ae/4.jpg",
+     "lived.ae/5.jpg"
+    ]
+   },
+   "share": [
+    "https://lived.ae/1.jpg",
+    "https://lived.ae/1b.jpg",
+    "https://lived.ae/1c-in-the-body.jpg",
+    "https://lived.ae/2.jpg",
+    "https://lived.ae/3.jpg",
+    "https://lived.ae/4.jpg",
+    "https://lived.ae/5.jpg"
+   ]
+  },
+  "share: keys and values as written": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/name.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/padded.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/empty-property.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/property.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/rel-upper.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/rel-padded.jpg",
+      "alt": "",
+      "from": "share"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/name.jpg",
+     "lived.ae/padded.jpg",
+     "lived.ae/empty-property.jpg",
+     "lived.ae/property.jpg",
+     "lived.ae/rel-upper.jpg",
+     "lived.ae/rel-padded.jpg"
+    ]
+   },
+   "share": [
+    "https://lived.ae/name.jpg",
+    "https://lived.ae/padded.jpg",
+    "https://lived.ae/empty-property.jpg",
+    "https://lived.ae/property.jpg",
+    "https://lived.ae/rel-upper.jpg",
+    "https://lived.ae/rel-padded.jpg"
+   ]
+  },
+  "share: the same address more than once, in more than one form": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/same.jpg",
+      "alt": "Wasl 611",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/same.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://www.lived.ae/same.jpg?v=2",
+      "alt": "",
+      "from": "share"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/same.jpg"
+    ]
+   },
+   "share": [
+    "https://lived.ae/same.jpg",
+    "https://www.lived.ae/same.jpg?v=2"
+   ]
+  },
+  "share: other hosts, addresses that are not addresses, over-long ones": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": {
+       "characters": 2000,
+       "sha256": "2f0431033ce9cd0b9e589b100c3e3ff30c9f0a8356bc8999b9a089e957dfd4a7"
+      },
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://media.lived.ae/card.png",
+      "alt": "",
+      "from": "share"
+     }
+    ],
+    "offSite": [
+     "cdn.other.com",
+     "cards.other.net"
+    ],
+    "shareKeys": [
+     {
+      "characters": 1992,
+      "sha256": "983ade8e4bd2dbe841fe675f8f3019bb51a7047b50b511ad7a8a46d8d5dfd390"
+     },
+     "media.lived.ae/card.png",
+     "lived.ae/og.png",
+     "lived.ae/api/og",
+     "lived.ae/img/logo.png",
+     "lived.ae/card.svg"
+    ]
+   },
+   "share": [
+    {
+     "characters": 2000,
+     "sha256": "2f0431033ce9cd0b9e589b100c3e3ff30c9f0a8356bc8999b9a089e957dfd4a7"
+    },
+    "https://media.lived.ae/card.png",
+    "https://lived.ae/og.png",
+    "https://lived.ae/api/og?title=x",
+    "https://lived.ae/img/logo.png",
+    "https://lived.ae/card.svg"
+   ]
+  },
+  "share: thirty distinct ones": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/cards/0.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/1.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/2.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/3.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/4.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/5.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/6.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/7.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/8.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/9.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/10.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/11.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/12.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/13.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/14.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/15.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/16.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/17.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/18.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/19.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/20.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/21.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/22.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/23.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/24.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/25.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/26.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/27.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/28.jpg",
+      "alt": "",
+      "from": "share"
+     },
+     {
+      "url": "https://lived.ae/cards/29.jpg",
+      "alt": "",
+      "from": "share"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/cards/0.jpg",
+     "lived.ae/cards/1.jpg",
+     "lived.ae/cards/2.jpg",
+     "lived.ae/cards/3.jpg",
+     "lived.ae/cards/4.jpg",
+     "lived.ae/cards/5.jpg",
+     "lived.ae/cards/6.jpg",
+     "lived.ae/cards/7.jpg",
+     "lived.ae/cards/8.jpg",
+     "lived.ae/cards/9.jpg",
+     "lived.ae/cards/10.jpg",
+     "lived.ae/cards/11.jpg",
+     "lived.ae/cards/12.jpg",
+     "lived.ae/cards/13.jpg",
+     "lived.ae/cards/14.jpg",
+     "lived.ae/cards/15.jpg",
+     "lived.ae/cards/16.jpg",
+     "lived.ae/cards/17.jpg",
+     "lived.ae/cards/18.jpg",
+     "lived.ae/cards/19.jpg",
+     "lived.ae/cards/20.jpg",
+     "lived.ae/cards/21.jpg",
+     "lived.ae/cards/22.jpg",
+     "lived.ae/cards/23.jpg",
+     "lived.ae/cards/24.jpg",
+     "lived.ae/cards/25.jpg",
+     "lived.ae/cards/26.jpg",
+     "lived.ae/cards/27.jpg",
+     "lived.ae/cards/28.jpg",
+     "lived.ae/cards/29.jpg"
+    ]
+   },
+   "share": [
+    "https://lived.ae/cards/0.jpg",
+    "https://lived.ae/cards/1.jpg",
+    "https://lived.ae/cards/2.jpg",
+    "https://lived.ae/cards/3.jpg",
+    "https://lived.ae/cards/4.jpg",
+    "https://lived.ae/cards/5.jpg",
+    "https://lived.ae/cards/6.jpg",
+    "https://lived.ae/cards/7.jpg",
+    "https://lived.ae/cards/8.jpg",
+    "https://lived.ae/cards/9.jpg",
+    "https://lived.ae/cards/10.jpg",
+    "https://lived.ae/cards/11.jpg",
+    "https://lived.ae/cards/12.jpg",
+    "https://lived.ae/cards/13.jpg",
+    "https://lived.ae/cards/14.jpg",
+    "https://lived.ae/cards/15.jpg",
+    "https://lived.ae/cards/16.jpg",
+    "https://lived.ae/cards/17.jpg",
+    "https://lived.ae/cards/18.jpg",
+    "https://lived.ae/cards/19.jpg",
+    "https://lived.ae/cards/20.jpg",
+    "https://lived.ae/cards/21.jpg",
+    "https://lived.ae/cards/22.jpg",
+    "https://lived.ae/cards/23.jpg",
+    "https://lived.ae/cards/24.jpg",
+    "https://lived.ae/cards/25.jpg",
+    "https://lived.ae/cards/26.jpg",
+    "https://lived.ae/cards/27.jpg",
+    "https://lived.ae/cards/28.jpg",
+    "https://lived.ae/cards/29.jpg"
+   ]
+  },
+  "share: also a structured-data picture and an <img>": {
+   "facts": {
+    "h1": "Harbour House",
+    "entityNames": [
+     "Harbour House"
+    ],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://www.lived.ae/media/hh.png?w=1200",
+      "alt": "",
+      "from": "ld",
+      "of": "Harbour House"
+     },
+     {
+      "url": "https://lived.ae/media/hh.png",
+      "alt": "Harbour House · photo 1",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/media/hh.png",
+      "alt": "",
+      "from": "share"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/media/hh.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/media/hh.png"
+   ]
+  },
+  "ordinary: a blog index of 4,000 cards (1.5 MB), as an index": {
+   "facts": {
+    "h1": "Blog",
+    "entityNames": [],
+    "article": false,
+    "listing": true,
+    "pictures": [
+     {
+      "url": "https://lived.ae/img/0.jpg",
+      "alt": "Post 0",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/1.jpg",
+      "alt": "Post 1",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/2.jpg",
+      "alt": "Post 2",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/3.jpg",
+      "alt": "Post 3",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/4.jpg",
+      "alt": "Post 4",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/5.jpg",
+      "alt": "Post 5",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/6.jpg",
+      "alt": "Post 6",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/7.jpg",
+      "alt": "Post 7",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/8.jpg",
+      "alt": "Post 8",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/9.jpg",
+      "alt": "Post 9",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/10.jpg",
+      "alt": "Post 10",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/11.jpg",
+      "alt": "Post 11",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/12.jpg",
+      "alt": "Post 12",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/13.jpg",
+      "alt": "Post 13",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/14.jpg",
+      "alt": "Post 14",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/15.jpg",
+      "alt": "Post 15",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/16.jpg",
+      "alt": "Post 16",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/17.jpg",
+      "alt": "Post 17",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/18.jpg",
+      "alt": "Post 18",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/19.jpg",
+      "alt": "Post 19",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/20.jpg",
+      "alt": "Post 20",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/21.jpg",
+      "alt": "Post 21",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/22.jpg",
+      "alt": "Post 22",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/23.jpg",
+      "alt": "Post 23",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/24.jpg",
+      "alt": "Post 24",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/25.jpg",
+      "alt": "Post 25",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/26.jpg",
+      "alt": "Post 26",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/27.jpg",
+      "alt": "Post 27",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/28.jpg",
+      "alt": "Post 28",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/29.jpg",
+      "alt": "Post 29",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/30.jpg",
+      "alt": "Post 30",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/31.jpg",
+      "alt": "Post 31",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/32.jpg",
+      "alt": "Post 32",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/33.jpg",
+      "alt": "Post 33",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/34.jpg",
+      "alt": "Post 34",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/35.jpg",
+      "alt": "Post 35",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/36.jpg",
+      "alt": "Post 36",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/37.jpg",
+      "alt": "Post 37",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/38.jpg",
+      "alt": "Post 38",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ordinary: a blog index of 4,000 cards (1.5 MB), as a page": {
+   "facts": {
+    "h1": "Blog",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/img/0.jpg",
+      "alt": "Post 0",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/1.jpg",
+      "alt": "Post 1",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/2.jpg",
+      "alt": "Post 2",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/3.jpg",
+      "alt": "Post 3",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/4.jpg",
+      "alt": "Post 4",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/5.jpg",
+      "alt": "Post 5",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/6.jpg",
+      "alt": "Post 6",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/7.jpg",
+      "alt": "Post 7",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/8.jpg",
+      "alt": "Post 8",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/9.jpg",
+      "alt": "Post 9",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/10.jpg",
+      "alt": "Post 10",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/11.jpg",
+      "alt": "Post 11",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/12.jpg",
+      "alt": "Post 12",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/13.jpg",
+      "alt": "Post 13",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/14.jpg",
+      "alt": "Post 14",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/15.jpg",
+      "alt": "Post 15",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/16.jpg",
+      "alt": "Post 16",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/17.jpg",
+      "alt": "Post 17",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/18.jpg",
+      "alt": "Post 18",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/19.jpg",
+      "alt": "Post 19",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/20.jpg",
+      "alt": "Post 20",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/21.jpg",
+      "alt": "Post 21",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/22.jpg",
+      "alt": "Post 22",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/23.jpg",
+      "alt": "Post 23",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/24.jpg",
+      "alt": "Post 24",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/25.jpg",
+      "alt": "Post 25",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/26.jpg",
+      "alt": "Post 26",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/27.jpg",
+      "alt": "Post 27",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/28.jpg",
+      "alt": "Post 28",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/29.jpg",
+      "alt": "Post 29",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/30.jpg",
+      "alt": "Post 30",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/31.jpg",
+      "alt": "Post 31",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/32.jpg",
+      "alt": "Post 32",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/33.jpg",
+      "alt": "Post 33",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/34.jpg",
+      "alt": "Post 34",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/35.jpg",
+      "alt": "Post 35",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/36.jpg",
+      "alt": "Post 36",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/37.jpg",
+      "alt": "Post 37",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/img/38.jpg",
+      "alt": "Post 38",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ordinary: 85,000 links (1.9 MB)": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ordinary: a shop home page of 2,500 products (1.5 MB)": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": true,
+    "pictures": [
+     {
+      "url": "https://lived.ae/p/0@2x.webp",
+      "alt": "Product 0",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/1@2x.webp",
+      "alt": "Product 1",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/2@2x.webp",
+      "alt": "Product 2",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/3@2x.webp",
+      "alt": "Product 3",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/4@2x.webp",
+      "alt": "Product 4",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/5@2x.webp",
+      "alt": "Product 5",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/6@2x.webp",
+      "alt": "Product 6",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/7@2x.webp",
+      "alt": "Product 7",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/8@2x.webp",
+      "alt": "Product 8",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/9@2x.webp",
+      "alt": "Product 9",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/10@2x.webp",
+      "alt": "Product 10",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/11@2x.webp",
+      "alt": "Product 11",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/12@2x.webp",
+      "alt": "Product 12",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/13@2x.webp",
+      "alt": "Product 13",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/14@2x.webp",
+      "alt": "Product 14",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/15@2x.webp",
+      "alt": "Product 15",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/16@2x.webp",
+      "alt": "Product 16",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/17@2x.webp",
+      "alt": "Product 17",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/18@2x.webp",
+      "alt": "Product 18",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/19@2x.webp",
+      "alt": "Product 19",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/20@2x.webp",
+      "alt": "Product 20",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/21@2x.webp",
+      "alt": "Product 21",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/22@2x.webp",
+      "alt": "Product 22",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/23@2x.webp",
+      "alt": "Product 23",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/24@2x.webp",
+      "alt": "Product 24",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/25@2x.webp",
+      "alt": "Product 25",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/26@2x.webp",
+      "alt": "Product 26",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/27@2x.webp",
+      "alt": "Product 27",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/28@2x.webp",
+      "alt": "Product 28",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/29@2x.webp",
+      "alt": "Product 29",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/30@2x.webp",
+      "alt": "Product 30",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/31@2x.webp",
+      "alt": "Product 31",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/32@2x.webp",
+      "alt": "Product 32",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/33@2x.webp",
+      "alt": "Product 33",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/34@2x.webp",
+      "alt": "Product 34",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/35@2x.webp",
+      "alt": "Product 35",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/36@2x.webp",
+      "alt": "Product 36",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/37@2x.webp",
+      "alt": "Product 37",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/38@2x.webp",
+      "alt": "Product 38",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/39@2x.webp",
+      "alt": "Product 39",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/og.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/og.png"
+   ]
+  },
+  "ordinary: a shop home page of 2,500 products (1.5 MB), as a page": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [
+     {
+      "url": "https://lived.ae/p/0@2x.webp",
+      "alt": "Product 0",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/1@2x.webp",
+      "alt": "Product 1",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/2@2x.webp",
+      "alt": "Product 2",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/3@2x.webp",
+      "alt": "Product 3",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/4@2x.webp",
+      "alt": "Product 4",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/5@2x.webp",
+      "alt": "Product 5",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/6@2x.webp",
+      "alt": "Product 6",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/7@2x.webp",
+      "alt": "Product 7",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/8@2x.webp",
+      "alt": "Product 8",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/9@2x.webp",
+      "alt": "Product 9",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/10@2x.webp",
+      "alt": "Product 10",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/11@2x.webp",
+      "alt": "Product 11",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/12@2x.webp",
+      "alt": "Product 12",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/13@2x.webp",
+      "alt": "Product 13",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/14@2x.webp",
+      "alt": "Product 14",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/15@2x.webp",
+      "alt": "Product 15",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/16@2x.webp",
+      "alt": "Product 16",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/17@2x.webp",
+      "alt": "Product 17",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/18@2x.webp",
+      "alt": "Product 18",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/19@2x.webp",
+      "alt": "Product 19",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/20@2x.webp",
+      "alt": "Product 20",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/21@2x.webp",
+      "alt": "Product 21",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/22@2x.webp",
+      "alt": "Product 22",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/23@2x.webp",
+      "alt": "Product 23",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/24@2x.webp",
+      "alt": "Product 24",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/25@2x.webp",
+      "alt": "Product 25",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/26@2x.webp",
+      "alt": "Product 26",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/27@2x.webp",
+      "alt": "Product 27",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/28@2x.webp",
+      "alt": "Product 28",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/29@2x.webp",
+      "alt": "Product 29",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/30@2x.webp",
+      "alt": "Product 30",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/31@2x.webp",
+      "alt": "Product 31",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/32@2x.webp",
+      "alt": "Product 32",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/33@2x.webp",
+      "alt": "Product 33",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/34@2x.webp",
+      "alt": "Product 34",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/35@2x.webp",
+      "alt": "Product 35",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/36@2x.webp",
+      "alt": "Product 36",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/37@2x.webp",
+      "alt": "Product 37",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/38@2x.webp",
+      "alt": "Product 38",
+      "from": "img"
+     },
+     {
+      "url": "https://lived.ae/p/39@2x.webp",
+      "alt": "Product 39",
+      "from": "img"
+     }
+    ],
+    "offSite": [],
+    "shareKeys": [
+     "lived.ae/og.png"
+    ]
+   },
+   "share": [
+    "https://lived.ae/og.png"
+   ]
+  },
+  "ordinary: a small page": {
+   "facts": {
+    "h1": "Wasl 611",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ordinary: an empty document": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  },
+  "ordinary: text that is not HTML": {
+   "facts": {
+    "h1": "",
+    "entityNames": [],
+    "article": false,
+    "listing": false,
+    "pictures": [],
+    "offSite": [],
+    "shareKeys": []
+   },
+   "share": []
+  }
+ },
+ "owner": {
+  "a page whose structured data gives the subject’s picture": {
+   "result": {
+    "picture": {
+     "page": "https://lived.ae/property/princess-tower-dubai-marina",
+     "src": "https://lived.ae/api/media/9zt4c0de1fg.jpg?bucket=properties",
+     "w": 740,
+     "h": 1110,
+     "fit": "backdrop",
+     "alt": "",
+     "png": {
+      "type": "image/png",
+      "width": 1200,
+      "height": 628,
+      "complete": true
+     }
+    }
+   },
+   "asked": [
+    "https://lived.ae/property/princess-tower-dubai-marina",
+    "https://lived.ae/api/media/9zt4c0de1fg.jpg?bucket=properties"
+   ]
+  },
+  "a page whose picture is tied by alt text, typed without a scheme": {
+   "result": {
+    "picture": {
+     "page": "https://lived.ae/property/wasl-611-al-warsan",
+     "src": "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75",
+     "w": 1200,
+     "h": 800,
+     "fit": "crop",
+     "alt": "Wasl 611 · photo 1",
+     "png": {
+      "type": "image/png",
+      "width": 1200,
+      "height": 628,
+      "complete": true
+     }
+    }
+   },
+   "asked": [
+    "https://lived.ae/property/wasl-611-al-warsan",
+    "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75"
+   ]
+  },
+  "no subject: structured data, then share images, then <img>": {
+   "result": {
+    "picture": {
+     "page": "https://lived.ae/p",
+     "src": "https://lived.ae/p-card.jpg",
+     "w": 1200,
+     "h": 630,
+     "fit": "crop",
+     "alt": "",
+     "png": {
+      "type": "image/png",
+      "width": 1200,
+      "height": 628,
+      "complete": true
+     }
+    }
+   },
+   "asked": [
+    "https://lived.ae/p",
+    "https://lived.ae/m/ld.jpg",
+    "https://lived.ae/",
+    "https://lived.ae/p-card.jpg"
+   ]
+  },
+  "only a share image, and the home page carries another": {
+   "result": {
+    "picture": {
+     "page": "https://lived.ae/p",
+     "src": "https://lived.ae/m/own-card.jpg",
+     "w": 1200,
+     "h": 630,
+     "fit": "crop",
+     "alt": "",
+     "png": {
+      "type": "image/png",
+      "width": 1200,
+      "height": 628,
+      "complete": true
+     }
+    }
+   },
+   "asked": [
+    "https://lived.ae/p",
+    "https://lived.ae/",
+    "https://lived.ae/m/own-card.jpg"
+   ]
+  },
+  "only a share image, and it is the home page’s": {
+   "result": {
+    "error": {
+     "code": "no_picture",
+     "host": null,
+     "status": null
+    }
+   },
+   "asked": [
+    "https://lived.ae/p"
+   ]
+  },
+  "only a share image, and the home page does not answer": {
+   "result": {
+    "error": {
+     "code": "no_picture",
+     "host": null,
+     "status": null
+    }
+   },
+   "asked": [
+    "https://lived.ae/p",
+    "https://lived.ae/"
+   ]
+  },
+  "only a share image, and the home page is not HTML": {
+   "result": {
+    "error": {
+     "code": "no_picture",
+     "host": null,
+     "status": null
+    }
+   },
+   "asked": [
+    "https://lived.ae/p",
+    "https://lived.ae/"
+   ]
+  },
+  "only a share image, and the home page is a large blog index": {
+   "result": {
+    "picture": {
+     "page": "https://lived.ae/p",
+     "src": "https://lived.ae/m/own-card.jpg",
+     "w": 1200,
+     "h": 630,
+     "fit": "crop",
+     "alt": "",
+     "png": {
+      "type": "image/png",
+      "width": 1200,
+      "height": 628,
+      "complete": true
+     }
+    }
+   },
+   "asked": [
+    "https://lived.ae/p",
+    "https://lived.ae/",
+    "https://lived.ae/m/own-card.jpg"
+   ]
+  },
+  "the only picture is on another host": {
+   "result": {
+    "error": {
+     "code": "off_site_picture",
+     "host": "cdn.other.com",
+     "status": null
+    }
+   },
+   "asked": [
+    "https://lived.ae/p"
+   ]
+  },
+  "the address is a picture": {
+   "result": {
+    "picture": {
+     "page": null,
+     "src": "https://lived.ae/m/direct.png",
+     "w": 1400,
+     "h": 900,
+     "fit": "crop",
+     "alt": "",
+     "png": {
+      "type": "image/png",
+      "width": 1200,
+      "height": 628,
+      "complete": true
+     }
+    }
+   },
+   "asked": [
+    "https://lived.ae/m/direct.png"
+   ]
+  },
+  "the address is neither a page nor a picture": {
+   "result": {
+    "error": {
+     "code": "not_a_picture",
+     "host": null,
+     "status": null
+    }
+   },
+   "asked": [
+    "https://lived.ae/notes.txt"
+   ]
+  },
+  "a page with no picture at all": {
+   "result": {
+    "error": {
+     "code": "no_picture",
+     "host": null,
+     "status": null
+    }
+   },
+   "asked": [
+    "https://lived.ae/p"
+   ]
+  },
+  "the first picture is too small, the second is taken": {
+   "result": {
+    "picture": {
+     "page": "https://lived.ae/p",
+     "src": "https://lived.ae/m/good.jpg",
+     "w": 1600,
+     "h": 900,
+     "fit": "crop",
+     "alt": "Wasl 611 · photo 1",
+     "png": {
+      "type": "image/png",
+      "width": 1200,
+      "height": 628,
+      "complete": true
+     }
+    }
+   },
+   "asked": [
+    "https://lived.ae/p",
+    "https://lived.ae/m/small.jpg",
+    "https://lived.ae/m/good.jpg"
+   ]
+  },
+  "the first two pictures fail, the third is not tried": {
+   "result": {
+    "error": {
+     "code": "no_picture",
+     "host": null,
+     "status": null
+    }
+   },
+   "asked": [
+    "https://lived.ae/p",
+    "https://lived.ae/m/small.jpg",
+    "https://lived.ae/m/gone.jpg"
+   ]
+  },
+  "the one picture does not answer": {
+   "result": {
+    "error": {
+     "code": "unreachable",
+     "host": null,
+     "status": null
+    }
+   },
+   "asked": [
+    "https://lived.ae/p",
+    "https://lived.ae/m/down.jpg"
+   ]
+  },
+  "the page answers from another address": {
+   "result": {
+    "picture": {
+     "page": "https://lived.ae/places/wasl-611/",
+     "src": "https://lived.ae/places/wasl-611/pictures/front.jpg",
+     "w": 1600,
+     "h": 900,
+     "fit": "crop",
+     "alt": "Wasl 611 · photo 1",
+     "png": {
+      "type": "image/png",
+      "width": 1200,
+      "height": 628,
+      "complete": true
+     }
+    }
+   },
+   "asked": [
+    "https://lived.ae/old",
+    "https://lived.ae/places/wasl-611/pictures/front.jpg"
+   ]
+  },
+  "a structured-data picture takes the alt of the <img> with its address": {
+   "result": {
+    "picture": {
+     "page": "https://lived.ae/p",
+     "src": "https://lived.ae/m/front.jpg",
+     "w": 1600,
+     "h": 900,
+     "fit": "crop",
+     "alt": "The front of the building",
+     "png": {
+      "type": "image/png",
+      "width": 1200,
+      "height": 628,
+      "complete": true
+     }
+    }
+   },
+   "asked": [
+    "https://lived.ae/p",
+    "https://lived.ae/m/front.jpg"
+   ]
+  },
+  "ordinary: a blog index of 4,000 cards as the page": {
+   "result": {
+    "picture": {
+     "page": "https://lived.ae/blog",
+     "src": "https://lived.ae/img/1.jpg",
+     "w": 1600,
+     "h": 900,
+     "fit": "crop",
+     "alt": "Post 1",
+     "png": {
+      "type": "image/png",
+      "width": 1200,
+      "height": 628,
+      "complete": true
+     }
+    }
+   },
+   "asked": [
+    "https://lived.ae/blog",
+    "https://lived.ae/img/0.jpg",
+    "https://lived.ae/img/1.jpg"
+   ]
+  },
+  "ordinary: 85,000 links as the page": {
+   "result": {
+    "error": {
+     "code": "no_picture",
+     "host": null,
+     "status": null
+    }
+   },
+   "asked": [
+    "https://lived.ae/links"
+   ]
+  },
+  "ordinary: a shop home page of 2,500 products as the page": {
+   "result": {
+    "picture": {
+     "page": "https://lived.ae/shop",
+     "src": "https://lived.ae/p/1@2x.webp",
+     "w": 800,
+     "h": 800,
+     "fit": "backdrop",
+     "alt": "Product 1",
+     "png": {
+      "type": "image/png",
+      "width": 1200,
+      "height": 628,
+      "complete": true
+     }
+    }
+   },
+   "asked": [
+    "https://lived.ae/shop",
+    "https://lived.ae/p/0@2x.webp",
+    "https://lived.ae/p/1@2x.webp"
+   ]
+  },
+  "ordinary: only a share image, and the home page is a shop’s": {
+   "result": {
+    "picture": {
+     "page": "https://lived.ae/p",
+     "src": "https://lived.ae/m/own-card.jpg",
+     "w": 1200,
+     "h": 630,
+     "fit": "crop",
+     "alt": "",
+     "png": {
+      "type": "image/png",
+      "width": 1200,
+      "height": 628,
+      "complete": true
+     }
+    }
+   },
+   "asked": [
+    "https://lived.ae/p",
+    "https://lived.ae/",
+    "https://lived.ae/m/own-card.jpg"
+   ]
+  },
+  "an address on another site": {
+   "result": {
+    "error": {
+     "code": "not_your_site",
+     "host": "other.example",
+     "status": null
+    }
+   },
+   "asked": []
+  }
+ },
+ "auto": {
+  "through the sitemap": {
+   "picture": {
+    "page": "https://lived.ae/property/princess-tower-dubai-marina",
+    "src": "https://lived.ae/api/media/9zt4c0de1fg.jpg?bucket=properties",
+    "w": 740,
+    "h": 1110,
+    "fit": "backdrop",
+    "alt": "",
+    "png": {
+     "type": "image/png",
+     "width": 1200,
+     "height": 628,
+     "complete": true
+    }
+   },
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/property/princess-tower-dubai-marina",
+    "https://lived.ae/api/media/9zt4c0de1fg.jpg?bucket=properties"
+   ]
+  },
+  "through the crawl’s pages: no sitemap is asked for": {
+   "picture": {
+    "page": "https://lived.ae/property/wasl-611-al-warsan",
+    "src": "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75",
+    "w": 1200,
+    "h": 800,
+    "fit": "crop",
+    "alt": "Wasl 611 · photo 1",
+    "png": {
+     "type": "image/png",
+     "width": 1200,
+     "height": 628,
+     "complete": true
+    }
+   },
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/property/wasl-611-al-warsan",
+    "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75"
+   ]
+  },
+  "sitemaps named by robots.txt, one of them on another host": {
+   "picture": {
+    "page": "https://lived.ae/property/wasl-611-al-warsan",
+    "src": "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75",
+    "w": 1200,
+    "h": 800,
+    "fit": "crop",
+    "alt": "Wasl 611 · photo 1",
+    "png": {
+     "type": "image/png",
+     "width": 1200,
+     "height": 628,
+     "complete": true
+    }
+   },
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/maps/a.xml",
+    "https://lived.ae/maps/c.xml",
+    "https://lived.ae/property/wasl-611-al-warsan",
+    "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75"
+   ]
+  },
+  "a sitemap index: which of the sitemaps it names are read": {
+   "picture": {
+    "page": "https://lived.ae/property/wasl-611-al-warsan",
+    "src": "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75",
+    "w": 1200,
+    "h": 800,
+    "fit": "crop",
+    "alt": "Wasl 611 · photo 1",
+    "png": {
+     "type": "image/png",
+     "width": 1200,
+     "height": 628,
+     "complete": true
+    }
+   },
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/properties.xml",
+    "https://lived.ae/sitemap-pages.xml",
+    "https://lived.ae/sitemap-more.xml",
+    "https://lived.ae/property/wasl-611-al-warsan",
+    "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75"
+   ]
+  },
+  "a sitemap index that also lists pages, and names itself": {
+   "picture": {
+    "page": "https://lived.ae/property/wasl-611-al-warsan",
+    "src": "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75",
+    "w": 1200,
+    "h": 800,
+    "fit": "crop",
+    "alt": "Wasl 611 · photo 1",
+    "png": {
+     "type": "image/png",
+     "width": 1200,
+     "height": 628,
+     "complete": true
+    }
+   },
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/pages.xml",
+    "https://lived.ae/property/wasl-611-al-warsan",
+    "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75"
+   ]
+  },
+  "a sitemap with relative, padded, other-host and invalid addresses": {
+   "picture": null,
+   "searched": false,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/property/wasl-611?x=1&y=2",
+    "https://lived.ae/property/wasl-611-relative"
+   ]
+  },
+  "a sitemap in CDATA, with image entries and comments": {
+   "picture": {
+    "page": "https://lived.ae/property/wasl-611-al-warsan",
+    "src": "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75",
+    "w": 1200,
+    "h": 800,
+    "fit": "crop",
+    "alt": "Wasl 611 · photo 1",
+    "png": {
+     "type": "image/png",
+     "width": 1200,
+     "height": 628,
+     "complete": true
+    }
+   },
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/property/wasl-611-al-warsan",
+    "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75"
+   ]
+  },
+  "a sitemap whose elements carry a prefix": {
+   "picture": null,
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml"
+   ]
+  },
+  "a sitemap in upper case, with a loc that is not a child of url": {
+   "picture": {
+    "page": "https://lived.ae/property/wasl-611-al-warsan",
+    "src": "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75",
+    "w": 1200,
+    "h": 800,
+    "fit": "crop",
+    "alt": "Wasl 611 · photo 1",
+    "png": {
+     "type": "image/png",
+     "width": 1200,
+     "height": 628,
+     "complete": true
+    }
+   },
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/property/wasl-611-al-warsan",
+    "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75"
+   ]
+  },
+  "a sitemap that is an HTML page": {
+   "picture": null,
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml"
+   ]
+  },
+  "a sitemap that is empty": {
+   "picture": null,
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml"
+   ]
+  },
+  "no sitemap": {
+   "picture": null,
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml"
+   ]
+  },
+  "the sitemap does not answer": {
+   "picture": null,
+   "searched": false,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml"
+   ]
+  },
+  "the 20,000th address of a sitemap is a candidate": {
+   "picture": {
+    "page": "https://lived.ae/property/wasl-611-al-warsan",
+    "src": "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75",
+    "w": 1200,
+    "h": 800,
+    "fit": "crop",
+    "alt": "Wasl 611 · photo 1",
+    "png": {
+     "type": "image/png",
+     "width": 1200,
+     "height": 628,
+     "complete": true
+    }
+   },
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/property/wasl-611-al-warsan",
+    "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75"
+   ]
+  },
+  "the 20,001st address of a sitemap is not": {
+   "picture": null,
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml"
+   ]
+  },
+  "addresses on other hosts do not count towards the 20,000": {
+   "picture": {
+    "page": "https://lived.ae/property/wasl-611-al-warsan",
+    "src": "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75",
+    "w": 1200,
+    "h": 800,
+    "fit": "crop",
+    "alt": "Wasl 611 · photo 1",
+    "png": {
+     "type": "image/png",
+     "width": 1200,
+     "height": 628,
+     "complete": true
+    }
+   },
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/property/wasl-611-al-warsan",
+    "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75"
+   ]
+  },
+  "the 20,000 are counted across sitemaps": {
+   "picture": null,
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/s1.xml",
+    "https://lived.ae/s2.xml",
+    "https://lived.ae/property/wasl-611-tower-b"
+   ]
+  },
+  "ordinary: a sitemap of 35,000 addresses (1.8 MB)": {
+   "picture": {
+    "page": "https://lived.ae/wasl-611-al-warsan",
+    "src": "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75",
+    "w": 1200,
+    "h": 800,
+    "fit": "crop",
+    "alt": "Wasl 611 · photo 1",
+    "png": {
+     "type": "image/png",
+     "width": 1200,
+     "height": 628,
+     "complete": true
+    }
+   },
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/wasl-611-al-warsan",
+    "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75"
+   ]
+  },
+  "the candidate is a blog post": {
+   "picture": null,
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/places/wasl-611"
+   ]
+  },
+  "the candidate is a listing by its structured data": {
+   "picture": null,
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/explore/wasl-611"
+   ]
+  },
+  "the candidate names another place": {
+   "picture": null,
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/property/wasl-611-tower-b"
+   ]
+  },
+  "the candidate is not HTML": {
+   "picture": null,
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/property/wasl-611"
+   ]
+  },
+  "the tied picture is also the share image, and the home page carries another": {
+   "picture": {
+    "page": "https://lived.ae/places/harbour-house",
+    "src": "https://lived.ae/media/hh.png",
+    "w": 1600,
+    "h": 900,
+    "fit": "crop",
+    "alt": "",
+    "png": {
+     "type": "image/png",
+     "width": 1200,
+     "height": 628,
+     "complete": true
+    }
+   },
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/places/harbour-house",
+    "https://lived.ae/",
+    "https://lived.ae/media/hh.png"
+   ]
+  },
+  "the tied picture is also the share image, and it is the home page’s too": {
+   "picture": null,
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/places/harbour-house",
+    "https://lived.ae/"
+   ]
+  },
+  "the tied picture is also the share image, and the home page does not answer": {
+   "picture": null,
+   "searched": false,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/places/harbour-house",
+    "https://lived.ae/"
+   ]
+  },
+  "the tied picture is also the share image, and the home page is a large blog index": {
+   "picture": {
+    "page": "https://lived.ae/places/harbour-house",
+    "src": "https://lived.ae/media/hh.png",
+    "w": 1600,
+    "h": 900,
+    "fit": "crop",
+    "alt": "",
+    "png": {
+     "type": "image/png",
+     "width": 1200,
+     "height": 628,
+     "complete": true
+    }
+   },
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/sitemap.xml",
+    "https://lived.ae/places/harbour-house",
+    "https://lived.ae/",
+    "https://lived.ae/media/hh.png"
+   ]
+  },
+  "ordinary: a blog index of 4,000 cards as the candidate": {
+   "picture": null,
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/places/blog-index"
+   ]
+  },
+  "ordinary: 85,000 links as the candidate": {
+   "picture": null,
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/places/link-list"
+   ]
+  },
+  "ordinary: a shop home page of 2,500 products as the candidate": {
+   "picture": {
+    "page": "https://lived.ae/places/shop",
+    "src": "https://lived.ae/p/front.jpg",
+    "w": 1600,
+    "h": 900,
+    "fit": "crop",
+    "alt": "Shop · photo 1",
+    "png": {
+     "type": "image/png",
+     "width": 1200,
+     "height": 628,
+     "complete": true
+    }
+   },
+   "searched": true,
+   "asked": [
+    "https://lived.ae/robots.txt",
+    "https://lived.ae/places/shop",
+    "https://lived.ae/p/front.jpg"
+   ]
+  },
+  "a subject too short to look for": {
+   "picture": null,
+   "searched": true,
+   "asked": []
+  }
+ },
+ "social": {
+  "an article inside main: the article is read": {
+   "title": "The og title",
+   "description": "The description.",
+   "text": "## Heading one\nParagraph 1 says something about the subject that runs to a line or so of text.\n## Heading two\nFirst item\nSecond item\nA quoted line.\n## Heading three"
+  },
+  "main and no article": {
+   "title": "A title",
+   "description": "",
+   "text": "## In main\nParagraph 2 says something about the subject that runs to a line or so of text."
+  },
+  "neither article nor main: the body": {
+   "title": "A title",
+   "description": "",
+   "text": "## The page\nParagraph 3 says something about the subject that runs to a line or so of text.\n## A section\nParagraph 4 says something about the subject that runs to a line or so of text."
+  },
+  "everything that is removed before the text is read": {
+   "title": "A title",
+   "description": "",
+   "text": "What is left of the article.\nHidden, and still read."
+  },
+  "the article is inside something removed": {
+   "title": "A title",
+   "description": "",
+   "text": "Main is read in its place."
+  },
+  "headings and paragraphs, nested and short": {
+   "title": "A title",
+   "description": "",
+   "text": "## A heading one\n## abc\nxyz\nA paragraph in an item is read twice.\nA paragraph in an item is read twice.\nItem with bold and a link.\nQuoted paragraph.\nQuoted paragraph.\n## Upper-case tag\nCafé & bar — “quotes”.\nLinebreak"
+  },
+  "text longer than 3,500 characters": {
+   "title": "A title",
+   "description": "",
+   "text": {
+    "characters": 3500,
+    "sha256": "bec180463e5b9d214e81c3788fe66d3cc0b3b4b4598276822387522fe7d288b4"
+   }
+  },
+  "one paragraph longer than 3,500 characters": {
+   "title": "A title",
+   "description": "",
+   "text": {
+    "characters": 3500,
+    "sha256": "16757242b4c7922ec5c2a99e7a4060823672f7f9c897c3fefa184a12702f6df1"
+   }
+  },
+  "title: og:title is empty, so the title element": {
+   "title": "The title element",
+   "description": "",
+   "text": "## The h1\nParagraph 6 says something about the subject that runs to a line or so of text."
+  },
+  "title: no title element, so the h1": {
+   "title": "The h1",
+   "description": "",
+   "text": "## The h1\nParagraph 7 says something about the subject that runs to a line or so of text."
+  },
+  "title: an empty title element, so the h1": {
+   "title": "The h1 in a header",
+   "description": "",
+   "text": "Paragraph 8 says something about the subject that runs to a line or so of text."
+  },
+  "title: none at all": {
+   "title": "",
+   "description": "",
+   "text": "Paragraph 9 says something about the subject that runs to a line or so of text.\nParagraph 10 says something about the subject that runs to a line or so of text."
+  },
+  "title: og:title as a name is not looked at": {
+   "title": "The title element",
+   "description": "",
+   "text": "Paragraph 11 says something about the subject that runs to a line or so of text."
+  },
+  "description: only og:description": {
+   "title": "A title",
+   "description": "Only the og description.",
+   "text": "Paragraph 12 says something about the subject that runs to a line or so of text."
+  },
+  "description: an empty description, so og:description": {
+   "title": "A title",
+   "description": "The og description.",
+   "text": "Paragraph 13 says something about the subject that runs to a line or so of text."
+  },
+  "description: none": {
+   "title": "A title",
+   "description": "",
+   "text": "Paragraph 14 says something about the subject that runs to a line or so of text."
+  },
+  "ordinary: a blog index of 4,000 cards (1.5 MB)": {
+   "title": "x",
+   "description": "A long blog index",
+   "text": "## Post number 0: how to do the thing\nA short excerpt of the post that runs to a couple of lines of text so the card has something to read in it."
+  },
+  "ordinary: a shop home page of 2,500 products (1.5 MB)": {
+   "title": "Shop",
+   "description": "",
+   "text": ""
+  },
+  "ordinary: a small page": {
+   "title": "Small",
+   "description": "Small, described.",
+   "text": "## Small\nSome text."
+  },
+  "an empty document": {
+   "title": "",
+   "description": "",
+   "text": ""
+  },
+  "text that is not HTML": {
+   "title": "",
+   "description": "",
+   "text": ""
+  }
+ },
+ "urls": {
+  "an article": {
+   "result": {
+    "headline": "A post",
+    "brief": "Page title: A post\nDescription: About the post.\nContent:\n## A post\nParagraph 1 says something about the subject that runs to a line or so of text.\nParagraph 2 says something about the subject that runs to a line or so of text.",
+    "link": "https://news.example/a-post"
+   },
+   "asked": [
+    "https://news.example/a-post"
+   ]
+  },
+  "an address with white space around it, over http": {
+   "result": {
+    "headline": "A post",
+    "brief": "Page title: A post\nDescription: About the post.\nContent:\n## A post\nParagraph 1 says something about the subject that runs to a line or so of text.\nParagraph 2 says something about the subject that runs to a line or so of text.",
+    "link": "http://news.example/a-post"
+   },
+   "asked": [
+    "http://news.example/a-post"
+   ]
+  },
+  "application/xhtml+xml": {
+   "result": {
+    "headline": "A post",
+    "brief": "Page title: A post\nDescription: About the post.\nContent:\n## A post\nParagraph 1 says something about the subject that runs to a line or so of text.\nParagraph 2 says something about the subject that runs to a line or so of text.",
+    "link": "https://news.example/x"
+   },
+   "asked": [
+    "https://news.example/x"
+   ]
+  },
+  "a redirect, then the article": {
+   "result": {
+    "headline": "A post",
+    "brief": "Page title: A post\nDescription: About the post.\nContent:\n## A post\nParagraph 1 says something about the subject that runs to a line or so of text.\nParagraph 2 says something about the subject that runs to a line or so of text.",
+    "link": "https://www.news.example/final"
+   },
+   "asked": [
+    "https://news.example/old",
+    "https://news.example/new?x=1",
+    "https://www.news.example/final"
+   ]
+  },
+  "five redirects": {
+   "result": {
+    "threw": "RadarError",
+    "message": "Radar couldn’t read that page. Check the link and try again."
+   },
+   "asked": [
+    "https://news.example/r0",
+    "https://news.example/r1",
+    "https://news.example/r2",
+    "https://news.example/r3",
+    "https://news.example/r4"
+   ]
+  },
+  "no title and little text": {
+   "result": {
+    "threw": "RadarError",
+    "message": "Radar couldn’t read that page. Check the link and try again."
+   },
+   "asked": [
+    "https://news.example/thin"
+   ]
+  },
+  "no title and enough text": {
+   "result": {
+    "headline": "Untitled",
+    "brief": "Page title: \nContent:\nParagraph 1 says something about the subject that runs to a line or so of text.\nParagraph 2 says something about the subject that runs to a line or so of text.",
+    "link": "https://news.example/untitled"
+   },
+   "asked": [
+    "https://news.example/untitled"
+   ]
+  },
+  "a title and no text": {
+   "result": {
+    "headline": "Only a title",
+    "brief": "Page title: Only a title\nContent:\n",
+    "link": "https://news.example/title-only"
+   },
+   "asked": [
+    "https://news.example/title-only"
+   ]
+  },
+  "text/plain": {
+   "result": {
+    "headline": "Notes.txt",
+    "brief": {
+     "characters": 3522,
+     "sha256": "080e385239ca5c06ab9a0c2deb9f17a4af86117481f324c690c74d776b32f625"
+    },
+    "link": "https://news.example/notes.txt"
+   },
+   "asked": [
+    "https://news.example/notes.txt"
+   ]
+  },
+  "text/plain, short": {
+   "result": {
+    "threw": "RadarError",
+    "message": "Radar couldn’t read that page. Check the link and try again."
+   },
+   "asked": [
+    "https://news.example/short.txt"
+   ]
+  },
+  "text/plain that holds HTML is not parsed": {
+   "result": {
+    "headline": "Html.txt",
+    "brief": "Page title: \nContent:\n<html><head><title>Not a title</title></head><body><script>x</script><p>Paragraph 0 says something about the subject that runs to a line or so of text.</p><p>Paragraph 1 says something about the subject that runs to a line or so of text.</p><p>Paragraph 2 says something about the subject that runs to a line or so of text.</p><p>Paragraph 3 says something about the subject that runs to a line or so of text.</p></body></html>",
+    "link": "https://news.example/html.txt"
+   },
+   "asked": [
+    "https://news.example/html.txt"
+   ]
+  },
+  "a picture": {
+   "result": {
+    "threw": "RadarError",
+    "message": "Radar couldn’t read that page. Check the link and try again."
+   },
+   "asked": [
+    "https://news.example/a.png"
+   ]
+  },
+  "not found": {
+   "result": {
+    "threw": "RadarError",
+    "message": "Radar couldn’t read that page. Check the link and try again."
+   },
+   "asked": [
+    "https://news.example/gone"
+   ]
+  },
+  "a server error": {
+   "result": {
+    "threw": "RadarError",
+    "message": "Radar couldn’t read that page. Check the link and try again."
+   },
+   "asked": [
+    "https://news.example/broken"
+   ]
+  },
+  "no answer": {
+   "result": {
+    "threw": "RadarError",
+    "message": "Radar couldn’t read that page. Check the link and try again."
+   },
+   "asked": [
+    "https://news.example/down"
+   ]
+  },
+  "not an address": {
+   "result": {
+    "threw": "RadarError",
+    "message": "Radar couldn’t read that page. Check the link and try again."
+   },
+   "asked": []
+  },
+  "ordinary: a blog index of 4,000 cards (1.5 MB)": {
+   "result": {
+    "headline": "x",
+    "brief": "Page title: x\nDescription: A long blog index\nContent:\n## Post number 0: how to do the thing\nA short excerpt of the post that runs to a couple of lines of text so the card has something to read in it.",
+    "link": "https://news.example/blog"
+   },
+   "asked": [
+    "https://news.example/blog"
+   ]
+  },
+  "ordinary: a shop home page of 2,500 products (1.5 MB)": {
+   "result": {
+    "headline": "Shop",
+    "brief": "Page title: Shop\nContent:\n",
+    "link": "https://news.example/shop"
+   },
+   "asked": [
+    "https://news.example/shop"
+   ]
+  }
+ },
+ "links": {
+  "href \"https://partner.example/notes/x\" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x\" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x\" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x\" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x\" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x\" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x\" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://www.partner.example/notes/x\" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://www.partner.example/notes/x\" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://www.partner.example/notes/x\" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://www.partner.example/notes/x\" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://www.partner.example/notes/x\" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://www.partner.example/notes/x\" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://www.partner.example/notes/x\" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"http://partner.example/notes/x/\" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"http://partner.example/notes/x/\" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"http://partner.example/notes/x/\" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"http://partner.example/notes/x/\" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"http://partner.example/notes/x/\" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"http://partner.example/notes/x/\" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"http://partner.example/notes/x/\" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x?utm_source=radar\" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x?utm_source=radar\" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x?utm_source=radar\" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x?utm_source=radar\" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x?utm_source=radar\" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x?utm_source=radar\" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x?utm_source=radar\" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x#top\" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x#top\" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x#top\" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x#top\" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x#top\" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x#top\" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x#top\" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x/?a=1#b\" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x/?a=1#b\" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x/?a=1#b\" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x/?a=1#b\" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x/?a=1#b\" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x/?a=1#b\" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x/?a=1#b\" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"HTTPS://PARTNER.EXAMPLE/Notes/X\" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"HTTPS://PARTNER.EXAMPLE/Notes/X\" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"HTTPS://PARTNER.EXAMPLE/Notes/X\" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"HTTPS://PARTNER.EXAMPLE/Notes/X\" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"HTTPS://PARTNER.EXAMPLE/Notes/X\" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"HTTPS://PARTNER.EXAMPLE/Notes/X\" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"HTTPS://PARTNER.EXAMPLE/Notes/X\" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"//partner.example/notes/x\" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"//partner.example/notes/x\" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"//partner.example/notes/x\" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"//partner.example/notes/x\" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"//partner.example/notes/x\" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"//partner.example/notes/x\" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"//partner.example/notes/x\" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x/y\" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x/y\" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x/y\" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x/y\" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x/y\" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x/y\" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x/y\" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes\" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes\" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes\" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes\" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes\" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes\" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes\" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example:443/notes/x\" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example:443/notes/x\" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example:443/notes/x\" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example:443/notes/x\" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example:443/notes/x\" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example:443/notes/x\" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example:443/notes/x\" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example:8443/notes/x\" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example:8443/notes/x\" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example:8443/notes/x\" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example:8443/notes/x\" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example:8443/notes/x\" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example:8443/notes/x\" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example:8443/notes/x\" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://sub.partner.example/notes/x\" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://sub.partner.example/notes/x\" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://sub.partner.example/notes/x\" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://sub.partner.example/notes/x\" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://sub.partner.example/notes/x\" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://sub.partner.example/notes/x\" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://sub.partner.example/notes/x\" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x//\" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x//\" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x//\" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x//\" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x//\" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x//\" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/x//\" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/./x\" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/./x\" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/./x\" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/./x\" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/./x\" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/./x\" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/./x\" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/%78\" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/%78\" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/%78\" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/%78\" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/%78\" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/%78\" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example/notes/%78\" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \" https://partner.example/notes/x \" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \" https://partner.example/notes/x \" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \" https://partner.example/notes/x \" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \" https://partner.example/notes/x \" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \" https://partner.example/notes/x \" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \" https://partner.example/notes/x \" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \" https://partner.example/notes/x \" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://www.www.partner.example/notes/x\" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://www.www.partner.example/notes/x\" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://www.www.partner.example/notes/x\" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://www.www.partner.example/notes/x\" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://www.www.partner.example/notes/x\" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://www.www.partner.example/notes/x\" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://www.www.partner.example/notes/x\" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example\" for \"https://partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example\" for \"partner.example/notes/x\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example\" for \"https://www.partner.example/notes/x/\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example\" for \"http://PARTNER.example/NOTES/x?ref=1#f\"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example\" for \"  partner.example/notes/x  \"": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example\" for \"https://partner.example\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"https://partner.example\" for \"https://partner.example/\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with no rel when \"rel=\\\"sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with no rel when \"rel=\\\"nofollow\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with no rel when \"sponsored\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with no rel when \"nofollow\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with no rel when \"Editorial\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with no rel when \"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with no rel when \"rel=\\\"nofollow sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with no rel when \"SPONSORED\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"sponsored\" when \"rel=\\\"sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"sponsored\" when \"rel=\\\"nofollow\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"sponsored\" when \"sponsored\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"sponsored\" when \"nofollow\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"sponsored\" when \"Editorial\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"sponsored\" when \"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"sponsored\" when \"rel=\\\"nofollow sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"sponsored\" when \"SPONSORED\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"nofollow\" when \"rel=\\\"sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "nofollow",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"nofollow\" when \"rel=\\\"nofollow\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "nofollow",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"nofollow\" when \"sponsored\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "nofollow",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"nofollow\" when \"nofollow\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "nofollow",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"nofollow\" when \"Editorial\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "nofollow",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"nofollow\" when \"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "nofollow",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"nofollow\" when \"rel=\\\"nofollow sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "nofollow",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"nofollow\" when \"SPONSORED\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "nofollow",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"nofollow sponsored\" when \"rel=\\\"sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"nofollow sponsored\" when \"rel=\\\"nofollow\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"nofollow sponsored\" when \"sponsored\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"nofollow sponsored\" when \"nofollow\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"nofollow sponsored\" when \"Editorial\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"nofollow sponsored\" when \"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"nofollow sponsored\" when \"rel=\\\"nofollow sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"nofollow sponsored\" when \"SPONSORED\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"noopener noreferrer\" when \"rel=\\\"sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"noopener noreferrer\" when \"rel=\\\"nofollow\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"noopener noreferrer\" when \"sponsored\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"noopener noreferrer\" when \"nofollow\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"noopener noreferrer\" when \"Editorial\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"noopener noreferrer\" when \"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"noopener noreferrer\" when \"rel=\\\"nofollow sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"noopener noreferrer\" when \"SPONSORED\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"UGC NoFollow\" when \"rel=\\\"sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "nofollow",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"UGC NoFollow\" when \"rel=\\\"nofollow\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "nofollow",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"UGC NoFollow\" when \"sponsored\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "nofollow",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"UGC NoFollow\" when \"nofollow\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "nofollow",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"UGC NoFollow\" when \"Editorial\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "nofollow",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"UGC NoFollow\" when \"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "nofollow",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"UGC NoFollow\" when \"rel=\\\"nofollow sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "nofollow",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"UGC NoFollow\" when \"SPONSORED\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "nofollow",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"Sponsored\" when \"rel=\\\"sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"Sponsored\" when \"rel=\\\"nofollow\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"Sponsored\" when \"sponsored\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"Sponsored\" when \"nofollow\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"Sponsored\" when \"Editorial\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"Sponsored\" when \"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"Sponsored\" when \"rel=\\\"nofollow sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"Sponsored\" when \"SPONSORED\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"unsponsored-nofollowed\" when \"rel=\\\"sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"unsponsored-nofollowed\" when \"rel=\\\"nofollow\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"unsponsored-nofollowed\" when \"sponsored\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"unsponsored-nofollowed\" when \"nofollow\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"unsponsored-nofollowed\" when \"Editorial\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"unsponsored-nofollowed\" when \"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"unsponsored-nofollowed\" when \"rel=\\\"nofollow sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"unsponsored-nofollowed\" when \"SPONSORED\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"\" when \"rel=\\\"sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"\" when \"rel=\\\"nofollow\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"\" when \"sponsored\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"\" when \"nofollow\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"\" when \"Editorial\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"\" when \"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"\" when \"rel=\\\"nofollow sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with rel=\"\" when \"SPONSORED\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with data-rel=\"sponsored\" when \"rel=\\\"sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with data-rel=\"sponsored\" when \"rel=\\\"nofollow\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with data-rel=\"sponsored\" when \"sponsored\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with data-rel=\"sponsored\" when \"nofollow\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with data-rel=\"sponsored\" when \"Editorial\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with data-rel=\"sponsored\" when \"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with data-rel=\"sponsored\" when \"rel=\\\"nofollow sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "a link with data-rel=\"sponsored\" when \"SPONSORED\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "relative href \"other\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "relative href \"./other\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "relative href \"../blog/other\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "relative href \"/blog/other\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "relative href \"/blog/other/\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "relative href \"other?x=1\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "relative href \"other#f\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "relative href \"/BLOG/Other\"": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"\" is the page itself": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"?q=1\" is the page itself": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"#frag\" is the page itself": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \".\" is the page itself": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"post\" is the page itself": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "href \"post/\" is the page itself": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "relative links resolve against the address that answered": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/old"
+   ],
+   "reported": []
+  },
+  "the page given without a scheme": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "the page given with slashes in front": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the link",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "three links to the target, editorial then nofollow then sponsored, when \"rel=\\\"sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the sponsored one",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "three links to the target, editorial then nofollow then sponsored, when \"rel=\\\"nofollow\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "nofollow",
+    "anchorText": "the nofollow one",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "three links to the target, editorial then nofollow then sponsored, when \"sponsored\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the sponsored one",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "three links to the target, editorial then nofollow then sponsored, when \"nofollow\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "nofollow",
+    "anchorText": "the nofollow one",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "three links to the target, editorial then nofollow then sponsored, when \"Editorial\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the editorial one",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "three links to the target, editorial then nofollow then sponsored, when \"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "the editorial one",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "two links to the target, sponsored then editorial, when \"rel=\\\"sponsored\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the sponsored one",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "two links to the target, sponsored then editorial, when \"rel=\\\"nofollow\\\"\" is expected": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "sponsored",
+    "anchorText": "the sponsored one",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "two editorial links when sponsored is expected: the first is reported": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "the first",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "anchor text over 200 characters": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "long anchor text long anchor text long anchor text long anchor text long anchor text long anchor text long anchor text long anchor text long anchor text long anchor text long anchor text long anchor t",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "anchor text of exactly 200 characters, in white space": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "anchor text with markup inside": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "Paper\n & Pixel",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "an anchor with no text": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "links to other pages only": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "no links at all": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "hrefs that are not addresses, then the link": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "after the bad ones",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "the link in a nav, a footer and a comment": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "nofollow",
+    "anchorText": "in the footer",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "an <area> and an svg link are not looked at the same way": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "In an svg",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "the target is the host’s own home page": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "home",
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "an empty page": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "the page answers 404": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 404
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "the page answers 410": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 410
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "the page answers 500": {
+   "result": {
+    "reachable": false,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 500
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": [
+    {
+     "message": "Link verification request failed",
+     "source": "system",
+     "operation": "backlinks.linkcheck",
+     "status": 500,
+     "degraded": true
+    }
+   ]
+  },
+  "the page answers 503": {
+   "result": {
+    "reachable": false,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 503
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": [
+    {
+     "message": "Link verification request failed",
+     "source": "system",
+     "operation": "backlinks.linkcheck",
+     "status": 503,
+     "degraded": true
+    }
+   ]
+  },
+  "the page answers 403": {
+   "result": {
+    "reachable": false,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 403
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": [
+    {
+     "message": "Link verification request failed",
+     "source": "system",
+     "operation": "backlinks.linkcheck",
+     "status": 403,
+     "degraded": true
+    }
+   ]
+  },
+  "the page answers 204": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 204
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": []
+  },
+  "the page does not answer": {
+   "result": {
+    "reachable": false,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": null
+   },
+   "asked": [
+    "https://host.example/blog/post"
+   ],
+   "reported": [
+    {
+     "message": "fetch failed",
+     "source": "system",
+     "operation": "backlinks.linkcheck",
+     "degraded": true
+    }
+   ]
+  },
+  "ordinary: a blog index of 4,000 cards (1.5 MB), the link is there": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "Post number 3999: how to do the thing",
+    "http": 200
+   },
+   "asked": [
+    "https://site.example/blog"
+   ],
+   "reported": []
+  },
+  "ordinary: a blog index of 4,000 cards (1.5 MB), the link is not": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://site.example/blog"
+   ],
+   "reported": []
+  },
+  "ordinary: 85,000 links (1.9 MB), the last is the link": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": false,
+    "rel": "Editorial",
+    "anchorText": "x",
+    "http": 200
+   },
+   "asked": [
+    "https://site.example/"
+   ],
+   "reported": []
+  },
+  "ordinary: a shop home page of 2,500 products (1.5 MB), the link is in the footer": {
+   "result": {
+    "reachable": true,
+    "found": true,
+    "relOk": true,
+    "rel": "Editorial",
+    "anchorText": "Footer 39",
+    "http": 200
+   },
+   "asked": [
+    "https://shop.example/"
+   ],
+   "reported": []
+  },
+  "ordinary: 85,000 links (1.9 MB), none is the link": {
+   "result": {
+    "reachable": true,
+    "found": false,
+    "relOk": false,
+    "rel": null,
+    "anchorText": null,
+    "http": 200
+   },
+   "asked": [
+    "https://site.example/"
+   ],
+   "reported": []
+  }
+ }
+}
