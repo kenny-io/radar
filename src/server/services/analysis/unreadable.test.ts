@@ -257,7 +257,7 @@ describe('a document is not unreadable because this process was busy (D1)', () =
     const B: Record<string, Served> = { '/': linking('B home', bPaths), '/robots.txt': robots([]), '/blog': html(ordinary.blogIndex()) };
     for (const p of bPaths) B[p] ??= linking('B ' + p, []);
     // A is ordinary too, but answering its second page takes this process 3.8 s of unbroken work (as checking a
-    // large page's links against a long robots.txt does), and that work starts just after B's blog index went to the reader.
+    // large page's links against a long robots.txt did while that was done here), and that work starts just after B's blog index went to the reader.
     const A: Record<string, Served> = { '/': linking('A home', ['/a-0', '/a-1', '/a-2']), '/robots.txt': robots([]), '/a-0': linking('A 0', []), '/a-1': linking('A 1', []), '/a-2': linking('A 2', []) };
     let release = () => {}; const blogIsWithTheReader = new Promise<void>(resolve => { release = resolve; });
     H.afterAsk = what => { if (what === 'b:/blog') setTimeout(release, 100); };

@@ -2,7 +2,7 @@
 // the reader's, by its own clock (D1): a document is not unreadable because this process was late to read its answer.
 // A reader that ends without the document being the cause is followed by one more try (D4). The reader is real
 // throughout. Where a test keeps this process busy it does so with a loop that really holds the thread, as checking a
-// hundred thousand links against robots rules does in the worker.
+// hundred thousand links against robots rules did in the worker while it was done there.
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChildProcess } from 'node:child_process';
 const H = vi.hoisted(() => ({ spawn: vi.fn(), start: (..._args: any[]): any => null, children: [] as any[] }));
