@@ -98,15 +98,20 @@ export function pageFacts(read: CoverPageRead, pageUrl: string, domain: string):
   let path = '/'; try { path = new URL(pageUrl).pathname || '/'; } catch { /* keep '/' */ }
   const types = new Set(found.flatMap(e => e.types));
 
-  const pictures: PagePicture[] = []; const offSite: string[] = []; const seen = new Set<string>();
+  // The reader gives up to 10,000 structured-data images. Each is looked up, never searched for in the lists: with
+  // `offSite.includes` and `pictures.find`, as this was written when a page had been parsed here anyway, 10,000
+  // images on as many hosts held this process for 0.9 s, and 5,000 given twice each for 0.2 s.
+  const pictures: PagePicture[] = []; const offSite: string[] = []; const hosts = new Set<string>(); const listed = new Map<string, PagePicture>();
   const add = (raw: string, from: PagePicture['from'], alt: string, of?: string) => {
     if (!raw || skippedByName(raw, pageUrl)) return;
     const own = ownSiteUrl(raw, domain, pageUrl);
-    if (!own.ok) { if (own.why === 'off_site' && own.host && !offSite.includes(own.host)) offSite.push(own.host); return; }
+    if (!own.ok) { if (own.why === 'off_site' && own.host && !hosts.has(own.host)) { hosts.add(own.host); offSite.push(own.host); } return; }
     const key = from + ' ' + own.url.href;
     // The same picture again: listed once, with the first alt text any mention of it has.
-    if (seen.has(key)) { const first = pictures.find(p => p.from === from && p.url === own.url.href); if (first && !first.alt && alt) first.alt = alt; return; }
-    seen.add(key); pictures.push({ url: own.url.href, alt, from, ...(of ? { of } : {}) });
+    const first = listed.get(key);
+    if (first) { if (!first.alt && alt) first.alt = alt; return; }
+    const picture: PagePicture = { url: own.url.href, alt, from, ...(of ? { of } : {}) };
+    listed.set(key, picture); pictures.push(picture);
   };
 
   for (const e of specific) for (const image of e.images) add(image, 'ld', '', e.name || undefined);

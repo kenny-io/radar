@@ -330,6 +330,25 @@ describe('what the reader gives at most: all of it at the bound, as before (same
   });
 });
 
+describe('the fullest answer the reader gives of a page does not hold this process', () => {
+  // What is decided here is decided for every image the reader gives: up to 5,000 entities with two each.
+  const entities = (images: (i: number) => string[]) => `<!doctype html><html><head><script type="application/ld+json">${JSON.stringify({ '@graph': Array.from({ length: 5_000 }, (_, i) => ({ '@type': 'Place', name: `Place ${i}`, image: images(i) })) })}</script></head><body><h1>Wasl 611</h1></body></html>`;
+  it('10,000 images on as many other hosts: every host is noted once, in order, and the timer is not kept waiting', async () => {
+    const body = entities(i => [`https://a${i}.other.example/x.jpg`, `https://b${i}.other.example/x.jpg`]);
+    const facts = await watched(() => readPage(body, PAGE, SITE));
+    expect(facts.value!.offSite).toHaveLength(10_000); expect(facts.value!.offSite.slice(0, 3)).toEqual(['a0.other.example', 'b0.other.example', 'a1.other.example']); expect(facts.value!.pictures).toEqual([]);
+    site.set(PAGE, html(body));
+    const o = await watched(() => owner(PAGE));
+    expect(o.error).toBeInstanceOf(SitePictureError); expect([o.error.code, o.error.host]).toEqual(['off_site_picture', 'a0.other.example']);
+    for (const call of [facts, o]) expect(call.late).toBeLessThan(LATE_MS); // 0.9 s when each host was searched for in the list
+  }, 30_000);
+  it('5,000 images each given twice, the second time with nothing new: each is listed once', async () => {
+    const facts = await watched(() => readPage(entities(i => [`/m/${i}.jpg`, `/m/${i}.jpg`]), PAGE, SITE));
+    expect(facts.value!.pictures).toHaveLength(5_000); expect(facts.value!.pictures[4_999]).toEqual({ url: O + '/m/4999.jpg', alt: '', from: 'ld', of: 'Place 4999' });
+    expect(facts.late).toBeLessThan(LATE_MS);
+  }, 30_000);
+});
+
 describe('a sitemap’s addresses are checked against the business’s domain in this process, a few thousand at a time', () => {
   it('the event loop gets a turn every 5,000 addresses, on the business’s own site or not, until 20,000 of its own are listed', async () => {
     const places = (n: number, host = 'lived.ae') => Array.from({ length: n }, (_, i) => `https://${host}/property/place-${i}`);
