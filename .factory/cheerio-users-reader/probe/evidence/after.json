@@ -1,0 +1,749 @@
+{
+ "node": "v22.18.0",
+ "platform": "darwin arm64",
+ "limitSeconds": 5,
+ "longestMs": 5181,
+ "latestTimerMs": 50,
+ "rows": [
+  {
+   "page": "style elements",
+   "n": 100000,
+   "bytes": 1800125,
+   "caller": "cover page (owner)",
+   "ms": 503,
+   "late": 2,
+   "outcome": "SitePictureError(no_picture)",
+   "reader": "read"
+  },
+  {
+   "page": "style elements",
+   "n": 100000,
+   "bytes": 1800125,
+   "caller": "cover page (automatic)",
+   "ms": 262,
+   "late": 2,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "style elements",
+   "n": 100000,
+   "bytes": 1800125,
+   "caller": "cover home share (owner)",
+   "ms": 378,
+   "late": 2,
+   "outcome": "a picture",
+   "reader": "read"
+  },
+  {
+   "page": "style elements",
+   "n": 100000,
+   "bytes": 1800125,
+   "caller": "cover sitemap (automatic)",
+   "ms": 94,
+   "late": 2,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "style elements",
+   "n": 100000,
+   "bytes": 1800125,
+   "caller": "social page",
+   "ms": 5024,
+   "late": 2,
+   "outcome": "RadarError(Radar couldn’t read that page. Check the link and try again.)",
+   "reader": "timed_out"
+  },
+  {
+   "page": "style elements",
+   "n": 100000,
+   "bytes": 1800125,
+   "caller": "link check",
+   "ms": 283,
+   "late": 2,
+   "outcome": "reachable: true, found: false",
+   "reader": "read"
+  },
+  {
+   "page": "images in a header",
+   "n": 60000,
+   "bytes": 1549032,
+   "caller": "cover page (owner)",
+   "ms": 137,
+   "late": 2,
+   "outcome": "SitePictureError(no_picture)",
+   "reader": "read"
+  },
+  {
+   "page": "images in a header",
+   "n": 60000,
+   "bytes": 1549032,
+   "caller": "cover page (automatic)",
+   "ms": 144,
+   "late": 2,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "images in a header",
+   "n": 60000,
+   "bytes": 1549032,
+   "caller": "cover home share (owner)",
+   "ms": 350,
+   "late": 2,
+   "outcome": "a picture",
+   "reader": "read"
+  },
+  {
+   "page": "images in a header",
+   "n": 60000,
+   "bytes": 1549032,
+   "caller": "cover sitemap (automatic)",
+   "ms": 3783,
+   "late": 2,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "images in a header",
+   "n": 60000,
+   "bytes": 1549032,
+   "caller": "social page",
+   "ms": 140,
+   "late": 2,
+   "outcome": "read: headline \"x\", 23 characters",
+   "reader": "read"
+  },
+  {
+   "page": "images in a header",
+   "n": 60000,
+   "bytes": 1549032,
+   "caller": "link check",
+   "ms": 76,
+   "late": 2,
+   "outcome": "reachable: true, found: false",
+   "reader": "read"
+  },
+  {
+   "page": "header svg nested deep",
+   "n": 64000,
+   "bytes": 448175,
+   "caller": "cover page (owner)",
+   "ms": 5017,
+   "late": 3,
+   "outcome": "SitePictureError(no_picture)",
+   "reader": "timed_out"
+  },
+  {
+   "page": "header svg nested deep",
+   "n": 64000,
+   "bytes": 448175,
+   "caller": "cover page (automatic)",
+   "ms": 5159,
+   "late": 3,
+   "outcome": "no picture, searched: true",
+   "reader": "timed_out"
+  },
+  {
+   "page": "header svg nested deep",
+   "n": 64000,
+   "bytes": 448175,
+   "caller": "cover home share (owner)",
+   "ms": 5161,
+   "late": 3,
+   "outcome": "SitePictureError(no_picture)",
+   "reader": "timed_out"
+  },
+  {
+   "page": "header svg nested deep",
+   "n": 64000,
+   "bytes": 448175,
+   "caller": "cover sitemap (automatic)",
+   "ms": 3940,
+   "late": 3,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "header svg nested deep",
+   "n": 64000,
+   "bytes": 448175,
+   "caller": "social page",
+   "ms": 5012,
+   "late": 3,
+   "outcome": "RadarError(Radar couldn’t read that page. Check the link and try again.)",
+   "reader": "timed_out"
+  },
+  {
+   "page": "header svg nested deep",
+   "n": 64000,
+   "bytes": 448175,
+   "caller": "link check",
+   "ms": 1525,
+   "late": 3,
+   "outcome": "reachable: true, found: false",
+   "reader": "read"
+  },
+  {
+   "page": "nested divs",
+   "n": 64000,
+   "bytes": 320125,
+   "caller": "cover page (owner)",
+   "ms": 5010,
+   "late": 3,
+   "outcome": "SitePictureError(no_picture)",
+   "reader": "timed_out"
+  },
+  {
+   "page": "nested divs",
+   "n": 64000,
+   "bytes": 320125,
+   "caller": "cover page (automatic)",
+   "ms": 5154,
+   "late": 3,
+   "outcome": "no picture, searched: true",
+   "reader": "timed_out"
+  },
+  {
+   "page": "nested divs",
+   "n": 64000,
+   "bytes": 320125,
+   "caller": "cover home share (owner)",
+   "ms": 5154,
+   "late": 2,
+   "outcome": "SitePictureError(no_picture)",
+   "reader": "timed_out"
+  },
+  {
+   "page": "nested divs",
+   "n": 64000,
+   "bytes": 320125,
+   "caller": "cover sitemap (automatic)",
+   "ms": 3586,
+   "late": 3,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "nested divs",
+   "n": 64000,
+   "bytes": 320125,
+   "caller": "social page",
+   "ms": 5009,
+   "late": 2,
+   "outcome": "RadarError(Radar couldn’t read that page. Check the link and try again.)",
+   "reader": "timed_out"
+  },
+  {
+   "page": "nested divs",
+   "n": 64000,
+   "bytes": 320125,
+   "caller": "link check",
+   "ms": 5154,
+   "late": 2,
+   "outcome": "reachable: false, found: false",
+   "reader": "timed_out"
+  },
+  {
+   "page": "nested divs then images",
+   "n": 16000,
+   "bytes": 368125,
+   "caller": "cover page (owner)",
+   "ms": 3031,
+   "late": 3,
+   "outcome": "SitePictureError(unreachable)",
+   "reader": "read"
+  },
+  {
+   "page": "nested divs then images",
+   "n": 16000,
+   "bytes": 368125,
+   "caller": "cover page (automatic)",
+   "ms": 2885,
+   "late": 2,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "nested divs then images",
+   "n": 16000,
+   "bytes": 368125,
+   "caller": "cover home share (owner)",
+   "ms": 1780,
+   "late": 2,
+   "outcome": "a picture",
+   "reader": "read"
+  },
+  {
+   "page": "nested divs then images",
+   "n": 16000,
+   "bytes": 368125,
+   "caller": "cover sitemap (automatic)",
+   "ms": 832,
+   "late": 2,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "nested divs then images",
+   "n": 16000,
+   "bytes": 368125,
+   "caller": "social page",
+   "ms": 1928,
+   "late": 3,
+   "outcome": "read: headline \"x\", 23 characters",
+   "reader": "read"
+  },
+  {
+   "page": "nested divs then images",
+   "n": 16000,
+   "bytes": 368125,
+   "caller": "link check",
+   "ms": 1243,
+   "late": 2,
+   "outcome": "reachable: true, found: false",
+   "reader": "read"
+  },
+  {
+   "page": "nested spans with text between",
+   "n": 100000,
+   "bytes": 900125,
+   "caller": "cover page (owner)",
+   "ms": 5017,
+   "late": 2,
+   "outcome": "SitePictureError(no_picture)",
+   "reader": "timed_out"
+  },
+  {
+   "page": "nested spans with text between",
+   "n": 100000,
+   "bytes": 900125,
+   "caller": "cover page (automatic)",
+   "ms": 5181,
+   "late": 3,
+   "outcome": "no picture, searched: true",
+   "reader": "timed_out"
+  },
+  {
+   "page": "nested spans with text between",
+   "n": 100000,
+   "bytes": 900125,
+   "caller": "cover home share (owner)",
+   "ms": 5166,
+   "late": 3,
+   "outcome": "SitePictureError(no_picture)",
+   "reader": "timed_out"
+  },
+  {
+   "page": "nested spans with text between",
+   "n": 100000,
+   "bytes": 900125,
+   "caller": "cover sitemap (automatic)",
+   "ms": 5153,
+   "late": 3,
+   "outcome": "no picture, searched: true",
+   "reader": "timed_out"
+  },
+  {
+   "page": "nested spans with text between",
+   "n": 100000,
+   "bytes": 900125,
+   "caller": "social page",
+   "ms": 5155,
+   "late": 3,
+   "outcome": "RadarError(Radar couldn’t read that page. Check the link and try again.)",
+   "reader": "timed_out"
+  },
+  {
+   "page": "nested spans with text between",
+   "n": 100000,
+   "bytes": 900125,
+   "caller": "link check",
+   "ms": 3406,
+   "late": 2,
+   "outcome": "reachable: true, found: false",
+   "reader": "read"
+  },
+  {
+   "page": "links",
+   "n": 85000,
+   "bytes": 1944015,
+   "caller": "cover page (owner)",
+   "ms": 267,
+   "late": 3,
+   "outcome": "SitePictureError(no_picture)",
+   "reader": "read"
+  },
+  {
+   "page": "links",
+   "n": 85000,
+   "bytes": 1944015,
+   "caller": "cover page (automatic)",
+   "ms": 256,
+   "late": 2,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "links",
+   "n": 85000,
+   "bytes": 1944015,
+   "caller": "cover home share (owner)",
+   "ms": 359,
+   "late": 3,
+   "outcome": "a picture",
+   "reader": "read"
+  },
+  {
+   "page": "links",
+   "n": 85000,
+   "bytes": 1944015,
+   "caller": "cover sitemap (automatic)",
+   "ms": 103,
+   "late": 2,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "links",
+   "n": 85000,
+   "bytes": 1944015,
+   "caller": "social page",
+   "ms": 5021,
+   "late": 3,
+   "outcome": "RadarError(Radar couldn’t read that page. Check the link and try again.)",
+   "reader": "timed_out"
+  },
+  {
+   "page": "links",
+   "n": 85000,
+   "bytes": 1944015,
+   "caller": "link check",
+   "ms": 405,
+   "late": 3,
+   "outcome": "reachable: true, found: false",
+   "reader": "read"
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 3000,
+   "bytes": 17118,
+   "caller": "cover page (owner)",
+   "ms": 1432,
+   "late": 2,
+   "outcome": "SitePictureError(no_picture)",
+   "reader": "crashed"
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 3000,
+   "bytes": 17118,
+   "caller": "cover page (automatic)",
+   "ms": 1894,
+   "late": 3,
+   "outcome": "no picture, searched: true",
+   "reader": "crashed"
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 3000,
+   "bytes": 17118,
+   "caller": "cover home share (owner)",
+   "ms": 1513,
+   "late": 2,
+   "outcome": "SitePictureError(no_picture)",
+   "reader": "crashed"
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 3000,
+   "bytes": 17118,
+   "caller": "cover sitemap (automatic)",
+   "ms": 178,
+   "late": 2,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 3000,
+   "bytes": 17118,
+   "caller": "social page",
+   "ms": 1518,
+   "late": 2,
+   "outcome": "RadarError(Radar couldn’t read that page. Check the link and try again.)",
+   "reader": "crashed"
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 3000,
+   "bytes": 17118,
+   "caller": "link check",
+   "ms": 1860,
+   "late": 2,
+   "outcome": "reachable: false, found: false",
+   "reader": "crashed"
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 30000,
+   "bytes": 173018,
+   "caller": "cover page (owner)",
+   "ms": 2471,
+   "late": 3,
+   "outcome": "SitePictureError(no_picture)",
+   "reader": "crashed"
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 30000,
+   "bytes": 173018,
+   "caller": "cover page (automatic)",
+   "ms": 2549,
+   "late": 3,
+   "outcome": "no picture, searched: true",
+   "reader": "crashed"
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 30000,
+   "bytes": 173018,
+   "caller": "cover home share (owner)",
+   "ms": 2533,
+   "late": 3,
+   "outcome": "SitePictureError(no_picture)",
+   "reader": "crashed"
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 30000,
+   "bytes": 173018,
+   "caller": "cover sitemap (automatic)",
+   "ms": 1571,
+   "late": 2,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 30000,
+   "bytes": 173018,
+   "caller": "social page",
+   "ms": 2366,
+   "late": 2,
+   "outcome": "RadarError(Radar couldn’t read that page. Check the link and try again.)",
+   "reader": "crashed"
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 30000,
+   "bytes": 173018,
+   "caller": "link check",
+   "ms": 2444,
+   "late": 2,
+   "outcome": "reachable: false, found: false",
+   "reader": "crashed"
+  },
+  {
+   "page": "ordinary: blog index of n cards",
+   "n": 4000,
+   "bytes": 1456009,
+   "caller": "cover page (owner)",
+   "ms": 293,
+   "late": 2,
+   "outcome": "SitePictureError(no_picture)",
+   "reader": "read"
+  },
+  {
+   "page": "ordinary: blog index of n cards",
+   "n": 4000,
+   "bytes": 1456009,
+   "caller": "cover page (automatic)",
+   "ms": 118,
+   "late": 2,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "ordinary: blog index of n cards",
+   "n": 4000,
+   "bytes": 1456009,
+   "caller": "cover home share (owner)",
+   "ms": 278,
+   "late": 4,
+   "outcome": "a picture",
+   "reader": "read"
+  },
+  {
+   "page": "ordinary: blog index of n cards",
+   "n": 4000,
+   "bytes": 1456009,
+   "caller": "cover sitemap (automatic)",
+   "ms": 41,
+   "late": 2,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "ordinary: blog index of n cards",
+   "n": 4000,
+   "bytes": 1456009,
+   "caller": "social page",
+   "ms": 121,
+   "late": 2,
+   "outcome": "read: headline \"x\", 199 characters",
+   "reader": "read"
+  },
+  {
+   "page": "ordinary: blog index of n cards",
+   "n": 4000,
+   "bytes": 1456009,
+   "caller": "link check",
+   "ms": 84,
+   "late": 2,
+   "outcome": "reachable: true, found: false",
+   "reader": "read"
+  },
+  {
+   "page": "ordinary: shop home page of n products",
+   "n": 2500,
+   "bytes": 1456580,
+   "caller": "cover page (owner)",
+   "ms": 231,
+   "late": 2,
+   "outcome": "SitePictureError(no_picture)",
+   "reader": "read"
+  },
+  {
+   "page": "ordinary: shop home page of n products",
+   "n": 2500,
+   "bytes": 1456580,
+   "caller": "cover page (automatic)",
+   "ms": 139,
+   "late": 3,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "ordinary: shop home page of n products",
+   "n": 2500,
+   "bytes": 1456580,
+   "caller": "cover home share (owner)",
+   "ms": 376,
+   "late": 3,
+   "outcome": "a picture",
+   "reader": "read"
+  },
+  {
+   "page": "ordinary: shop home page of n products",
+   "n": 2500,
+   "bytes": 1456580,
+   "caller": "cover sitemap (automatic)",
+   "ms": 58,
+   "late": 2,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "ordinary: shop home page of n products",
+   "n": 2500,
+   "bytes": 1456580,
+   "caller": "social page",
+   "ms": 157,
+   "late": 2,
+   "outcome": "read: headline \"x\", 23 characters",
+   "reader": "read"
+  },
+  {
+   "page": "ordinary: shop home page of n products",
+   "n": 2500,
+   "bytes": 1456580,
+   "caller": "link check",
+   "ms": 97,
+   "late": 3,
+   "outcome": "reachable: true, found: false",
+   "reader": "read"
+  },
+  {
+   "page": "own work: a page of 5,000 entities, two images each on the site",
+   "n": null,
+   "bytes": 396799,
+   "caller": "cover page (owner)",
+   "ms": 72,
+   "late": 50,
+   "outcome": "SitePictureError(no_picture)",
+   "reader": "read"
+  },
+  {
+   "page": "own work: a page of 5,000 entities, two images each, on 10,000 other hosts",
+   "n": null,
+   "bytes": 566799,
+   "caller": "cover page (owner)",
+   "ms": 64,
+   "late": 18,
+   "outcome": "SitePictureError(off_site_picture)",
+   "reader": "read"
+  },
+  {
+   "page": "own work: a page of 5,000 entities, each giving its one image twice",
+   "n": null,
+   "bytes": 376799,
+   "caller": "cover page (owner)",
+   "ms": 59,
+   "late": 26,
+   "outcome": "SitePictureError(no_picture)",
+   "reader": "read"
+  },
+  {
+   "page": "own work: a page of 5,000 entities, two images each on the site",
+   "n": null,
+   "bytes": 396799,
+   "caller": "cover page (automatic)",
+   "ms": 59,
+   "late": 27,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "own work: a sitemap of 75,000 addresses on the site (3 MB)",
+   "n": null,
+   "bytes": 3513907,
+   "caller": "cover sitemap (automatic)",
+   "ms": 268,
+   "late": 18,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "own work: a sitemap of 75,000 addresses on another host (3 MB)",
+   "n": null,
+   "bytes": 3288907,
+   "caller": "cover sitemap (automatic)",
+   "ms": 276,
+   "late": 8,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "own work: a sitemap of 1,000 addresses of 2,000 characters on the site (2 MB)",
+   "n": null,
+   "bytes": 2022017,
+   "caller": "cover sitemap (automatic)",
+   "ms": 40,
+   "late": 8,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "own work: a page of 85,000 links, the last of them the link",
+   "n": null,
+   "bytes": 1944054,
+   "caller": "link check",
+   "ms": 263,
+   "late": 3,
+   "outcome": "reachable: true, found: true",
+   "reader": "read"
+  }
+ ]
+}
