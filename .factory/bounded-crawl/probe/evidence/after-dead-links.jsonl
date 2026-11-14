@@ -1,0 +1,6 @@
+{"kind":"crawl","links":4000,"reportAt":115000,"robotsKb":0,"crawlMs":230,"lateMs":1.2,"loopMaxMs":11.2,"requests":403,"pages":1}
+{"kind":"crawl","links":20000,"reportAt":115000,"robotsKb":0,"crawlMs":382,"lateMs":1.2,"loopMaxMs":11.2,"requests":403,"pages":1}
+{"kind":"crawl","addresses":75000,"reportAt":115000,"robotsKb":0,"crawlMs":473,"lateMs":9.2,"loopMaxMs":19.3,"requests":403,"pages":1}
+{"kind":"crawl","links":8000,"linkPaths":"product","addresses":75000,"reportAt":115000,"robotsKb":0,"crawlMs":603,"lateMs":11.3,"loopMaxMs":21.3,"requests":403,"pages":1}
+{"kind":"crawl","live":98,"deadPerPage":20000,"reportAt":115000,"robotsKb":0,"crawlMs":18779,"lateMs":40.3,"loopMaxMs":50.3,"requests":403,"pages":99}
+{"kind":"crawl","shape":"plain","rules":1,"delay":1,"links":4000,"reportAt":115000,"unfinishedAfterMs":115000,"lateMs":25.9,"loopMaxMs":35.7,"requests":118}
