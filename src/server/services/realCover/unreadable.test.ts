@@ -35,14 +35,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createCanvas } from '@napi-rs/canvas';
 import { MAX_OWN_ADDRESS_CHARS } from '@/lib/ownSite';
-import { SitePictureError } from './fetch';
+import { PAGE_MAX_BYTES, SitePictureError } from './fetch';
 import { findSubjectPicture, pictureFromAddress } from './index';
 import { pageFacts, readPage, shareImages } from './page';
 import { HOME, HOME_URL, SITE, WASL, WASL_PICTURE, WASL_URL, subjectPage } from './page.fixtures';
 import { MAX_COVER_ENTITIES, MAX_COVER_IMGS, MAX_COVER_LOC_CHARS, MAX_ENTITY_IMAGES, MAX_SHARE_ADDRESSES, PAGE_READ_MS, PageUnreadable, readShareAddresses, type CoverPageRead } from '../analysis/pageReader';
 import { ordinary, stalling } from '../analysis/stalling.fixtures';
 import { LATE_MS, watched, type Watched } from '../analysis/watched.fixtures';
-import { addressOf, entitiesPage, fullIndex, fullSitemap, sharePage } from '../sameAsBefore.fixtures';
+import { FULL_LOC_CHARS, addressOf, entitiesPage, fullIndex, fullSitemap, sharePage } from '../sameAsBefore.fixtures';
 
 const O = 'https://lived.ae', ROBOTS = O + '/robots.txt', SITEMAP = O + '/sitemap.xml', PAGE = O + '/places/wasl-611';
 // Three ways to be unreadable. Each is far past what it takes: the first needs 24 s to parse, the second builds 90 million elements.
@@ -303,7 +303,10 @@ describe('what the reader gives at most: all of it at the bound, as before (same
   });
   it(`a page’s first ${MAX_COVER_IMGS} <img> are looked at`, () => { expect(MAX_COVER_IMGS).toBe(40); }); // "reads no more than the first 40 <img> elements" in page.test.ts
   it(`a sitemap gives ${MAX_COVER_LOC_CHARS} characters of page addresses: an address past them is not a candidate`, async () => {
-    expect(MAX_COVER_LOC_CHARS).toBe(2_000_000);
+    // As many characters as real covers fetch bytes of a sitemap: the reader's number and the fetch's are written apart
+    // (pageReader.ts does not know real covers), and neither may change without the other. The documents here are as
+    // full as that, which only a test can serve: what is fetched has its markup inside the same 3 MB.
+    expect(PAGE_MAX_BYTES).toBe(3 * 1024 * 1024); expect(MAX_COVER_LOC_CHARS).toBe(PAGE_MAX_BYTES); expect(FULL_LOC_CHARS).toBe(MAX_COVER_LOC_CHARS);
     site.set(WASL_URL, html(WASL)); site.set(WASL_PICTURE, picture());
     site.set(SITEMAP, xml(fullSitemap(0).xml));
     expect(await find()).toMatchObject({ picture: { page: WASL_URL }, searched: true });
@@ -321,6 +324,20 @@ describe('what the reader gives at most: all of it at the bound, as before (same
     // The two kinds are counted apart: an index full of sitemap addresses still gives its page addresses.
     site.set(SITEMAP, xml(fullIndex(1).xml.replace('</sitemapindex>', `<url><loc>${WASL_URL}</loc></url></sitemapindex>`)));
     expect(await find()).toMatchObject({ picture: { page: WASL_URL }, searched: true });
+  }, 30_000);
+  it.each([120, 160])('a sitemap that fills the 3 MB that is fetched with addresses of %i characters loses none: the last one is a candidate', async length => {
+    // 18,395 and 14,908 addresses: under the 20,000 that are kept, and over 2,000,000 characters of them, which is
+    // where the list ended when the bound was the crawler's.
+    const entry = (address: string) => `<url><loc>${address}</loc><lastmod>2026-11-01</lastmod></url>`;
+    const head = '<?xml version="1.0" encoding="UTF-8"?><urlset>', tail = '</urlset>', last = `${O}/property/wasl-611-${'z'.repeat(length - `${O}/property/wasl-611-`.length)}`;
+    const count = Math.floor((PAGE_MAX_BYTES - head.length - tail.length) / entry(last).length);
+    const body = head + Array.from({ length: count - 1 }, (_, i) => entry(`${O}/property/${String(i).padStart(6, '0')}-${'a'.repeat(length - `${O}/property/000000-`.length)}`)).join('') + entry(last) + tail;
+    expect(Buffer.byteLength(body)).toBeLessThanOrEqual(PAGE_MAX_BYTES); expect(Buffer.byteLength(body)).toBeGreaterThan(PAGE_MAX_BYTES - entry(last).length);
+    expect(count).toBe(length === 120 ? 18_395 : 14_908); expect(count * length).toBeGreaterThan(2_000_000);
+    site.set(SITEMAP, xml(body)); site.set(last, html(WASL)); site.set(WASL_PICTURE, picture());
+    const o = await watched(() => find());
+    expect(o.value).toMatchObject({ picture: { page: last, src: WASL_PICTURE }, searched: true });
+    expect(requested()).toEqual([ROBOTS, SITEMAP, last, WASL_PICTURE]); expect(o.late).toBeLessThan(LATE_MS);
   }, 30_000);
   it('a sitemap’s address over 2,000 characters is not one, and an empty one neither', async () => {
     const long = addressOf(2001, '/wasl-611-long');

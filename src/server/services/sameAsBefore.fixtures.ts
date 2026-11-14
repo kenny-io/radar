@@ -30,10 +30,13 @@ export const entitiesPage = (n: number) => doc(ld({ '@graph': Array.from({ lengt
 /** A page of `n` share images. */
 export const sharePage = (n: number) => doc(rep(n, i => `<meta property="og:image" content="/cards/${i}.jpg">`), '<h1>Cards</h1>');
 const filler = (n: number) => 'https://other.example/' + 'f'.repeat(n - 'https://other.example/'.length);
-const full = (last: string, over: number) => [...Array.from({ length: 999 }, () => filler(2000)), filler(2000 - last.length + over), last];
-/** A sitemap whose addresses come to 2,000,000 characters and `over` more. The last is the subject's page; the others are on another host. */
+/** As many characters of a sitemap's addresses as the reader gives: the bytes real covers fetch of one (PAGE_MAX_BYTES).
+ *  Written out because this file also runs where the reader has no such bound; realCover/unreadable.test.ts holds it equal. */
+export const FULL_LOC_CHARS = 3 * 1024 * 1024;
+const full = (last: string, over: number) => [...Array.from({ length: Math.floor(FULL_LOC_CHARS / 2000) }, () => filler(2000)), filler(FULL_LOC_CHARS % 2000 - last.length + over), last];
+/** A sitemap whose addresses come to FULL_LOC_CHARS characters and `over` more. The last is the subject's page; the others are on another host. */
 export const fullSitemap = (over = 0) => ({ xml: `<urlset>${full('https://lived.ae/property/wasl-611-al-warsan', over).map(l => `<url><loc>${l}</loc></url>`).join('')}</urlset>` });
-/** A sitemap index whose addresses come to 2,000,000 characters and `over` more. The last is the site's own sitemap of pages. */
+/** A sitemap index whose addresses come to FULL_LOC_CHARS characters and `over` more. The last is the site's own sitemap of pages. */
 export const fullIndex = (over = 0) => ({ xml: `<sitemapindex>${full('https://lived.ae/pages.xml', over).map(l => `<sitemap><loc>${l}</loc></sitemap>`).join('')}</sitemapindex>` });
 
 // --- pages of the business's own site, as readPage and shareImages read them ----------------------------------------
@@ -277,8 +280,8 @@ export const AUTO: AutoCase[] = [
   { name: 'ordinary: a blog index of 4,000 cards as the candidate', site: { ...home, [O + '/places/blog-index']: { html: ordinary.blogIndex() } }, rows: [{ url: O + '/places/blog-index', title: 'Blog', h1: 'Blog' }], subject: 'Blog', kind: 'product' },
   { name: 'ordinary: 85,000 links as the candidate', site: { ...home, [O + '/places/link-list']: { html: ordinary.links() } }, rows: [{ url: O + '/places/link-list', title: 'Link list — Lived', h1: null }], subject: 'Link list', kind: 'product' },
   { name: 'ordinary: a shop home page of 2,500 products as the candidate', site: { ...home, [O + '/places/shop']: { html: shop().replace('<main>', '<main><h1>Shop</h1><img src="/p/front.jpg" alt="Shop · photo 1" width="1600" height="900">') }, [O + '/p/front.jpg']: { picture: [1600, 900] } }, rows: [{ url: O + '/places/shop', title: 'Shop', h1: 'Shop' }], subject: 'Shop', kind: 'product' },
-  { name: 'bound: a sitemap whose addresses come to 2,000,000 characters, the subject’s page last', site: { ...wasl, [SITEMAP]: fullSitemap() }, subject: 'Wasl 611' },
-  { name: 'bound: a sitemap index whose addresses come to 2,000,000 characters, the site’s own sitemap last', site: { ...wasl, [SITEMAP]: fullIndex(), [O + '/pages.xml']: urlset([WASL_URL]) }, subject: 'Wasl 611' },
+  { name: 'bound: a sitemap whose addresses come to 3,145,728 characters, the subject’s page last', site: { ...wasl, [SITEMAP]: fullSitemap() }, subject: 'Wasl 611' },
+  { name: 'bound: a sitemap index whose addresses come to 3,145,728 characters, the site’s own sitemap last', site: { ...wasl, [SITEMAP]: fullIndex(), [O + '/pages.xml']: urlset([WASL_URL]) }, subject: 'Wasl 611' },
   { name: 'a subject too short to look for', site: { ...wasl, [SITEMAP]: urlset([WASL_URL]) }, subject: 'W 1' },
 ];
 

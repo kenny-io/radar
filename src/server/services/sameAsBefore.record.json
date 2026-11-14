@@ -4458,7 +4458,7 @@
     "https://lived.ae/p/front.jpg"
    ]
   },
-  "bound: a sitemap whose addresses come to 2,000,000 characters, the subject’s page last": {
+  "bound: a sitemap whose addresses come to 3,145,728 characters, the subject’s page last": {
    "picture": {
     "page": "https://lived.ae/property/wasl-611-al-warsan",
     "src": "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75",
@@ -4481,7 +4481,7 @@
     "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75"
    ]
   },
-  "bound: a sitemap index whose addresses come to 2,000,000 characters, the site’s own sitemap last": {
+  "bound: a sitemap index whose addresses come to 3,145,728 characters, the site’s own sitemap last": {
    "picture": {
     "page": "https://lived.ae/property/wasl-611-al-warsan",
     "src": "https://lived.ae/_next/image?url=%2Fapi%2Fmedia%2F7kq2mfx01ab.webp%3Fbucket%3Dproperties%26v%3Dlegacy&w=1200&q=75",

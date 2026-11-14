@@ -85,8 +85,12 @@ export const MAX_ENTITY_IMAGES = 2;
 /** A page gives at most this many share images (og:image and the like), each address once. */
 export const MAX_SHARE_ADDRESSES = 200;
 /** A sitemap read for real covers gives the text of its <sitemap><loc> up to this many characters in all, and as much
- *  again of its <url><loc>. */
-export const MAX_COVER_LOC_CHARS = 2_000_000;
+ *  again of its <url><loc>. It is the number of bytes real covers fetch of a sitemap (PAGE_MAX_BYTES in
+ *  ../realCover/fetch.ts, written here again because this file does not know real covers; realCover/unreadable.test.ts
+ *  holds the two equal). A sitemap cannot hold more characters of addresses than it has bytes, so one whose loc
+ *  elements are not nested inside each other loses nothing; the crawler's 2,000,000 would have cut the end off a full
+ *  3 MB sitemap of addresses over 100 characters long. */
+export const MAX_COVER_LOC_CHARS = 3 * 1024 * 1024;
 
 export const ARTICLE_PATH = /\/(blog|articles?|posts?|news|guides?|resources|insights|learn|journal|stories|notes)\/(?!(page|tag|tags|category|categories|author)\/)[^/]+\/?$/i;
 export const LISTING_PATH = /\/(blog|articles?|posts?|news|guides?|resources|insights|journal)\/?$/i;
