@@ -4,18 +4,27 @@
 // The automatic path never takes a picture because it is a share image (og:image and the like), and takes one that is
 // also a share image only after the home page shows it is not the site's default card; the owner's path may use one.
 // Nothing is fetched from another host, and every request goes through fetchOwn.
-import * as cheerio from 'cheerio';
+// No page and no sitemap is parsed in this process: they are read in the page reader's child process
+// (../analysis/pageReader.ts), which gives a document five seconds and bounds what it answers. A document it cannot
+// read (PageUnreadable) is the nearest thing each path already handles. The page a person gave: no picture found
+// there. A candidate page of the automatic search: passed over, as a page that is not HTML is, and the search still
+// counts as finished. The home page, read for its share images: "could not be read", so that picture is not used and
+// an automatic search is not counted as finished. A sitemap: ignored, though the site did answer. A reader that
+// could not run is not a document's fault: that plain Error goes where any unexpected one does, to the action's
+// caller or to the search's own catch. A read does not watch the budget, so a path can run one document's limit
+// past it.
 import robotsParser from 'robots-parser';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '../../db';
 import { objectKey, putObject } from '../storage';
 import { ARTICLE_PATH, uaToken } from '../analysis/crawl';
+import { PageUnreadable, readCoverSitemap, type CoverSitemapRead } from '../analysis/pageReader';
 import { ownSiteUrl } from '@/lib/ownSite';
 import { withRealCover } from '@/lib/articleImages';
 import type { Article } from '@/lib/types';
 import { ACCEPT, MAX_REQUESTS, PAGE_MAX_BYTES, PICTURE_MAX_BYTES, ROBOTS_MAX_BYTES, SitePictureError, fetchOwn, type OwnFetch, type OwnResponse } from './fetch';
 import { headerType, probeImage, readPicture } from './picture';
-import { listingPath, nameTokens, namesSubject, ownerPictures, readPage, sameTokens, shareImages, shareKey, slugExtra, subjectPictures, titleLead } from './page';
+import { listingPath, nameTokens, namesSubject, ownerPictures, readPage, sameTokens, shareImages, shareKey, slugExtra, subjectPictures, titleLead, type PageFacts } from './page';
 
 export { SitePictureError, type SitePictureCode } from './fetch';
 
@@ -26,6 +35,8 @@ export const REAL_COVER_RETRY_MS = 7 * 864e5;
 export const AUTO_KINDS = ['building', 'place', 'product'];
 const MAX_SITEMAPS = 4, MAX_SITEMAP_ADDRESSES = 20_000, MAX_CANDIDATES = 2, MAX_PICTURES = 2;
 const SITEMAP_SKIP = /post|blog|news|tag|categor|author|image|video/i;
+/** How many of a sitemap's addresses are checked before the event loop gets a turn. */
+const SITEMAP_TURN = 5_000;
 
 export interface FoundPicture { png: Buffer; page: string | null; src: string; w: number; h: number; fit: 'crop' | 'backdrop'; /** the picture's own alt text on the page, '' when none */ alt: string }
 
@@ -36,6 +47,8 @@ type Budget = Pick<OwnFetch, 'domain' | 'signal' | 'requests'>;
 const pageRequest = (b: Budget): OwnFetch => ({ ...b, accept: ACCEPT.page, maxBytes: PAGE_MAX_BYTES, over: 'truncate' });
 const pictureRequest = (b: Budget): OwnFetch => ({ ...b, accept: ACCEPT.picture, maxBytes: PICTURE_MAX_BYTES, over: 'reject' });
 const isHtml = (r: OwnResponse) => headerType(r.type).includes('html');
+/** A document of the site that the page reader could not read is said once, with why; anything else is not the document's doing and is thrown on. */
+const unreadable = (error: unknown, address: string) => { if (!(error instanceof PageUnreadable)) throw error; console.warn(`[real cover] ${address} could not be read (${error.reason})`); };
 
 /** The share images of the home page of the site `page` is on, as comparison keys (shareKey), read once and only
  *  when a picture that is, or may be, a share card is the next candidate. null: the home page could not be read, so
@@ -43,10 +56,11 @@ const isHtml = (r: OwnResponse) => headerType(r.type).includes('html');
 function homeShare(page: string, b: Budget) {
   let read: Promise<string[] | null> | undefined;
   return () => read ??= (async () => {
-    try {
-      const r = await fetchOwn(new URL('/', page), pageRequest(b));
-      return isHtml(r) ? shareImages(r.body.toString('utf8'), r.url, b.domain).map(shareKey) : null;
-    } catch { return null; }
+    let r: OwnResponse;
+    try { r = await fetchOwn(new URL('/', page), pageRequest(b)); } catch { return null; }
+    if (!isHtml(r)) return null;
+    try { return (await shareImages(r.body.toString('utf8'), r.url, b.domain)).map(shareKey); }
+    catch (error) { unreadable(error, r.url); return null; }
   })();
 }
 
@@ -61,7 +75,9 @@ export async function pictureFromAddress(o: { domain: string; address: string; s
   if (headerType(first.type).startsWith('image/') || probeImage(first.body)) return { ...(await readPicture(first)), page: null, src: first.url, alt: '' };
   if (!isHtml(first)) throw new SitePictureError('not_a_picture');
 
-  const page = readPage(first.body.subarray(0, PAGE_MAX_BYTES).toString('utf8'), first.url, o.domain);
+  let page: PageFacts;
+  try { page = await readPage(first.body.subarray(0, PAGE_MAX_BYTES).toString('utf8'), first.url, o.domain); }
+  catch (error) { unreadable(error, first.url); throw new SitePictureError('no_picture'); }
   const home = homeShare(first.url, b);
   const errors: SitePictureError[] = [];
   for (const candidate of ownerPictures(page, o.subject)) {
@@ -80,7 +96,9 @@ export async function pictureFromAddress(o: { domain: string; address: string; s
 const answeredBy = (error: unknown) => error instanceof SitePictureError && (error.code !== 'unreachable' || (error.status !== undefined && error.status < 500));
 
 /** Addresses listed by the site's sitemaps, own-site only. A sitemap index is followed, but not into files that by
- *  their name list posts, tags, authors or media. `answered`: at least one request got an answer from the site. */
+ *  their name list posts, tags, authors or media. `answered`: at least one request got an answer from the site.
+ *  The page reader gives each sitemap's addresses as written; which are the business's own is said here, with a turn
+ *  of the event loop every SITEMAP_TURN addresses, so that a full sitemap does not hold this process either. */
 async function sitemapAddresses(start: string[], b: Budget): Promise<{ addresses: string[]; answered: boolean }> {
   const out: string[] = []; const queue = [...start]; const seen = new Set<string>(); let answered = false;
   while (queue.length && seen.size < MAX_SITEMAPS && out.length < MAX_SITEMAP_ADDRESSES) {
@@ -88,9 +106,12 @@ async function sitemapAddresses(start: string[], b: Budget): Promise<{ addresses
     let r: OwnResponse;
     try { r = await fetchOwn(new URL(at), { ...b, accept: ACCEPT.text, maxBytes: PAGE_MAX_BYTES, over: 'truncate' }); } catch (error) { answered ||= answeredBy(error); continue; }
     answered = true;
-    const $ = cheerio.load(r.body.toString('utf8'), { xmlMode: true });
-    $('sitemap > loc').each((_, el) => { const child = ownSiteUrl($(el).text().trim(), b.domain, r.url); if (child.ok && !SITEMAP_SKIP.test(child.url.href)) queue.push(child.url.href); });
-    $('url > loc').each((_, el) => { if (out.length >= MAX_SITEMAP_ADDRESSES) return; const u = ownSiteUrl($(el).text().trim(), b.domain, r.url); if (u.ok) out.push(u.url.href); });
+    let map: CoverSitemapRead;
+    try { map = await readCoverSitemap(r.body.toString('utf8')); } catch (error) { unreadable(error, r.url); continue; }
+    let checked = 0;
+    const turn = async () => { if (++checked % SITEMAP_TURN === 0) await new Promise<void>(resolve => { setImmediate(resolve); }); };
+    for (const loc of map.sitemaps) { await turn(); const child = ownSiteUrl(loc, b.domain, r.url); if (child.ok && !SITEMAP_SKIP.test(child.url.href)) queue.push(child.url.href); }
+    for (const loc of map.urls) { if (out.length >= MAX_SITEMAP_ADDRESSES) break; await turn(); const u = ownSiteUrl(loc, b.domain, r.url); if (u.ok) out.push(u.url.href); }
   }
   return { addresses: out, answered };
 }
@@ -138,7 +159,8 @@ export async function findSubjectPicture(o: { bid: string; domain: string; subje
       let res: OwnResponse;
       try { res = await fetchOwn(new URL(candidate), pageRequest(b)); } catch (error) { unfinished(error); continue; }
       if (!isHtml(res)) continue;
-      const page = readPage(res.body.toString('utf8'), res.url, o.domain);
+      let page: PageFacts;
+      try { page = await readPage(res.body.toString('utf8'), res.url, o.domain); } catch (error) { unreadable(error, res.url); continue; }
       if (page.article || page.listing) continue;
       // The page must be the subject's own: "Wasl 611 Tower B" is not the page for "Wasl 611".
       if (!namesSubject(page, o.subject.name)) continue;
