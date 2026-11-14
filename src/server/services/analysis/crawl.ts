@@ -1,20 +1,28 @@
 // Website crawler (02-system.md §3 "site"): robots.txt + sitemap, then up to ~100 same-domain HTML pages.
 // Respects robots.txt for Radar's user agent. In dev-stub mode the fetcher is the synthesized dev site (no network).
-// The site controls every page and sitemap fetched here, and none of them is parsed in this process: each is read in
-// the child process of ./pageReader.ts, which has a time limit per document, a memory cap and a bound on what it
-// answers. A document it cannot read is passed over as a failed fetch is, the home page excepted (no home page, no
-// site). A crawl stops reading and returns what it has after MAX_UNREADABLE such documents, or when its documents have
-// had CRAWL_READ_MS of the reader between them: so one crawl costs the reader at most that plus one document's limit,
-// and the second try of a document that ended its first reader, which is not counted (a document that ends two is
-// counted as one limit; three of those end the crawl, so at most 15 s more).
+// The site controls every page, sitemap and robots.txt fetched here, and none of them is parsed in this process: each
+// is read in the child process of ./pageReader.ts, which has a time limit per document, a memory cap and a bound on
+// what it answers. A document it cannot read is passed over as a failed fetch is, with two exceptions: the home page
+// (no home page, no site) and the robots.txt when it is first read (rules that cannot be read are taken as forbidding
+// the crawl). A crawl stops reading and returns what it has after MAX_UNREADABLE such documents, or when its documents
+// have had CRAWL_READ_MS of the reader between them: so one crawl costs the reader at most that plus one document's
+// limit, and the second try of a document that ended its first reader, which is not counted (a document that ends two
+// is counted as one limit; three of those end the crawl, so at most 15 s more).
 // Every analysis in this process uses the same reader, one document at a time, so one may wait for another's share.
+// The robots.txt is asked about addresses in the reader too, and only about those the crawl is about to fetch: found
+// addresses wait unchecked in the order found, and ROBOTS_BATCH of them are checked when the crawl has fewer checked
+// ones than its next batch of requests needs. A check is a read like any other: one that fails counts as an
+// unreadable document and its addresses are not fetched. Two more bounds end a crawl with the pages it has: at most
+// MAX_ROBOTS_CHECKS addresses are checked, and at most MAX_REQUESTS addresses are asked for after the home page,
+// whatever became of them (only pages that are read count towards the hundred, so without it a site of dead links
+// would be asked for every one). With the requests before those (three tries for the home page, robots.txt, twelve
+// sitemaps) a crawl makes at most 416, each following at most five redirects.
 import dns from 'node:dns/promises';
 import net from 'node:net';
-import robotsParser from 'robots-parser';
 import { env } from '../../env';
 import { devFetch } from './devsite';
 import { assertPublicUrl, publicDispatcher } from '../../http/publicNetwork';
-import { PageUnreadable, normUrl, readPage, readSitemap, sameSite, type PageRead } from './pageReader';
+import { MAX_ROBOTS_DELAY_S, PageUnreadable, normUrl, readPage, readRobots, readSitemap, sameSite, type PageRead, type RobotsRead } from './pageReader';
 
 export { ARTICLE_PATH, LISTING_PATH } from './pageReader';
 
@@ -31,6 +39,13 @@ const MAX_UNREADABLE = 3;
 /** How much of the page reader's time one crawl's documents may take in all, by the reader's own clock. The heaviest
  *  ordinary site measured (a hundred 1.5 MB pages at 0.25 s each) takes 25 s. */
 export const CRAWL_READ_MS = 60_000;
+/** How many addresses a crawl asks the site for after the home page, robots.txt and the sitemaps, whatever became of
+ *  them: four for each page of the hundred, so a site three quarters of whose addresses fail still gets them all. */
+export const MAX_REQUESTS = 400;
+/** How many addresses a crawl has checked against the site's robots.txt (50,000 is the most one sitemap file may list). */
+export const MAX_ROBOTS_CHECKS = 50_000;
+/** How many addresses are checked against robots.txt in one read: 3 ms of the reader for a robots.txt of 300 rules. */
+const ROBOTS_BATCH = 200;
 export const uaToken = () => (env.crawlerUserAgent.split('/')[0] || 'RadarBot').trim();
 
 function isPrivateIp(ip: string) {
@@ -122,19 +137,28 @@ export async function crawlSite(domain: string, onPage?: (n: number) => void, o:
   }
   if (!home) throw new CrawlError('unreachable');
   const host = new URL(origin).hostname;
-  // robots.txt
-  let robots: ReturnType<typeof robotsParser> | null = null; let sitemapUrls: string[] = [];
+  const reading: Reading = { unreadable: 0, ms: 0, mayUse: o.readMs ?? CRAWL_READ_MS };
+  // robots.txt: its text is kept and never parsed here. The reader is asked about the home page now, which also gives
+  // the sitemaps it names and its crawl delay, and about other addresses as the crawl comes to them. With no
+  // robots.txt nothing is checked and the reader is not asked.
+  const robotsUrl = origin + '/robots.txt', agent = uaToken();
+  let robotsTxt: string | null = null; let sitemapUrls: string[] = []; let delay = 0;
   try {
-    const r = await fetchUrl(origin + '/robots.txt', 'text/plain');
-    if (r.status < 400) { robots = robotsParser(origin + '/robots.txt', r.body.toString('utf8')); sitemapUrls = robots.getSitemaps(); }
+    const r = await fetchUrl(robotsUrl, 'text/plain');
+    if (r.status < 400) robotsTxt = r.body.toString('utf8');
   } catch { /* no robots */ }
-  const allowed = (u: string) => !robots || robots.isAllowed(u, uaToken()) !== false;
-  if (!allowed(origin + '/')) throw new CrawlError('blocked');
+  if (robotsTxt !== null) {
+    let rules: RobotsRead;
+    try { rules = await readRobots(robotsTxt, robotsUrl, agent, [origin + '/'], timed(reading)); }
+    // Rules that cannot be read cannot be kept to, so the site is taken as closed to the crawl.
+    catch (e) { if (!(e instanceof PageUnreadable)) throw e; console.warn(`[crawl] ${robotsUrl} could not be read (${e.reason}): taken as forbidding the crawl`); throw new CrawlError('blocked'); }
+    if (rules.disallowed.length) throw new CrawlError('blocked');
+    sitemapUrls = rules.sitemaps; delay = rules.delay;
+  }
   if (home.status === 401 || home.status === 403) throw new CrawlError('blocked');
   if (!sitemapUrls.length) sitemapUrls = [origin + '/sitemap.xml'];
-  // The home page is read before anything else is: a home page that cannot be read is a site that cannot be analysed.
+  // The home page is read before any other page or sitemap is: a home page that cannot be read is a site that cannot be analysed.
   const homeHtml = home.body.toString('utf8');
-  const reading: Reading = { unreadable: 0, ms: 0, mayUse: o.readMs ?? CRAWL_READ_MS };
   let first: PageRead;
   try { first = await extract(homeHtml, home.url, origin, reading); }
   catch (e) { if (!(e instanceof PageUnreadable)) throw e; console.warn(`[crawl] ${home.url} (the home page) could not be read (${e.reason})`); throw new CrawlError('unreachable'); }
@@ -142,15 +166,34 @@ export async function crawlSite(domain: string, onPage?: (n: number) => void, o:
 
   const pages: CrawledPage[] = []; const seen = new Set<string>();
   const homeUrl = normUrl(home.url, origin) || origin + '/';
-  const queue: string[] = [homeUrl]; seen.add(homeUrl);
-  const push = (u: string) => { if (!seen.has(u) && allowed(u)) { seen.add(u); queue.push(u); } };
-  pages.push({ url: homeUrl, path: new URL(homeUrl).pathname || '/', ...first, html: homeHtml }); queue.shift();
+  seen.add(homeUrl);
+  // The addresses to fetch, in the order found: `found` from `unchecked` on has not been put to robots.txt yet, and
+  // `ready` is what has been and is allowed. `ready` followed by the rest of `found`, less what robots.txt forbids,
+  // is at every moment the queue this crawl had when it checked each address as it found it.
+  const found: string[] = []; let unchecked = 0, checked = 0; const ready: string[] = [];
+  const push = (u: string) => { if (!seen.has(u)) { seen.add(u); found.push(u); } };
+  /** The next `n` addresses to fetch, fewer when there are no more. Checks waiting addresses, ROBOTS_BATCH at a time,
+   *  until it has that many; none once the crawl has stopped reading, which a check may itself bring about. */
+  const next = async (n: number): Promise<string[]> => {
+    while (ready.length < n && unchecked < found.length && !gaveUp(reading) && (robotsTxt === null || checked < MAX_ROBOTS_CHECKS)) {
+      const some = found.slice(unchecked, unchecked + Math.min(ROBOTS_BATCH, MAX_ROBOTS_CHECKS - checked)); unchecked += some.length;
+      if (robotsTxt === null) { for (const u of some) ready.push(u); continue; }
+      checked += some.length;
+      const rules = await readable(readRobots(robotsTxt, robotsUrl, agent, some, timed(reading)), reading, `${robotsUrl}, asked about ${some.length} address(es),`);
+      if (!rules) continue; // which of them are allowed is not known: none is fetched
+      const no = new Set(rules.disallowed);
+      some.forEach((u, i) => { if (!no.has(i)) ready.push(u); });
+    }
+    return gaveUp(reading) ? [] : ready.splice(0, n);
+  };
+  pages.push({ url: homeUrl, path: new URL(homeUrl).pathname || '/', ...first, html: homeHtml });
   // Nav links from the homepage first (most important pages), then the sitemap, then discovered links.
   first.links.forEach(push); fromSitemap.forEach(push);
   onPage?.(pages.length);
-  const delay = robots?.getCrawlDelay(uaToken()) || 0;
-  while (queue.length && pages.length < MAX_PAGES && !gaveUp(reading)) {
-    const batch = queue.splice(0, delay ? 1 : 4);
+  let asked = 0;
+  while (pages.length < MAX_PAGES && !gaveUp(reading) && asked < MAX_REQUESTS) {
+    const batch = await next(Math.min(delay ? 1 : 4, MAX_REQUESTS - asked)); if (!batch.length) break;
+    asked += batch.length;
     const res = await Promise.all(batch.map(async u => { try { return { u, r: await fetchUrl(u) }; } catch { return { u, r: null }; } }));
     for (const { u, r } of res) {
       if (!r || r.status >= 400 || !/html/i.test(r.type) || pages.length >= MAX_PAGES || gaveUp(reading)) continue;
@@ -163,8 +206,13 @@ export async function crawlSite(domain: string, onPage?: (n: number) => void, o:
       e.links.forEach(push);
     }
     onPage?.(pages.length);
-    if (delay && !gaveUp(reading)) await new Promise(r => setTimeout(r, Math.min(delay, 5) * 1000));
+    if (delay && !gaveUp(reading)) await new Promise(r => setTimeout(r, Math.min(delay, MAX_ROBOTS_DELAY_S) * 1000));
   }
   if (reading.ms >= reading.mayUse) console.warn(`[crawl] ${origin} has had its ${Math.round(reading.mayUse / 1000)} s of the page reader: stopped with ${pages.length} page(s) read`);
+  // Either cap is what stopped the crawl when it could have read more pages and had more addresses to go to.
+  else if (pages.length < MAX_PAGES && !gaveUp(reading) && (ready.length || unchecked < found.length)) {
+    if (asked >= MAX_REQUESTS) console.warn(`[crawl] ${origin} has been asked for ${MAX_REQUESTS} addresses: stopped with ${pages.length} page(s) read`);
+    else console.warn(`[crawl] ${origin} has had ${MAX_ROBOTS_CHECKS} addresses checked against its robots.txt: stopped with ${pages.length} page(s) read`);
+  }
   return { origin, host, pages, homeHtml, robotsBlocked: false };
 }
