@@ -91,7 +91,15 @@ describe.each(cases)('%s n=%i', (name, n) => {
 const ld = entities => `<!doctype html><html><head><script type="application/ld+json">${JSON.stringify({ '@graph': entities })}</script></head><body><h1>Acme Tower</h1></body></html>`;
 const entities = image => Array.from({ length: 5_000 }, (_, i) => ({ '@type': 'Place', name: `Place ${i}`, image: image(i) }));
 const urlset = locs => `<urlset>${locs.map(l => `<url><loc>${l}</loc></url>`).join('')}</urlset>`;
+/** As many entries as fit in the 3 MB real covers fetch of a sitemap (PAGE_MAX_BYTES): the fullest answer the reader gives of one. */
+const fill = (open, close, address, wrap = ['<urlset>', '</urlset>']) => { const parts = []; let bytes = wrap[0].length + wrap[1].length; for (let i = 0; ; i++) { const e = open + address(i) + close; if (bytes + e.length > 3 * 1024 * 1024) break; parts.push(e); bytes += e.length; } return { count: parts.length, body: wrap[0] + parts.join('') + wrap[1] }; };
+const shortestOwn = fill('<url><loc>', '</loc></url>', i => i.toString(36)), shortestOther = fill('<url><loc>', '</loc></url>', () => '//o.t'), shortestRefused = fill('<url><loc>', '</loc></url>', () => '\\');
+const shortestIndex = fill('<sitemap><loc>', '</loc></sitemap>', i => i.toString(36), ['<sitemapindex>', '</sitemapindex>']);
 const own = [
+  [`a 3 MB sitemap of the shortest addresses there are, ${shortestOwn.count} of them, all on the site`, 'cover sitemap (automatic)', shortestOwn.body],
+  [`a 3 MB sitemap of the shortest addresses on another host, ${shortestOther.count} of them`, 'cover sitemap (automatic)', shortestOther.body],
+  [`a 3 MB sitemap of one-character addresses that are refused, ${shortestRefused.count} of them`, 'cover sitemap (automatic)', shortestRefused.body],
+  [`a 3 MB sitemap index of the shortest addresses there are, ${shortestIndex.count} of them, all on the site`, 'cover sitemap (automatic)', shortestIndex.body],
   ['a page of 5,000 entities, two images each on the site', 'cover page (owner)', ld(entities(i => [`/m/${i}-a.jpg`, `/m/${i}-b.jpg`]))],
   ['a page of 5,000 entities, two images each, on 10,000 other hosts', 'cover page (owner)', ld(entities(i => [`https://a${i}.other.test/x.jpg`, `https://b${i}.other.test/x.jpg`]))],
   ['a page of 5,000 entities, each giving its one image twice', 'cover page (owner)', ld(entities(i => [`/m/${i}.jpg`, `/m/${i}.jpg`]))],

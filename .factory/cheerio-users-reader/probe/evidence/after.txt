@@ -1,76 +1,80 @@
-style elements n=100000 | cover page (owner) | 503 ms | timer late 2 ms | reader: read | SitePictureError(no_picture)
-style elements n=100000 | cover page (automatic) | 262 ms | timer late 2 ms | reader: read | no picture, searched: true
-style elements n=100000 | cover home share (owner) | 378 ms | timer late 2 ms | reader: read | a picture
-style elements n=100000 | cover sitemap (automatic) | 94 ms | timer late 2 ms | reader: read | no picture, searched: true
-style elements n=100000 | social page | 5024 ms | timer late 2 ms | reader: timed_out | RadarError(Radar couldn’t read that page. Check the link and try again.)
-style elements n=100000 | link check | 283 ms | timer late 2 ms | reader: read | reachable: true, found: false
-images in a header n=60000 | cover page (owner) | 137 ms | timer late 2 ms | reader: read | SitePictureError(no_picture)
-images in a header n=60000 | cover page (automatic) | 144 ms | timer late 2 ms | reader: read | no picture, searched: true
-images in a header n=60000 | cover home share (owner) | 350 ms | timer late 2 ms | reader: read | a picture
-images in a header n=60000 | cover sitemap (automatic) | 3783 ms | timer late 2 ms | reader: read | no picture, searched: true
-images in a header n=60000 | social page | 140 ms | timer late 2 ms | reader: read | read: headline "x", 23 characters
-images in a header n=60000 | link check | 76 ms | timer late 2 ms | reader: read | reachable: true, found: false
-header svg nested deep n=64000 | cover page (owner) | 5017 ms | timer late 3 ms | reader: timed_out | SitePictureError(no_picture)
-header svg nested deep n=64000 | cover page (automatic) | 5159 ms | timer late 3 ms | reader: timed_out | no picture, searched: true
-header svg nested deep n=64000 | cover home share (owner) | 5161 ms | timer late 3 ms | reader: timed_out | SitePictureError(no_picture)
-header svg nested deep n=64000 | cover sitemap (automatic) | 3940 ms | timer late 3 ms | reader: read | no picture, searched: true
+style elements n=100000 | cover page (owner) | 466 ms | timer late 3 ms | reader: read | SitePictureError(no_picture)
+style elements n=100000 | cover page (automatic) | 267 ms | timer late 2 ms | reader: read | no picture, searched: true
+style elements n=100000 | cover home share (owner) | 372 ms | timer late 2 ms | reader: read | a picture
+style elements n=100000 | cover sitemap (automatic) | 92 ms | timer late 2 ms | reader: read | no picture, searched: true
+style elements n=100000 | social page | 5025 ms | timer late 6 ms | reader: timed_out | RadarError(Radar couldn’t read that page. Check the link and try again.)
+style elements n=100000 | link check | 327 ms | timer late 4 ms | reader: read | reachable: true, found: false
+images in a header n=60000 | cover page (owner) | 128 ms | timer late 2 ms | reader: read | SitePictureError(no_picture)
+images in a header n=60000 | cover page (automatic) | 128 ms | timer late 2 ms | reader: read | no picture, searched: true
+images in a header n=60000 | cover home share (owner) | 262 ms | timer late 2 ms | reader: read | a picture
+images in a header n=60000 | cover sitemap (automatic) | 3581 ms | timer late 3 ms | reader: read | no picture, searched: true
+images in a header n=60000 | social page | 122 ms | timer late 2 ms | reader: read | read: headline "x", 23 characters
+images in a header n=60000 | link check | 90 ms | timer late 2 ms | reader: read | reachable: true, found: false
+header svg nested deep n=64000 | cover page (owner) | 5015 ms | timer late 3 ms | reader: timed_out | SitePictureError(no_picture)
+header svg nested deep n=64000 | cover page (automatic) | 5165 ms | timer late 6 ms | reader: timed_out | no picture, searched: true
+header svg nested deep n=64000 | cover home share (owner) | 5165 ms | timer late 4 ms | reader: timed_out | SitePictureError(no_picture)
+header svg nested deep n=64000 | cover sitemap (automatic) | 4065 ms | timer late 3 ms | reader: read | no picture, searched: true
 header svg nested deep n=64000 | social page | 5012 ms | timer late 3 ms | reader: timed_out | RadarError(Radar couldn’t read that page. Check the link and try again.)
-header svg nested deep n=64000 | link check | 1525 ms | timer late 3 ms | reader: read | reachable: true, found: false
+header svg nested deep n=64000 | link check | 1580 ms | timer late 2 ms | reader: read | reachable: true, found: false
 nested divs n=64000 | cover page (owner) | 5010 ms | timer late 3 ms | reader: timed_out | SitePictureError(no_picture)
-nested divs n=64000 | cover page (automatic) | 5154 ms | timer late 3 ms | reader: timed_out | no picture, searched: true
-nested divs n=64000 | cover home share (owner) | 5154 ms | timer late 2 ms | reader: timed_out | SitePictureError(no_picture)
-nested divs n=64000 | cover sitemap (automatic) | 3586 ms | timer late 3 ms | reader: read | no picture, searched: true
-nested divs n=64000 | social page | 5009 ms | timer late 2 ms | reader: timed_out | RadarError(Radar couldn’t read that page. Check the link and try again.)
-nested divs n=64000 | link check | 5154 ms | timer late 2 ms | reader: timed_out | reachable: false, found: false
-nested divs then images n=16000 | cover page (owner) | 3031 ms | timer late 3 ms | reader: read | SitePictureError(unreachable)
-nested divs then images n=16000 | cover page (automatic) | 2885 ms | timer late 2 ms | reader: read | no picture, searched: true
-nested divs then images n=16000 | cover home share (owner) | 1780 ms | timer late 2 ms | reader: read | a picture
-nested divs then images n=16000 | cover sitemap (automatic) | 832 ms | timer late 2 ms | reader: read | no picture, searched: true
-nested divs then images n=16000 | social page | 1928 ms | timer late 3 ms | reader: read | read: headline "x", 23 characters
-nested divs then images n=16000 | link check | 1243 ms | timer late 2 ms | reader: read | reachable: true, found: false
+nested divs n=64000 | cover page (automatic) | 5168 ms | timer late 4 ms | reader: timed_out | no picture, searched: true
+nested divs n=64000 | cover home share (owner) | 5168 ms | timer late 2 ms | reader: timed_out | SitePictureError(no_picture)
+nested divs n=64000 | cover sitemap (automatic) | 5156 ms | timer late 6 ms | reader: timed_out | no picture, searched: true
+nested divs n=64000 | social page | 5170 ms | timer late 3 ms | reader: timed_out | RadarError(Radar couldn’t read that page. Check the link and try again.)
+nested divs n=64000 | link check | 5173 ms | timer late 8 ms | reader: timed_out | reachable: false, found: false
+nested divs then images n=16000 | cover page (owner) | 3147 ms | timer late 2 ms | reader: read | SitePictureError(unreachable)
+nested divs then images n=16000 | cover page (automatic) | 3093 ms | timer late 5 ms | reader: read | no picture, searched: true
+nested divs then images n=16000 | cover home share (owner) | 1826 ms | timer late 3 ms | reader: read | a picture
+nested divs then images n=16000 | cover sitemap (automatic) | 862 ms | timer late 3 ms | reader: read | no picture, searched: true
+nested divs then images n=16000 | social page | 1972 ms | timer late 2 ms | reader: read | read: headline "x", 23 characters
+nested divs then images n=16000 | link check | 1312 ms | timer late 2 ms | reader: read | reachable: true, found: false
 nested spans with text between n=100000 | cover page (owner) | 5017 ms | timer late 2 ms | reader: timed_out | SitePictureError(no_picture)
-nested spans with text between n=100000 | cover page (automatic) | 5181 ms | timer late 3 ms | reader: timed_out | no picture, searched: true
-nested spans with text between n=100000 | cover home share (owner) | 5166 ms | timer late 3 ms | reader: timed_out | SitePictureError(no_picture)
-nested spans with text between n=100000 | cover sitemap (automatic) | 5153 ms | timer late 3 ms | reader: timed_out | no picture, searched: true
-nested spans with text between n=100000 | social page | 5155 ms | timer late 3 ms | reader: timed_out | RadarError(Radar couldn’t read that page. Check the link and try again.)
-nested spans with text between n=100000 | link check | 3406 ms | timer late 2 ms | reader: read | reachable: true, found: false
-links n=85000 | cover page (owner) | 267 ms | timer late 3 ms | reader: read | SitePictureError(no_picture)
-links n=85000 | cover page (automatic) | 256 ms | timer late 2 ms | reader: read | no picture, searched: true
-links n=85000 | cover home share (owner) | 359 ms | timer late 3 ms | reader: read | a picture
-links n=85000 | cover sitemap (automatic) | 103 ms | timer late 2 ms | reader: read | no picture, searched: true
-links n=85000 | social page | 5021 ms | timer late 3 ms | reader: timed_out | RadarError(Radar couldn’t read that page. Check the link and try again.)
-links n=85000 | link check | 405 ms | timer late 3 ms | reader: read | reachable: true, found: false
-k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=3000 | cover page (owner) | 1432 ms | timer late 2 ms | reader: crashed | SitePictureError(no_picture)
-k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=3000 | cover page (automatic) | 1894 ms | timer late 3 ms | reader: crashed | no picture, searched: true
-k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=3000 | cover home share (owner) | 1513 ms | timer late 2 ms | reader: crashed | SitePictureError(no_picture)
-k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=3000 | cover sitemap (automatic) | 178 ms | timer late 2 ms | reader: read | no picture, searched: true
-k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=3000 | social page | 1518 ms | timer late 2 ms | reader: crashed | RadarError(Radar couldn’t read that page. Check the link and try again.)
-k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=3000 | link check | 1860 ms | timer late 2 ms | reader: crashed | reachable: false, found: false
-k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=30000 | cover page (owner) | 2471 ms | timer late 3 ms | reader: crashed | SitePictureError(no_picture)
-k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=30000 | cover page (automatic) | 2549 ms | timer late 3 ms | reader: crashed | no picture, searched: true
-k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=30000 | cover home share (owner) | 2533 ms | timer late 3 ms | reader: crashed | SitePictureError(no_picture)
-k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=30000 | cover sitemap (automatic) | 1571 ms | timer late 2 ms | reader: read | no picture, searched: true
-k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=30000 | social page | 2366 ms | timer late 2 ms | reader: crashed | RadarError(Radar couldn’t read that page. Check the link and try again.)
-k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=30000 | link check | 2444 ms | timer late 2 ms | reader: crashed | reachable: false, found: false
-ordinary: blog index of n cards n=4000 | cover page (owner) | 293 ms | timer late 2 ms | reader: read | SitePictureError(no_picture)
-ordinary: blog index of n cards n=4000 | cover page (automatic) | 118 ms | timer late 2 ms | reader: read | no picture, searched: true
-ordinary: blog index of n cards n=4000 | cover home share (owner) | 278 ms | timer late 4 ms | reader: read | a picture
-ordinary: blog index of n cards n=4000 | cover sitemap (automatic) | 41 ms | timer late 2 ms | reader: read | no picture, searched: true
-ordinary: blog index of n cards n=4000 | social page | 121 ms | timer late 2 ms | reader: read | read: headline "x", 199 characters
-ordinary: blog index of n cards n=4000 | link check | 84 ms | timer late 2 ms | reader: read | reachable: true, found: false
-ordinary: shop home page of n products n=2500 | cover page (owner) | 231 ms | timer late 2 ms | reader: read | SitePictureError(no_picture)
-ordinary: shop home page of n products n=2500 | cover page (automatic) | 139 ms | timer late 3 ms | reader: read | no picture, searched: true
-ordinary: shop home page of n products n=2500 | cover home share (owner) | 376 ms | timer late 3 ms | reader: read | a picture
-ordinary: shop home page of n products n=2500 | cover sitemap (automatic) | 58 ms | timer late 2 ms | reader: read | no picture, searched: true
-ordinary: shop home page of n products n=2500 | social page | 157 ms | timer late 2 ms | reader: read | read: headline "x", 23 characters
-ordinary: shop home page of n products n=2500 | link check | 97 ms | timer late 3 ms | reader: read | reachable: true, found: false
-own work: a page of 5,000 entities, two images each on the site (387 KB) | cover page (owner) | 72 ms | timer late 50 ms | reader: read | SitePictureError(no_picture)
-own work: a page of 5,000 entities, two images each, on 10,000 other hosts (554 KB) | cover page (owner) | 64 ms | timer late 18 ms | reader: read | SitePictureError(off_site_picture)
-own work: a page of 5,000 entities, each giving its one image twice (368 KB) | cover page (owner) | 59 ms | timer late 26 ms | reader: read | SitePictureError(no_picture)
-own work: a page of 5,000 entities, two images each on the site (387 KB) | cover page (automatic) | 59 ms | timer late 27 ms | reader: read | no picture, searched: true
-own work: a sitemap of 75,000 addresses on the site (3 MB) (3432 KB) | cover sitemap (automatic) | 268 ms | timer late 18 ms | reader: read | no picture, searched: true
-own work: a sitemap of 75,000 addresses on another host (3 MB) (3212 KB) | cover sitemap (automatic) | 276 ms | timer late 8 ms | reader: read | no picture, searched: true
-own work: a sitemap of 1,000 addresses of 2,000 characters on the site (2 MB) (1975 KB) | cover sitemap (automatic) | 40 ms | timer late 8 ms | reader: read | no picture, searched: true
-own work: a page of 85,000 links, the last of them the link (1898 KB) | link check | 263 ms | timer late 3 ms | reader: read | reachable: true, found: true
+nested spans with text between n=100000 | cover page (automatic) | 5167 ms | timer late 3 ms | reader: timed_out | no picture, searched: true
+nested spans with text between n=100000 | cover home share (owner) | 5178 ms | timer late 3 ms | reader: timed_out | SitePictureError(no_picture)
+nested spans with text between n=100000 | cover sitemap (automatic) | 5164 ms | timer late 3 ms | reader: timed_out | no picture, searched: true
+nested spans with text between n=100000 | social page | 5174 ms | timer late 3 ms | reader: timed_out | RadarError(Radar couldn’t read that page. Check the link and try again.)
+nested spans with text between n=100000 | link check | 3610 ms | timer late 3 ms | reader: read | reachable: true, found: false
+links n=85000 | cover page (owner) | 273 ms | timer late 3 ms | reader: read | SitePictureError(no_picture)
+links n=85000 | cover page (automatic) | 271 ms | timer late 2 ms | reader: read | no picture, searched: true
+links n=85000 | cover home share (owner) | 390 ms | timer late 3 ms | reader: read | a picture
+links n=85000 | cover sitemap (automatic) | 102 ms | timer late 2 ms | reader: read | no picture, searched: true
+links n=85000 | social page | 5026 ms | timer late 3 ms | reader: timed_out | RadarError(Radar couldn’t read that page. Check the link and try again.)
+links n=85000 | link check | 433 ms | timer late 3 ms | reader: read | reachable: true, found: false
+k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=3000 | cover page (owner) | 1441 ms | timer late 3 ms | reader: crashed | SitePictureError(no_picture)
+k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=3000 | cover page (automatic) | 1941 ms | timer late 3 ms | reader: crashed | no picture, searched: true
+k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=3000 | cover home share (owner) | 1669 ms | timer late 10 ms | reader: crashed | SitePictureError(no_picture)
+k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=3000 | cover sitemap (automatic) | 190 ms | timer late 3 ms | reader: read | no picture, searched: true
+k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=3000 | social page | 1501 ms | timer late 3 ms | reader: crashed | RadarError(Radar couldn’t read that page. Check the link and try again.)
+k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=3000 | link check | 2009 ms | timer late 9 ms | reader: crashed | reachable: false, found: false
+k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=30000 | cover page (owner) | 2449 ms | timer late 3 ms | reader: crashed | SitePictureError(no_picture)
+k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=30000 | cover page (automatic) | 2673 ms | timer late 10 ms | reader: crashed | no picture, searched: true
+k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=30000 | cover home share (owner) | 2430 ms | timer late 2 ms | reader: crashed | SitePictureError(no_picture)
+k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=30000 | cover sitemap (automatic) | 1591 ms | timer late 2 ms | reader: read | no picture, searched: true
+k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=30000 | social page | 2303 ms | timer late 3 ms | reader: crashed | RadarError(Radar couldn’t read that page. Check the link and try again.)
+k open font elements, then n paragraphs (each paragraph rebuilds the k fonts) n=30000 | link check | 2616 ms | timer late 3 ms | reader: crashed | reachable: false, found: false
+ordinary: blog index of n cards n=4000 | cover page (owner) | 319 ms | timer late 2 ms | reader: read | SitePictureError(no_picture)
+ordinary: blog index of n cards n=4000 | cover page (automatic) | 139 ms | timer late 2 ms | reader: read | no picture, searched: true
+ordinary: blog index of n cards n=4000 | cover home share (owner) | 278 ms | timer late 2 ms | reader: read | a picture
+ordinary: blog index of n cards n=4000 | cover sitemap (automatic) | 52 ms | timer late 2 ms | reader: read | no picture, searched: true
+ordinary: blog index of n cards n=4000 | social page | 159 ms | timer late 2 ms | reader: read | read: headline "x", 199 characters
+ordinary: blog index of n cards n=4000 | link check | 95 ms | timer late 2 ms | reader: read | reachable: true, found: false
+ordinary: shop home page of n products n=2500 | cover page (owner) | 185 ms | timer late 2 ms | reader: read | SitePictureError(no_picture)
+ordinary: shop home page of n products n=2500 | cover page (automatic) | 174 ms | timer late 2 ms | reader: read | no picture, searched: true
+ordinary: shop home page of n products n=2500 | cover home share (owner) | 286 ms | timer late 2 ms | reader: read | a picture
+ordinary: shop home page of n products n=2500 | cover sitemap (automatic) | 68 ms | timer late 2 ms | reader: read | no picture, searched: true
+ordinary: shop home page of n products n=2500 | social page | 191 ms | timer late 2 ms | reader: read | read: headline "x", 23 characters
+ordinary: shop home page of n products n=2500 | link check | 124 ms | timer late 2 ms | reader: read | reachable: true, found: false
+own work: a 3 MB sitemap of the shortest addresses there are, 122834 of them, all on the site (3072 KB) | cover sitemap (automatic) | 425 ms | timer late 34 ms | reader: read | no picture, searched: true
+own work: a 3 MB sitemap of the shortest addresses on another host, 116507 of them (3072 KB) | cover sitemap (automatic) | 405 ms | timer late 6 ms | reader: read | no picture, searched: true
+own work: a 3 MB sitemap of one-character addresses that are refused, 136770 of them (3072 KB) | cover sitemap (automatic) | 445 ms | timer late 4 ms | reader: read | no picture, searched: true
+own work: a 3 MB sitemap index of the shortest addresses there are, 93931 of them, all on the site (3072 KB) | cover sitemap (automatic) | 430 ms | timer late 25 ms | reader: read | no picture, searched: true
+own work: a page of 5,000 entities, two images each on the site (387 KB) | cover page (owner) | 70 ms | timer late 37 ms | reader: read | SitePictureError(no_picture)
+own work: a page of 5,000 entities, two images each, on 10,000 other hosts (554 KB) | cover page (owner) | 64 ms | timer late 22 ms | reader: read | SitePictureError(off_site_picture)
+own work: a page of 5,000 entities, each giving its one image twice (368 KB) | cover page (owner) | 60 ms | timer late 39 ms | reader: read | SitePictureError(no_picture)
+own work: a page of 5,000 entities, two images each on the site (387 KB) | cover page (automatic) | 63 ms | timer late 30 ms | reader: read | no picture, searched: true
+own work: a sitemap of 75,000 addresses on the site (3 MB) (3432 KB) | cover sitemap (automatic) | 277 ms | timer late 10 ms | reader: read | no picture, searched: true
+own work: a sitemap of 75,000 addresses on another host (3 MB) (3212 KB) | cover sitemap (automatic) | 266 ms | timer late 5 ms | reader: read | no picture, searched: true
+own work: a sitemap of 1,000 addresses of 2,000 characters on the site (2 MB) (1975 KB) | cover sitemap (automatic) | 41 ms | timer late 10 ms | reader: read | no picture, searched: true
+own work: a page of 85,000 links, the last of them the link (1898 KB) | link check | 295 ms | timer late 3 ms | reader: read | reachable: true, found: true
  Test Files  1 passed (1)
-      Tests  74 passed (74)
+      Tests  78 passed (78)

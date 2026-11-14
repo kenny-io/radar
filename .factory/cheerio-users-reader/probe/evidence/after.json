@@ -2,16 +2,16 @@
  "node": "v22.18.0",
  "platform": "darwin arm64",
  "limitSeconds": 5,
- "longestMs": 5181,
- "latestTimerMs": 50,
+ "longestMs": 5178,
+ "latestTimerMs": 39,
  "rows": [
   {
    "page": "style elements",
    "n": 100000,
    "bytes": 1800125,
    "caller": "cover page (owner)",
-   "ms": 503,
-   "late": 2,
+   "ms": 466,
+   "late": 3,
    "outcome": "SitePictureError(no_picture)",
    "reader": "read"
   },
@@ -20,7 +20,7 @@
    "n": 100000,
    "bytes": 1800125,
    "caller": "cover page (automatic)",
-   "ms": 262,
+   "ms": 267,
    "late": 2,
    "outcome": "no picture, searched: true",
    "reader": "read"
@@ -30,7 +30,7 @@
    "n": 100000,
    "bytes": 1800125,
    "caller": "cover home share (owner)",
-   "ms": 378,
+   "ms": 372,
    "late": 2,
    "outcome": "a picture",
    "reader": "read"
@@ -40,7 +40,7 @@
    "n": 100000,
    "bytes": 1800125,
    "caller": "cover sitemap (automatic)",
-   "ms": 94,
+   "ms": 92,
    "late": 2,
    "outcome": "no picture, searched: true",
    "reader": "read"
@@ -50,8 +50,8 @@
    "n": 100000,
    "bytes": 1800125,
    "caller": "social page",
-   "ms": 5024,
-   "late": 2,
+   "ms": 5025,
+   "late": 6,
    "outcome": "RadarError(Radar couldn’t read that page. Check the link and try again.)",
    "reader": "timed_out"
   },
@@ -60,8 +60,8 @@
    "n": 100000,
    "bytes": 1800125,
    "caller": "link check",
-   "ms": 283,
-   "late": 2,
+   "ms": 327,
+   "late": 4,
    "outcome": "reachable: true, found: false",
    "reader": "read"
   },
@@ -70,7 +70,7 @@
    "n": 60000,
    "bytes": 1549032,
    "caller": "cover page (owner)",
-   "ms": 137,
+   "ms": 128,
    "late": 2,
    "outcome": "SitePictureError(no_picture)",
    "reader": "read"
@@ -80,7 +80,7 @@
    "n": 60000,
    "bytes": 1549032,
    "caller": "cover page (automatic)",
-   "ms": 144,
+   "ms": 128,
    "late": 2,
    "outcome": "no picture, searched: true",
    "reader": "read"
@@ -90,7 +90,7 @@
    "n": 60000,
    "bytes": 1549032,
    "caller": "cover home share (owner)",
-   "ms": 350,
+   "ms": 262,
    "late": 2,
    "outcome": "a picture",
    "reader": "read"
@@ -100,8 +100,8 @@
    "n": 60000,
    "bytes": 1549032,
    "caller": "cover sitemap (automatic)",
-   "ms": 3783,
-   "late": 2,
+   "ms": 3581,
+   "late": 3,
    "outcome": "no picture, searched: true",
    "reader": "read"
   },
@@ -110,7 +110,7 @@
    "n": 60000,
    "bytes": 1549032,
    "caller": "social page",
-   "ms": 140,
+   "ms": 122,
    "late": 2,
    "outcome": "read: headline \"x\", 23 characters",
    "reader": "read"
@@ -120,7 +120,7 @@
    "n": 60000,
    "bytes": 1549032,
    "caller": "link check",
-   "ms": 76,
+   "ms": 90,
    "late": 2,
    "outcome": "reachable: true, found: false",
    "reader": "read"
@@ -130,7 +130,7 @@
    "n": 64000,
    "bytes": 448175,
    "caller": "cover page (owner)",
-   "ms": 5017,
+   "ms": 5015,
    "late": 3,
    "outcome": "SitePictureError(no_picture)",
    "reader": "timed_out"
@@ -140,8 +140,8 @@
    "n": 64000,
    "bytes": 448175,
    "caller": "cover page (automatic)",
-   "ms": 5159,
-   "late": 3,
+   "ms": 5165,
+   "late": 6,
    "outcome": "no picture, searched: true",
    "reader": "timed_out"
   },
@@ -150,8 +150,8 @@
    "n": 64000,
    "bytes": 448175,
    "caller": "cover home share (owner)",
-   "ms": 5161,
-   "late": 3,
+   "ms": 5165,
+   "late": 4,
    "outcome": "SitePictureError(no_picture)",
    "reader": "timed_out"
   },
@@ -160,7 +160,7 @@
    "n": 64000,
    "bytes": 448175,
    "caller": "cover sitemap (automatic)",
-   "ms": 3940,
+   "ms": 4065,
    "late": 3,
    "outcome": "no picture, searched: true",
    "reader": "read"
@@ -180,8 +180,8 @@
    "n": 64000,
    "bytes": 448175,
    "caller": "link check",
-   "ms": 1525,
-   "late": 3,
+   "ms": 1580,
+   "late": 2,
    "outcome": "reachable: true, found: false",
    "reader": "read"
   },
@@ -200,8 +200,8 @@
    "n": 64000,
    "bytes": 320125,
    "caller": "cover page (automatic)",
-   "ms": 5154,
-   "late": 3,
+   "ms": 5168,
+   "late": 4,
    "outcome": "no picture, searched: true",
    "reader": "timed_out"
   },
@@ -210,7 +210,7 @@
    "n": 64000,
    "bytes": 320125,
    "caller": "cover home share (owner)",
-   "ms": 5154,
+   "ms": 5168,
    "late": 2,
    "outcome": "SitePictureError(no_picture)",
    "reader": "timed_out"
@@ -220,18 +220,18 @@
    "n": 64000,
    "bytes": 320125,
    "caller": "cover sitemap (automatic)",
-   "ms": 3586,
-   "late": 3,
+   "ms": 5156,
+   "late": 6,
    "outcome": "no picture, searched: true",
-   "reader": "read"
+   "reader": "timed_out"
   },
   {
    "page": "nested divs",
    "n": 64000,
    "bytes": 320125,
    "caller": "social page",
-   "ms": 5009,
-   "late": 2,
+   "ms": 5170,
+   "late": 3,
    "outcome": "RadarError(Radar couldn’t read that page. Check the link and try again.)",
    "reader": "timed_out"
   },
@@ -240,8 +240,8 @@
    "n": 64000,
    "bytes": 320125,
    "caller": "link check",
-   "ms": 5154,
-   "late": 2,
+   "ms": 5173,
+   "late": 8,
    "outcome": "reachable: false, found: false",
    "reader": "timed_out"
   },
@@ -250,8 +250,8 @@
    "n": 16000,
    "bytes": 368125,
    "caller": "cover page (owner)",
-   "ms": 3031,
-   "late": 3,
+   "ms": 3147,
+   "late": 2,
    "outcome": "SitePictureError(unreachable)",
    "reader": "read"
   },
@@ -260,8 +260,8 @@
    "n": 16000,
    "bytes": 368125,
    "caller": "cover page (automatic)",
-   "ms": 2885,
-   "late": 2,
+   "ms": 3093,
+   "late": 5,
    "outcome": "no picture, searched: true",
    "reader": "read"
   },
@@ -270,8 +270,8 @@
    "n": 16000,
    "bytes": 368125,
    "caller": "cover home share (owner)",
-   "ms": 1780,
-   "late": 2,
+   "ms": 1826,
+   "late": 3,
    "outcome": "a picture",
    "reader": "read"
   },
@@ -280,8 +280,8 @@
    "n": 16000,
    "bytes": 368125,
    "caller": "cover sitemap (automatic)",
-   "ms": 832,
-   "late": 2,
+   "ms": 862,
+   "late": 3,
    "outcome": "no picture, searched: true",
    "reader": "read"
   },
@@ -290,8 +290,8 @@
    "n": 16000,
    "bytes": 368125,
    "caller": "social page",
-   "ms": 1928,
-   "late": 3,
+   "ms": 1972,
+   "late": 2,
    "outcome": "read: headline \"x\", 23 characters",
    "reader": "read"
   },
@@ -300,7 +300,7 @@
    "n": 16000,
    "bytes": 368125,
    "caller": "link check",
-   "ms": 1243,
+   "ms": 1312,
    "late": 2,
    "outcome": "reachable: true, found: false",
    "reader": "read"
@@ -320,7 +320,7 @@
    "n": 100000,
    "bytes": 900125,
    "caller": "cover page (automatic)",
-   "ms": 5181,
+   "ms": 5167,
    "late": 3,
    "outcome": "no picture, searched: true",
    "reader": "timed_out"
@@ -330,7 +330,7 @@
    "n": 100000,
    "bytes": 900125,
    "caller": "cover home share (owner)",
-   "ms": 5166,
+   "ms": 5178,
    "late": 3,
    "outcome": "SitePictureError(no_picture)",
    "reader": "timed_out"
@@ -340,7 +340,7 @@
    "n": 100000,
    "bytes": 900125,
    "caller": "cover sitemap (automatic)",
-   "ms": 5153,
+   "ms": 5164,
    "late": 3,
    "outcome": "no picture, searched: true",
    "reader": "timed_out"
@@ -350,7 +350,7 @@
    "n": 100000,
    "bytes": 900125,
    "caller": "social page",
-   "ms": 5155,
+   "ms": 5174,
    "late": 3,
    "outcome": "RadarError(Radar couldn’t read that page. Check the link and try again.)",
    "reader": "timed_out"
@@ -360,8 +360,8 @@
    "n": 100000,
    "bytes": 900125,
    "caller": "link check",
-   "ms": 3406,
-   "late": 2,
+   "ms": 3610,
+   "late": 3,
    "outcome": "reachable: true, found: false",
    "reader": "read"
   },
@@ -370,7 +370,7 @@
    "n": 85000,
    "bytes": 1944015,
    "caller": "cover page (owner)",
-   "ms": 267,
+   "ms": 273,
    "late": 3,
    "outcome": "SitePictureError(no_picture)",
    "reader": "read"
@@ -380,7 +380,7 @@
    "n": 85000,
    "bytes": 1944015,
    "caller": "cover page (automatic)",
-   "ms": 256,
+   "ms": 271,
    "late": 2,
    "outcome": "no picture, searched: true",
    "reader": "read"
@@ -390,7 +390,7 @@
    "n": 85000,
    "bytes": 1944015,
    "caller": "cover home share (owner)",
-   "ms": 359,
+   "ms": 390,
    "late": 3,
    "outcome": "a picture",
    "reader": "read"
@@ -400,7 +400,7 @@
    "n": 85000,
    "bytes": 1944015,
    "caller": "cover sitemap (automatic)",
-   "ms": 103,
+   "ms": 102,
    "late": 2,
    "outcome": "no picture, searched: true",
    "reader": "read"
@@ -410,7 +410,7 @@
    "n": 85000,
    "bytes": 1944015,
    "caller": "social page",
-   "ms": 5021,
+   "ms": 5026,
    "late": 3,
    "outcome": "RadarError(Radar couldn’t read that page. Check the link and try again.)",
    "reader": "timed_out"
@@ -420,7 +420,7 @@
    "n": 85000,
    "bytes": 1944015,
    "caller": "link check",
-   "ms": 405,
+   "ms": 433,
    "late": 3,
    "outcome": "reachable: true, found: false",
    "reader": "read"
@@ -430,8 +430,8 @@
    "n": 3000,
    "bytes": 17118,
    "caller": "cover page (owner)",
-   "ms": 1432,
-   "late": 2,
+   "ms": 1441,
+   "late": 3,
    "outcome": "SitePictureError(no_picture)",
    "reader": "crashed"
   },
@@ -440,7 +440,7 @@
    "n": 3000,
    "bytes": 17118,
    "caller": "cover page (automatic)",
-   "ms": 1894,
+   "ms": 1941,
    "late": 3,
    "outcome": "no picture, searched: true",
    "reader": "crashed"
@@ -450,8 +450,8 @@
    "n": 3000,
    "bytes": 17118,
    "caller": "cover home share (owner)",
-   "ms": 1513,
-   "late": 2,
+   "ms": 1669,
+   "late": 10,
    "outcome": "SitePictureError(no_picture)",
    "reader": "crashed"
   },
@@ -460,8 +460,8 @@
    "n": 3000,
    "bytes": 17118,
    "caller": "cover sitemap (automatic)",
-   "ms": 178,
-   "late": 2,
+   "ms": 190,
+   "late": 3,
    "outcome": "no picture, searched: true",
    "reader": "read"
   },
@@ -470,8 +470,8 @@
    "n": 3000,
    "bytes": 17118,
    "caller": "social page",
-   "ms": 1518,
-   "late": 2,
+   "ms": 1501,
+   "late": 3,
    "outcome": "RadarError(Radar couldn’t read that page. Check the link and try again.)",
    "reader": "crashed"
   },
@@ -480,8 +480,8 @@
    "n": 3000,
    "bytes": 17118,
    "caller": "link check",
-   "ms": 1860,
-   "late": 2,
+   "ms": 2009,
+   "late": 9,
    "outcome": "reachable: false, found: false",
    "reader": "crashed"
   },
@@ -490,7 +490,7 @@
    "n": 30000,
    "bytes": 173018,
    "caller": "cover page (owner)",
-   "ms": 2471,
+   "ms": 2449,
    "late": 3,
    "outcome": "SitePictureError(no_picture)",
    "reader": "crashed"
@@ -500,8 +500,8 @@
    "n": 30000,
    "bytes": 173018,
    "caller": "cover page (automatic)",
-   "ms": 2549,
-   "late": 3,
+   "ms": 2673,
+   "late": 10,
    "outcome": "no picture, searched: true",
    "reader": "crashed"
   },
@@ -510,8 +510,8 @@
    "n": 30000,
    "bytes": 173018,
    "caller": "cover home share (owner)",
-   "ms": 2533,
-   "late": 3,
+   "ms": 2430,
+   "late": 2,
    "outcome": "SitePictureError(no_picture)",
    "reader": "crashed"
   },
@@ -520,7 +520,7 @@
    "n": 30000,
    "bytes": 173018,
    "caller": "cover sitemap (automatic)",
-   "ms": 1571,
+   "ms": 1591,
    "late": 2,
    "outcome": "no picture, searched: true",
    "reader": "read"
@@ -530,8 +530,8 @@
    "n": 30000,
    "bytes": 173018,
    "caller": "social page",
-   "ms": 2366,
-   "late": 2,
+   "ms": 2303,
+   "late": 3,
    "outcome": "RadarError(Radar couldn’t read that page. Check the link and try again.)",
    "reader": "crashed"
   },
@@ -540,8 +540,8 @@
    "n": 30000,
    "bytes": 173018,
    "caller": "link check",
-   "ms": 2444,
-   "late": 2,
+   "ms": 2616,
+   "late": 3,
    "outcome": "reachable: false, found: false",
    "reader": "crashed"
   },
@@ -550,7 +550,7 @@
    "n": 4000,
    "bytes": 1456009,
    "caller": "cover page (owner)",
-   "ms": 293,
+   "ms": 319,
    "late": 2,
    "outcome": "SitePictureError(no_picture)",
    "reader": "read"
@@ -560,7 +560,7 @@
    "n": 4000,
    "bytes": 1456009,
    "caller": "cover page (automatic)",
-   "ms": 118,
+   "ms": 139,
    "late": 2,
    "outcome": "no picture, searched: true",
    "reader": "read"
@@ -571,7 +571,7 @@
    "bytes": 1456009,
    "caller": "cover home share (owner)",
    "ms": 278,
-   "late": 4,
+   "late": 2,
    "outcome": "a picture",
    "reader": "read"
   },
@@ -580,7 +580,7 @@
    "n": 4000,
    "bytes": 1456009,
    "caller": "cover sitemap (automatic)",
-   "ms": 41,
+   "ms": 52,
    "late": 2,
    "outcome": "no picture, searched: true",
    "reader": "read"
@@ -590,7 +590,7 @@
    "n": 4000,
    "bytes": 1456009,
    "caller": "social page",
-   "ms": 121,
+   "ms": 159,
    "late": 2,
    "outcome": "read: headline \"x\", 199 characters",
    "reader": "read"
@@ -600,7 +600,7 @@
    "n": 4000,
    "bytes": 1456009,
    "caller": "link check",
-   "ms": 84,
+   "ms": 95,
    "late": 2,
    "outcome": "reachable: true, found: false",
    "reader": "read"
@@ -610,7 +610,7 @@
    "n": 2500,
    "bytes": 1456580,
    "caller": "cover page (owner)",
-   "ms": 231,
+   "ms": 185,
    "late": 2,
    "outcome": "SitePictureError(no_picture)",
    "reader": "read"
@@ -620,8 +620,8 @@
    "n": 2500,
    "bytes": 1456580,
    "caller": "cover page (automatic)",
-   "ms": 139,
-   "late": 3,
+   "ms": 174,
+   "late": 2,
    "outcome": "no picture, searched: true",
    "reader": "read"
   },
@@ -630,8 +630,8 @@
    "n": 2500,
    "bytes": 1456580,
    "caller": "cover home share (owner)",
-   "ms": 376,
-   "late": 3,
+   "ms": 286,
+   "late": 2,
    "outcome": "a picture",
    "reader": "read"
   },
@@ -640,7 +640,7 @@
    "n": 2500,
    "bytes": 1456580,
    "caller": "cover sitemap (automatic)",
-   "ms": 58,
+   "ms": 68,
    "late": 2,
    "outcome": "no picture, searched: true",
    "reader": "read"
@@ -650,7 +650,7 @@
    "n": 2500,
    "bytes": 1456580,
    "caller": "social page",
-   "ms": 157,
+   "ms": 191,
    "late": 2,
    "outcome": "read: headline \"x\", 23 characters",
    "reader": "read"
@@ -660,9 +660,49 @@
    "n": 2500,
    "bytes": 1456580,
    "caller": "link check",
-   "ms": 97,
-   "late": 3,
+   "ms": 124,
+   "late": 2,
    "outcome": "reachable: true, found: false",
+   "reader": "read"
+  },
+  {
+   "page": "own work: a 3 MB sitemap of the shortest addresses there are, 122834 of them, all on the site",
+   "n": null,
+   "bytes": 3145713,
+   "caller": "cover sitemap (automatic)",
+   "ms": 425,
+   "late": 34,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "own work: a 3 MB sitemap of the shortest addresses on another host, 116507 of them",
+   "n": null,
+   "bytes": 3145706,
+   "caller": "cover sitemap (automatic)",
+   "ms": 405,
+   "late": 6,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "own work: a 3 MB sitemap of one-character addresses that are refused, 136770 of them",
+   "n": null,
+   "bytes": 3145727,
+   "caller": "cover sitemap (automatic)",
+   "ms": 445,
+   "late": 4,
+   "outcome": "no picture, searched: true",
+   "reader": "read"
+  },
+  {
+   "page": "own work: a 3 MB sitemap index of the shortest addresses there are, 93931 of them, all on the site",
+   "n": null,
+   "bytes": 3145695,
+   "caller": "cover sitemap (automatic)",
+   "ms": 430,
+   "late": 25,
+   "outcome": "no picture, searched: true",
    "reader": "read"
   },
   {
@@ -670,8 +710,8 @@
    "n": null,
    "bytes": 396799,
    "caller": "cover page (owner)",
-   "ms": 72,
-   "late": 50,
+   "ms": 70,
+   "late": 37,
    "outcome": "SitePictureError(no_picture)",
    "reader": "read"
   },
@@ -681,7 +721,7 @@
    "bytes": 566799,
    "caller": "cover page (owner)",
    "ms": 64,
-   "late": 18,
+   "late": 22,
    "outcome": "SitePictureError(off_site_picture)",
    "reader": "read"
   },
@@ -690,8 +730,8 @@
    "n": null,
    "bytes": 376799,
    "caller": "cover page (owner)",
-   "ms": 59,
-   "late": 26,
+   "ms": 60,
+   "late": 39,
    "outcome": "SitePictureError(no_picture)",
    "reader": "read"
   },
@@ -700,8 +740,8 @@
    "n": null,
    "bytes": 396799,
    "caller": "cover page (automatic)",
-   "ms": 59,
-   "late": 27,
+   "ms": 63,
+   "late": 30,
    "outcome": "no picture, searched: true",
    "reader": "read"
   },
@@ -710,8 +750,8 @@
    "n": null,
    "bytes": 3513907,
    "caller": "cover sitemap (automatic)",
-   "ms": 268,
-   "late": 18,
+   "ms": 277,
+   "late": 10,
    "outcome": "no picture, searched: true",
    "reader": "read"
   },
@@ -720,8 +760,8 @@
    "n": null,
    "bytes": 3288907,
    "caller": "cover sitemap (automatic)",
-   "ms": 276,
-   "late": 8,
+   "ms": 266,
+   "late": 5,
    "outcome": "no picture, searched: true",
    "reader": "read"
   },
@@ -730,8 +770,8 @@
    "n": null,
    "bytes": 2022017,
    "caller": "cover sitemap (automatic)",
-   "ms": 40,
-   "late": 8,
+   "ms": 41,
+   "late": 10,
    "outcome": "no picture, searched: true",
    "reader": "read"
   },
@@ -740,7 +780,7 @@
    "n": null,
    "bytes": 1944054,
    "caller": "link check",
-   "ms": 263,
+   "ms": 295,
    "late": 3,
    "outcome": "reachable: true, found: true",
    "reader": "read"
