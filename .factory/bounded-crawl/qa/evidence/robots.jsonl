@@ -1,0 +1,5 @@
+{"part":"table","files":50,"agents":11,"robotsUrls":7,"addresses":52,"reads":578,"differences":0}
+{"part":"facts","otherHostPortSchemeAllowed":true,"samePortWrittenOutForbidden":true,"upperCaseHostForbidden":true,"userinfoForbidden":true,"allowWinsAtEqualLength":true,"onlySitemaps":{"disallowed":[],"sitemaps":["https://site.example/a.xml","https://site.example/b.xml","relative.xml"],"delay":0},"emptyFile":{"disallowed":[],"sitemaps":[],"delay":0},"noAddresses":{"disallowed":[],"sitemaps":[],"delay":0},"twoGroupsForTheAgentAreMerged":[0,2]}
+{"part":"generated","files":1500,"addressesAsked":90000,"forbidden":17741,"filesForbiddingSomething":536,"filesWithAnAddressTheFileDoesNotApplyTo":1500,"differences":0}
+{"part":"large","texts":6,"differences":0}
+{"part":"total","reads":2084,"differences":0}
