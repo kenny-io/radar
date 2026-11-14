@@ -1,0 +1,566 @@
+{
+ "node": "v22.18.0",
+ "platform": "darwin arm64",
+ "limitSeconds": 30,
+ "rows": [
+  {
+   "page": "style elements",
+   "n": 100000,
+   "bytes": 1800125,
+   "caller": "cover page",
+   "ended": "532 ms",
+   "out": {
+    "pictures": 0,
+    "h1": 0
+   }
+  },
+  {
+   "page": "style elements",
+   "n": 100000,
+   "bytes": 1800125,
+   "caller": "cover home share",
+   "ended": "256 ms",
+   "out": {
+    "share": 0
+   }
+  },
+  {
+   "page": "style elements",
+   "n": 100000,
+   "bytes": 1800125,
+   "caller": "cover sitemap",
+   "ended": "93 ms",
+   "out": {
+    "sitemaps": 0,
+    "urls": 0
+   }
+  },
+  {
+   "page": "style elements",
+   "n": 100000,
+   "bytes": 1800125,
+   "caller": "social page",
+   "ended": "14878 ms",
+   "out": {
+    "title": 1,
+    "description": 0,
+    "text": 0
+   }
+  },
+  {
+   "page": "style elements",
+   "n": 100000,
+   "bytes": 1800125,
+   "caller": "link check",
+   "ended": "139 ms",
+   "out": {
+    "found": false
+   }
+  },
+  {
+   "page": "images in a header",
+   "n": 60000,
+   "bytes": 1549032,
+   "caller": "cover page",
+   "ended": "155 ms",
+   "out": {
+    "pictures": 0,
+    "h1": 0
+   }
+  },
+  {
+   "page": "images in a header",
+   "n": 60000,
+   "bytes": 1549032,
+   "caller": "cover home share",
+   "ended": "135 ms",
+   "out": {
+    "share": 0
+   }
+  },
+  {
+   "page": "images in a header",
+   "n": 60000,
+   "bytes": 1549032,
+   "caller": "cover sitemap",
+   "ended": "5491 ms",
+   "out": {
+    "sitemaps": 0,
+    "urls": 0
+   }
+  },
+  {
+   "page": "images in a header",
+   "n": 60000,
+   "bytes": 1549032,
+   "caller": "social page",
+   "ended": "148 ms",
+   "out": {
+    "title": 1,
+    "description": 0,
+    "text": 0
+   }
+  },
+  {
+   "page": "images in a header",
+   "n": 60000,
+   "bytes": 1549032,
+   "caller": "link check",
+   "ended": "126 ms",
+   "out": {
+    "found": false
+   }
+  },
+  {
+   "page": "header svg nested deep",
+   "n": 64000,
+   "bytes": 448175,
+   "caller": "cover page",
+   "ended": "stopped at the 30 s limit"
+  },
+  {
+   "page": "header svg nested deep",
+   "n": 64000,
+   "bytes": 448175,
+   "caller": "cover home share",
+   "ended": "6865 ms",
+   "out": {
+    "share": 0
+   }
+  },
+  {
+   "page": "header svg nested deep",
+   "n": 64000,
+   "bytes": 448175,
+   "caller": "cover sitemap",
+   "ended": "3493 ms",
+   "out": {
+    "sitemaps": 0,
+    "urls": 0
+   }
+  },
+  {
+   "page": "header svg nested deep",
+   "n": 64000,
+   "bytes": 448175,
+   "caller": "social page",
+   "ended": "6951 ms",
+   "out": {
+    "title": 1,
+    "description": 0,
+    "text": 0
+   }
+  },
+  {
+   "page": "header svg nested deep",
+   "n": 64000,
+   "bytes": 448175,
+   "caller": "link check",
+   "ended": "1423 ms",
+   "out": {
+    "found": false
+   }
+  },
+  {
+   "page": "nested divs",
+   "n": 64000,
+   "bytes": 320125,
+   "caller": "cover page",
+   "ended": "stopped at the 30 s limit"
+  },
+  {
+   "page": "nested divs",
+   "n": 64000,
+   "bytes": 320125,
+   "caller": "cover home share",
+   "ended": "stopped at the 30 s limit"
+  },
+  {
+   "page": "nested divs",
+   "n": 64000,
+   "bytes": 320125,
+   "caller": "cover sitemap",
+   "ended": "4958 ms",
+   "out": {
+    "sitemaps": 0,
+    "urls": 0
+   }
+  },
+  {
+   "page": "nested divs",
+   "n": 64000,
+   "bytes": 320125,
+   "caller": "social page",
+   "ended": "stopped at the 30 s limit"
+  },
+  {
+   "page": "nested divs",
+   "n": 64000,
+   "bytes": 320125,
+   "caller": "link check",
+   "ended": "24791 ms",
+   "out": {
+    "found": false
+   }
+  },
+  {
+   "page": "nested divs then images",
+   "n": 16000,
+   "bytes": 368125,
+   "caller": "cover page",
+   "ended": "3072 ms",
+   "out": {
+    "pictures": 1,
+    "h1": 0
+   }
+  },
+  {
+   "page": "nested divs then images",
+   "n": 16000,
+   "bytes": 368125,
+   "caller": "cover home share",
+   "ended": "1648 ms",
+   "out": {
+    "share": 0
+   }
+  },
+  {
+   "page": "nested divs then images",
+   "n": 16000,
+   "bytes": 368125,
+   "caller": "cover sitemap",
+   "ended": "1376 ms",
+   "out": {
+    "sitemaps": 0,
+    "urls": 0
+   }
+  },
+  {
+   "page": "nested divs then images",
+   "n": 16000,
+   "bytes": 368125,
+   "caller": "social page",
+   "ended": "1969 ms",
+   "out": {
+    "title": 1,
+    "description": 0,
+    "text": 0
+   }
+  },
+  {
+   "page": "nested divs then images",
+   "n": 16000,
+   "bytes": 368125,
+   "caller": "link check",
+   "ended": "1312 ms",
+   "out": {
+    "found": false
+   }
+  },
+  {
+   "page": "nested spans with text between",
+   "n": 100000,
+   "bytes": 900125,
+   "caller": "cover page",
+   "ended": "stopped at the 30 s limit"
+  },
+  {
+   "page": "nested spans with text between",
+   "n": 100000,
+   "bytes": 900125,
+   "caller": "cover home share",
+   "ended": "16311 ms",
+   "out": {
+    "share": 0
+   }
+  },
+  {
+   "page": "nested spans with text between",
+   "n": 100000,
+   "bytes": 900125,
+   "caller": "cover sitemap",
+   "ended": "14763 ms",
+   "out": {
+    "sitemaps": 0,
+    "urls": 0
+   }
+  },
+  {
+   "page": "nested spans with text between",
+   "n": 100000,
+   "bytes": 900125,
+   "caller": "social page",
+   "ended": "29242 ms",
+   "out": {
+    "title": 1,
+    "description": 0,
+    "text": 0
+   }
+  },
+  {
+   "page": "nested spans with text between",
+   "n": 100000,
+   "bytes": 900125,
+   "caller": "link check",
+   "ended": "3937 ms",
+   "out": {
+    "found": false
+   }
+  },
+  {
+   "page": "links",
+   "n": 85000,
+   "bytes": 1944015,
+   "caller": "cover page",
+   "ended": "353 ms",
+   "out": {
+    "pictures": 0,
+    "h1": 0
+   }
+  },
+  {
+   "page": "links",
+   "n": 85000,
+   "bytes": 1944015,
+   "caller": "cover home share",
+   "ended": "246 ms",
+   "out": {
+    "share": 0
+   }
+  },
+  {
+   "page": "links",
+   "n": 85000,
+   "bytes": 1944015,
+   "caller": "cover sitemap",
+   "ended": "93 ms",
+   "out": {
+    "sitemaps": 0,
+    "urls": 0
+   }
+  },
+  {
+   "page": "links",
+   "n": 85000,
+   "bytes": 1944015,
+   "caller": "social page",
+   "ended": "10783 ms",
+   "out": {
+    "title": 1,
+    "description": 0,
+    "text": 0
+   }
+  },
+  {
+   "page": "links",
+   "n": 85000,
+   "bytes": 1944015,
+   "caller": "link check",
+   "ended": "283 ms",
+   "out": {
+    "found": false
+   }
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 3000,
+   "bytes": 17118,
+   "caller": "cover page",
+   "ended": "4461 ms",
+   "out": {
+    "pictures": 0,
+    "h1": 0
+   }
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 3000,
+   "bytes": 17118,
+   "caller": "cover home share",
+   "ended": "2246 ms",
+   "out": {
+    "share": 0
+   }
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 3000,
+   "bytes": 17118,
+   "caller": "cover sitemap",
+   "ended": "16 ms",
+   "out": {
+    "sitemaps": 0,
+    "urls": 0
+   }
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 3000,
+   "bytes": 17118,
+   "caller": "social page",
+   "ended": "2341 ms",
+   "out": {
+    "title": 1,
+    "description": 0,
+    "text": 0
+   }
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 3000,
+   "bytes": 17118,
+   "caller": "link check",
+   "ended": "721 ms",
+   "out": {
+    "found": false
+   }
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 30000,
+   "bytes": 173018,
+   "caller": "cover page",
+   "ended": "process ended: SIGABRT FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory"
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 30000,
+   "bytes": 173018,
+   "caller": "cover home share",
+   "ended": "process ended: SIGABRT FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory"
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 30000,
+   "bytes": 173018,
+   "caller": "cover sitemap",
+   "ended": "1355 ms",
+   "out": {
+    "sitemaps": 0,
+    "urls": 0
+   }
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 30000,
+   "bytes": 173018,
+   "caller": "social page",
+   "ended": "process ended: SIGABRT FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory"
+  },
+  {
+   "page": "k open font elements, then n paragraphs (each paragraph rebuilds the k fonts)",
+   "n": 30000,
+   "bytes": 173018,
+   "caller": "link check",
+   "ended": "process ended: SIGABRT FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory"
+  },
+  {
+   "page": "ordinary: blog index of n cards",
+   "n": 4000,
+   "bytes": 1456009,
+   "caller": "cover page",
+   "ended": "148 ms",
+   "out": {
+    "pictures": 39,
+    "h1": 4
+   }
+  },
+  {
+   "page": "ordinary: blog index of n cards",
+   "n": 4000,
+   "bytes": 1456009,
+   "caller": "cover home share",
+   "ended": "125 ms",
+   "out": {
+    "share": 0
+   }
+  },
+  {
+   "page": "ordinary: blog index of n cards",
+   "n": 4000,
+   "bytes": 1456009,
+   "caller": "cover sitemap",
+   "ended": "41 ms",
+   "out": {
+    "sitemaps": 0,
+    "urls": 0
+   }
+  },
+  {
+   "page": "ordinary: blog index of n cards",
+   "n": 4000,
+   "bytes": 1456009,
+   "caller": "social page",
+   "ended": "129 ms",
+   "out": {
+    "title": 1,
+    "description": 17,
+    "text": 145
+   }
+  },
+  {
+   "page": "ordinary: blog index of n cards",
+   "n": 4000,
+   "bytes": 1456009,
+   "caller": "link check",
+   "ended": "115 ms",
+   "out": {
+    "found": false
+   }
+  },
+  {
+   "page": "ordinary: shop home page of n products",
+   "n": 2500,
+   "bytes": 1456580,
+   "caller": "cover page",
+   "ended": "192 ms",
+   "out": {
+    "pictures": 40,
+    "h1": 0
+   }
+  },
+  {
+   "page": "ordinary: shop home page of n products",
+   "n": 2500,
+   "bytes": 1456580,
+   "caller": "cover home share",
+   "ended": "136 ms",
+   "out": {
+    "share": 1
+   }
+  },
+  {
+   "page": "ordinary: shop home page of n products",
+   "n": 2500,
+   "bytes": 1456580,
+   "caller": "cover sitemap",
+   "ended": "53 ms",
+   "out": {
+    "sitemaps": 0,
+    "urls": 0
+   }
+  },
+  {
+   "page": "ordinary: shop home page of n products",
+   "n": 2500,
+   "bytes": 1456580,
+   "caller": "social page",
+   "ended": "162 ms",
+   "out": {
+    "title": 1,
+    "description": 0,
+    "text": 0
+   }
+  },
+  {
+   "page": "ordinary: shop home page of n products",
+   "n": 2500,
+   "bytes": 1456580,
+   "caller": "link check",
+   "ended": "104 ms",
+   "out": {
+    "found": false
+   }
+  }
+ ]
+}
