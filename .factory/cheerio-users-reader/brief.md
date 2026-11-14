@@ -7,7 +7,7 @@ Pull request 59 moved site analysis's HTML and XML parsing into the page reader 
 | --- | --- | --- |
 | `realCover/page.ts` `readPage`, `shareImages` (via `pictureFromAddress`) | a page on the business's own site, address typed by the owner | web (`actions/article.ts`) |
 | the same, and `realCover/index.ts` `sitemapAddresses` (via `findSubjectPicture`) | pages and sitemaps of the business's own site | worker (draft job) |
-| `social/source.ts` `extractPage` (via `readUrl`) | any address a user gives as a pack's source | web (`actions/social.ts`), worker (`autopilot/run.ts`) |
+| `social/source.ts` `extractPage` (via `readUrl`) | any address a user gives as a pack's source | worker (`social.generate` job, automatic packs) |
 | `backlinks/linkcheck.ts` `checkLink` | a partner's or another business's page, up to 3,000,000 characters | web (`actions/backlinks.ts`), worker (verification jobs) |
 
 ## Measured before (`c14e3459`, where these four files are as on `main`; macOS arm64, Node 22.18)
@@ -59,7 +59,7 @@ Each caller treats it as the nearest thing it already handles:
 - Link check: it lands in the existing `catch`: reported as a degraded failure, `reachable: false`, so the link's status is kept and it is checked again later. A link is never marked gone because its page could not be read.
 - Reader cannot run: the plain `Error` goes where unexpected errors go today in each caller (the cover search's own `catch`, the action's error, the link check's `catch`).
 
-Time: the cover paths already carry a budget (25 s owner, 20 s automatic) that stops their requests; a read does not watch it, so a path can run one document's limit past its budget.
+Time: the cover paths already carry a budget (25 s owner, 20 s automatic) that stops their requests; a read does not watch it, so a path can run past its budget by as long as its documents wait for the reader and are read.
 
 ## Acceptance criteria
 - AC1. `realCover/page.ts`, `realCover/index.ts`, `social/source.ts` and `backlinks/linkcheck.ts` do not import cheerio, and `pictureFromAddress`, `findSubjectPicture`, `readUrl` and `checkLink` parse nothing in the calling process.
@@ -78,9 +78,20 @@ Time: the cover paths already carry a budget (25 s owner, 20 s automatic) that s
 - A page of 85,000 links took 10.4 s as a pack's source before and is unreadable after 5 s now.
 - Pull request 59 merged while this was being built (`main` `ead40f9b`); the branch is rebased onto it and its pull request targets `main`. The record of earlier results was made on `c14e3459`; the four callers are identical there and on `ead40f9b`.
 
+## Decided after QA round 1 (`qa.md`, on `d421af8e`: no regression, ordinary results identical, five findings)
+- D1, the caller's deciding logic is bounded too. The reader capped counts and address lengths but not the length of text, and the logic that stayed in the caller is not linear in it: one `<img>` with an `alt` of 100,000 words held the web process 5.2 s (`altNamesSubject` compares at every word), one entity name of 950,000 characters that expand under NFKD 2.5 s and 767 MB, 5,000 entities with images on IDN hosts 0.46 s, a sitemap of 500 addresses with such paths 1.4 s. `main` has all of these. Now:
+  - in the reader's answer, `h1` and an entity's `name` are cut to 1,000 characters, and all names of a page together to 100,000 (names past that are empty); an `alt` over 1,000 characters is empty. A name or `h1` only ever confirms a page by being equal to the subject's name, and an alt only by naming the subject and nothing else, so cutting cannot turn a "no" into a "yes" for any subject under 1,000 characters; an over-long `h1` is cut rather than emptied because a page with no `h1` is judged by its structured data instead.
+  - the loops left in the caller over the reader's answer (the pictures of a page, a sitemap's addresses, the addresses matched against the subject's name) give the event loop a turn by time, not by count, and the automatic search's loops stop when its budget is over.
+- D2, accepted and stated: there is one reader per process and documents wait their turn, so an ordinary read can wait behind other requests' stalling documents (QA: 30.9 s behind six, and an owner's action then fails as "couldn't reach" because its budget ran out while it waited). On `main` the same six documents stop the whole process for longer. Backlink re-checks have no rate limit; that is listed below.
+- D3, wording corrected: a path can run past its budget by the time its documents wait and are read, not by one document's limit; `readUrl` runs only in the worker (`actions/social.ts` enqueues a job); what is and is not bounded.
+- D4, not in this work: after a re-check that could not read the page, the copy says what it says on `main` for a page that could not be reached.
+- D5: tests added for the two changes no test noticed; the suite's time bounds get room for a crowded machine (thirteen timing tests, pull request 59's among them, failed at a load average of about 80 and pass alone).
+- Following from the bounds, accepted: past 5,000 structured-data entities a page's article or listing type is not seen either; share images are counted as written, so a 201st is unknown.
+
 ## Out of scope
 - `linkcheck.ts` fetches with redirects followed and no private-address guard; `social/source.ts` has its own. Not parsing.
 - A social source's title and description are not length-limited before they go into a prompt.
+- `backlinks.recheck` has no rate limit; `checkLink` reads the whole response before cutting it to 3,000,000 characters; the re-check copy after a page that could not be read or reached; robots rules × candidate addresses in `findSubjectPicture` (0.9 s measured).
 - Robots checks and failed fetches in the crawler: session `crawl-robots-bounds`.
 
 ## Delivery
