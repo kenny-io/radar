@@ -46,6 +46,11 @@ export const MAX_REQUESTS = 400;
 export const MAX_ROBOTS_CHECKS = 50_000;
 /** How many addresses are checked against robots.txt in one read: 3 ms of the reader for a robots.txt of 300 rules. */
 const ROBOTS_BATCH = 200;
+/** How much of a robots.txt a crawl uses: its first 500 KiB, which is the least a crawler must read by RFC 9309 and
+ *  what Google reads. Rules after that are ignored, there as here; an ordinary robots.txt is a few kilobytes. The text
+ *  is written out to the reader again with every batch of checks, and the whole 2 MB a fetch keeps cost this thread
+ *  too much each time: 2 MB of control characters is 12 MB as JSON, up to 88 ms of this thread per batch. */
+export const MAX_ROBOTS_BYTES = 500 * 1024;
 export const uaToken = () => (env.crawlerUserAgent.split('/')[0] || 'RadarBot').trim();
 
 function isPrivateIp(ip: string) {
@@ -95,6 +100,19 @@ export async function fetchUrl(url: string, accept = 'text/html,application/xhtm
   return { status: r.status, type: r.headers.get('content-type') || '', body: Buffer.concat(chunks), url: at.toString() };
 }
 
+/** The text of a fetched robots.txt that a crawl uses, and the only one it ever sends to the reader. A file within
+ *  MAX_ROBOTS_BYTES is used as it is. Of a longer one, the lines that are whole within its first MAX_ROBOTS_BYTES: the
+ *  line the cut falls in is dropped, so half a rule is never taken for a shorter rule, and with no line break in that
+ *  much there is no text. A line ends at a line feed or a carriage return, as it does for the parser, and neither byte
+ *  is part of any other character, so no character is cut in two. */
+function robotsText(body: Buffer): string {
+  if (body.length <= MAX_ROBOTS_BYTES) return body.toString('utf8');
+  const lineBreak = (byte: number) => byte === 0x0a || byte === 0x0d;
+  let end = MAX_ROBOTS_BYTES;
+  if (!lineBreak(body[end])) while (end > 0 && !lineBreak(body[end - 1])) end--; // unless the cut is where a line ends
+  return body.subarray(0, end).toString('utf8');
+}
+
 /** What a crawl's reading has come to so far: documents found unreadable, and reader time used of what it may use. */
 interface Reading { unreadable: number; ms: number; mayUse: number }
 const gaveUp = (reading: Reading) => reading.unreadable >= MAX_UNREADABLE || reading.ms >= reading.mayUse;
@@ -138,14 +156,14 @@ export async function crawlSite(domain: string, onPage?: (n: number) => void, o:
   if (!home) throw new CrawlError('unreachable');
   const host = new URL(origin).hostname;
   const reading: Reading = { unreadable: 0, ms: 0, mayUse: o.readMs ?? CRAWL_READ_MS };
-  // robots.txt: its text is kept and never parsed here. The reader is asked about the home page now, which also gives
-  // the sitemaps it names and its crawl delay, and about other addresses as the crawl comes to them. With no
-  // robots.txt nothing is checked and the reader is not asked.
+  // robots.txt: its text (the first MAX_ROBOTS_BYTES of it) is kept and never parsed here. The reader is asked about
+  // the home page now, which also gives the sitemaps it names and its crawl delay, and about other addresses as the
+  // crawl comes to them. With no robots.txt nothing is checked and the reader is not asked.
   const robotsUrl = origin + '/robots.txt', agent = uaToken();
   let robotsTxt: string | null = null; let sitemapUrls: string[] = []; let delay = 0;
   try {
     const r = await fetchUrl(robotsUrl, 'text/plain');
-    if (r.status < 400) robotsTxt = r.body.toString('utf8');
+    if (r.status < 400) robotsTxt = robotsText(r.body);
   } catch { /* no robots */ }
   if (robotsTxt !== null) {
     let rules: RobotsRead;
