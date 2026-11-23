@@ -28,8 +28,15 @@
 //    with no robots.txt: this process's 10 ms timer was 2 to 5 ms late for a page's 20,888 links, and between 6 and
 //    37 ms over a dozen crawls of a sitemap of 75,000 addresses. With a robots.txt the check costs more per address
 //    and per rule; that is not bounded here.
+// The same reader serves the other places that read another site's document, each with its own kind of read: real
+// covers (a page of the business's own site, its home page's share images, its sitemaps: ../realCover), a pack's
+// source (../social/source.ts) and link verification (../backlinks/linkcheck.ts). Two of those run in the web
+// process, where a stalled thread holds every request, so the reader is started there too. What they decide (which
+// address is the business's own, which picture may be used, what a link's status becomes) stays in typed code in
+// their own files and works on the reader's answer, which is bounded for them as well.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
+import { MAX_OWN_ADDRESS_CHARS } from '@/lib/ownSite';
 
 /** How long the reader may take over one document. Ordinary 1.5 MB pages take about 0.3 s. */
 export const PAGE_READ_MS = 5000;
@@ -67,6 +74,23 @@ export const MAX_CHILD_SITEMAPS = 100;
 export const MAX_LOGO_CANDIDATES = 6;
 /** An answer larger than this as JSON is not sent: the read fails ("answer too large"). */
 export const MAX_ANSWER_BYTES = 8 * 1024 * 1024;
+// For real covers. An address ownSiteUrl would refuse for its length (over MAX_OWN_ADDRESS_CHARS once trimmed: its
+// own number, written once in @/lib/ownSite) comes back empty or is left out, so nothing is lost by it.
+/** A page's first this many <img> are looked at. */
+export const MAX_COVER_IMGS = 40;
+/** A page gives at most this many structured-data entities, in document order. */
+export const MAX_COVER_ENTITIES = 5000;
+/** An entity gives its first this many images: all that is ever used of them. */
+export const MAX_ENTITY_IMAGES = 2;
+/** A page gives at most this many share images (og:image and the like), each address once. */
+export const MAX_SHARE_ADDRESSES = 200;
+/** A sitemap read for real covers gives the text of its <sitemap><loc> up to this many characters in all, and as much
+ *  again of its <url><loc>. It is the number of bytes real covers fetch of a sitemap (PAGE_MAX_BYTES in
+ *  ../realCover/fetch.ts, written here again because this file does not know real covers; realCover/unreadable.test.ts
+ *  holds the two equal). A sitemap cannot hold more characters of addresses than it has bytes, so one whose loc
+ *  elements are not nested inside each other loses nothing; the crawler's 2,000,000 would have cut the end off a full
+ *  3 MB sitemap of addresses over 100 characters long. */
+export const MAX_COVER_LOC_CHARS = 3 * 1024 * 1024;
 
 export const ARTICLE_PATH = /\/(blog|articles?|posts?|news|guides?|resources|insights|learn|journal|stories|notes)\/(?!(page|tag|tags|category|categories|author)\/)[^/]+\/?$/i;
 export const LISTING_PATH = /\/(blog|articles?|posts?|news|guides?|resources|insights|journal)\/?$/i;
@@ -94,6 +118,24 @@ export interface BrandPageRead { css: string; stylesheets: string[]; theme: stri
  *  that is an address to follow on the site (normUrl against the sitemap's own address, then sameSite), in document
  *  order. Both within the MAX_ bounds above. */
 export interface SitemapRead { sitemaps: string[]; urls: string[] }
+/** One structured-data entity of a page: its types without the schema.org address, its name ('' when it has none),
+ *  and its first MAX_ENTITY_IMAGES images as written ('' for one that is too long to be an address). */
+export interface CoverEntity { types: string[]; name: string; images: string[] }
+/** What real covers need from a page of the business's own site, as the page gives it and before anything is decided:
+ *  `entities`: every entity of its JSON-LD blocks, `@graph` included, in document order, up to MAX_COVER_ENTITIES.
+ *  `h1`: its first h1 that has text. `ogType`: its first og:type that has a value, as written.
+ *  `imgs`: of its first MAX_COVER_IMGS <img>, those outside page furniture, not hidden or decorative and not declared
+ *  small, each with the address to use for it and its alt text; one with no usable address is left out.
+ *  `share`: its share images (og:image and the like, link rel=image_src) as written, each once, up to MAX_SHARE_ADDRESSES. */
+export interface CoverPageRead { entities: CoverEntity[]; h1: string; ogType: string; imgs: { address: string; alt: string }[]; share: string[] }
+/** The trimmed text of each <sitemap><loc> and of each <url><loc>, in document order, as written: which of them are
+ *  on the business's own site is for the caller to say. Each list within MAX_COVER_LOC_CHARS. */
+export interface CoverSitemapRead { sitemaps: string[]; urls: string[] }
+/** The readable gist of a page a pack is written from: title, description and body text (at most 3,500 characters). */
+export interface SocialPageRead { title: string; description: string; text: string }
+/** The link to the target a page carries: whether its rel satisfies what was expected, its rel in short form
+ *  ('sponsored', 'nofollow' or 'Editorial'), its text (at most 200 characters). */
+export interface LinkRead { relOk: boolean; rel: string; anchorText: string }
 
 /** The document is why the read gave nothing: the reader ran past its time and was ended (timed_out), two readers in a
  *  row ended while they had it, as when it runs them out of memory (crashed), or cheerio threw on it or its answer
@@ -108,7 +150,9 @@ const pattern = (r: RegExp) => `new RegExp(${JSON.stringify(r.source)}, ${JSON.s
 // written once and placed here by their source and flags.
 // Its functions are the crawler's extract, classifyPage and the two selections of parseSitemaps, and brand detection's
 // logoCandidates, inlineHeaderSvg and three selections for colors, statement for statement as they ran in this process
-// before.
+// before. After them come the statements real covers (realCover/page.ts and the sitemap selections of
+// realCover/index.ts), a pack's source (extractPage of social/source.ts) and link verification (the loop of
+// backlinks/linkcheck.ts) ran on a parsed document in their own processes, in the order they ran there.
 // The watchdog is a worker thread, because the reader's own thread cannot notice anything while cheerio keeps it busy.
 // It is told the document's limit before each document and told 0 once the answer is written; if the limit runs out
 // first it ends the process with WATCHDOG_SIGNAL. Each answer says how long the document took, by the reader's clock.
@@ -207,7 +251,130 @@ function brand(html, origin) {
   return { css, stylesheets, theme, candidates, svg, htmlLang };
 }
 
-const read = { page: m => extract(m.text, m.url, m.origin), brand: m => brand(m.text, m.origin), sitemap: m => sitemap(m.text, m.url, m.host) };
+// --- Real covers: a page of the business's own site, its home page's share images, its sitemaps. ---
+const MAX_OWN_ADDRESS_CHARS = ${MAX_OWN_ADDRESS_CHARS}, MAX_COVER_IMGS = ${MAX_COVER_IMGS}, MAX_COVER_ENTITIES = ${MAX_COVER_ENTITIES}, MAX_ENTITY_IMAGES = ${MAX_ENTITY_IMAGES}, MAX_SHARE_ADDRESSES = ${MAX_SHARE_ADDRESSES}, MAX_COVER_LOC_CHARS = ${MAX_COVER_LOC_CHARS};
+const SOURCE_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+/** An address as written, or '' when ownSiteUrl would refuse it for its length. */
+const notTooLong = s => (s.trim().length > MAX_OWN_ADDRESS_CHARS ? '' : s);
+const text = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
+const typesOf = v => [v?.['@type']].flat().filter(t => typeof t === 'string').map(t => t.replace(/^https?:\/\/schema\.org\//i, ''));
+/** image as a string, an array, or an object with url or contentUrl. */
+const imagesOf = v => (Array.isArray(v) ? v.flatMap(imagesOf) : typeof v === 'string' ? [v] : v && typeof v === 'object' ? [text(v.url) || text(v.contentUrl)] : []).filter(Boolean);
+/** Every entity in the page's JSON-LD blocks, @graph included. A block that does not parse is ignored. */
+function entities($) {
+  const out = [];
+  const take = (v, depth) => {
+    if (!v || typeof v !== 'object' || depth > 3) return;
+    if (Array.isArray(v)) { v.forEach(x => take(x, depth + 1)); return; }
+    if (Array.isArray(v['@graph'])) take(v['@graph'], depth + 1);
+    const types = typesOf(v);
+    // As before, and bounded: the first entities up to their number, each with the two images that are used of it.
+    if (types.length && out.length < MAX_COVER_ENTITIES) out.push({ types, name: text(v.name), images: imagesOf(v.image).slice(0, MAX_ENTITY_IMAGES).map(notTooLong) });
+  };
+  $('script[type="application/ld+json"]').each((_, el) => { try { take(JSON.parse($(el).text()), 0); } catch { /* not JSON */ } if (out.length >= MAX_COVER_ENTITIES) return false; });
+  return out;
+}
+
+/** srcset as its addresses with their width descriptors (null when the candidate has none). */
+function srcset(value) {
+  // An address may contain commas, so it is read up to the next white space; a comma ends a candidate only at the end
+  // of the address or after its descriptor.
+  const s = String(value || '').trim(); const out = [];
+  for (let i = 0; i < s.length;) {
+    while (i < s.length && /[\s,]/.test(s[i])) i++;
+    let j = i; while (j < s.length && !/\s/.test(s[j])) j++;
+    let url = s.slice(i, j), descriptor = '';
+    if (url.endsWith(',')) { url = url.replace(/,+$/, ''); i = j; }
+    else { const comma = s.indexOf(',', j); const end = comma < 0 ? s.length : comma; descriptor = s.slice(j, end).trim(); i = end + 1; }
+    const m = /^(\d+)w$/.exec(descriptor);
+    if (url) out.push({ url, w: m ? Number(m[1]) : null });
+  }
+  return out;
+}
+/** The address to use for one <img>: from the width-described candidates, the smallest at least 1200 wide, else the
+ *  largest; with none, src; when src is empty or inline data, the lazy-loading attributes. */
+function imgAddress($, el) {
+  const img = $(el);
+  const sources = img.parent('picture').children('source').toArray().filter(s => { const type = ($(s).attr('type') || '').trim().toLowerCase(); return !type || SOURCE_TYPES.has(type); });
+  const sets = [img.attr('srcset'), img.attr('data-srcset'), ...sources.flatMap(s => [$(s).attr('srcset'), $(s).attr('data-srcset')])].flatMap(srcset);
+  const sized = sets.filter(c => c.w !== null).sort((a, b) => a.w - b.w);
+  if (sized.length) return (sized.find(c => c.w >= 1200) || sized[sized.length - 1]).url;
+  const usable = v => { const s = (v || '').trim(); return s && !/^data:/i.test(s) ? s : ''; };
+  return usable(img.attr('src')) || usable(img.attr('data-src')) || usable(img.attr('data-lazy-src')) || usable(img.attr('data-original')) || sets[0]?.url || '';
+}
+
+function shareAddresses($) {
+  const out = [];
+  for (const key of ['og:image', 'og:image:secure_url', 'twitter:image', 'twitter:image:src']) {
+    $('meta').each((_, el) => { const m = $(el); if ((m.attr('property') || m.attr('name') || '').trim().toLowerCase() === key) out.push((m.attr('content') || '').trim()); });
+  }
+  $('link[rel]').each((_, el) => { if (($(el).attr('rel') || '').trim().toLowerCase() === 'image_src') out.push(($(el).attr('href') || '').trim()); });
+  // As before, and bounded: each address once, none that is too long to be one, up to their number.
+  return [...new Set(out.filter(Boolean))].filter(notTooLong).slice(0, MAX_SHARE_ADDRESSES);
+}
+
+function cover(html) {
+  const $ = cheerio.load(html);
+  const found = entities($);
+  const h1 = $('h1').toArray().map(el => text($(el).text())).find(Boolean) || '';
+  const imgs = [];
+  $('img').slice(0, MAX_COVER_IMGS).each((_, el) => {
+    const img = $(el);
+    if (img.closest('header, nav, footer, aside').length) return;
+    if ((img.attr('aria-hidden') || '').trim().toLowerCase() === 'true' || (img.attr('role') || '').trim().toLowerCase() === 'presentation') return;
+    const declared = v => (/^\d+(\.\d+)?(px)?$/i.test((v || '').trim()) ? parseFloat(v) : null);
+    const w = declared(img.attr('width')), h = declared(img.attr('height'));
+    if ((w !== null && w < 200) || (h !== null && h < 200)) return;
+    const address = notTooLong(imgAddress($, el));
+    if (address) imgs.push({ address, alt: text(img.attr('alt')) });
+  });
+  const share = shareAddresses($);
+  const meta = key => { let v = ''; $('meta').each((_, el) => { const m = $(el); if (!v && (m.attr('property') || m.attr('name') || '').trim().toLowerCase() === key) v = (m.attr('content') || '').trim(); }); return v; };
+  return { entities: found, h1, ogType: meta('og:type'), imgs, share };
+}
+
+function coverSitemap(xml) {
+  const $ = cheerio.load(xml, { xmlMode: true });
+  // The text of each loc, trimmed. Bounded: none that is empty or too long to be an address, up to their total.
+  const locs = selector => { const out = []; let chars = 0; $(selector).each((_, el) => { const loc = $(el).text().trim(); if (!loc || loc.length > MAX_OWN_ADDRESS_CHARS) return; if (chars + loc.length > MAX_COVER_LOC_CHARS) return false; out.push(loc); chars += loc.length; }); return out; };
+  const sitemaps = locs('sitemap > loc');
+  return { sitemaps, urls: locs('url > loc') };
+}
+
+// --- A pack's source: the readable gist of a page (title, description and body text, at most 3,500 characters). ---
+const clean = s => s.replace(/\s+/g, ' ').trim();
+function social(html) {
+  const $ = cheerio.load(html);
+  const title = clean($('meta[property="og:title"]').attr('content') || $('title').first().text() || $('h1').first().text() || '');
+  const description = clean($('meta[name="description"]').attr('content') || $('meta[property="og:description"]').attr('content') || '');
+  $('script,style,noscript,svg,iframe,nav,footer,header,form,aside').remove();
+  const root = $('article').first().length ? $('article').first() : $('main').first().length ? $('main').first() : $('body');
+  const parts = [];
+  root.find('h1,h2,h3,p,li,blockquote').each((_, el) => { const t = clean($(el).text()); if (t.length > 2) parts.push(/^h\d$/.test(el.tagName || '') ? '## ' + t : t); });
+  return { title, description, text: parts.join('\n').slice(0, 3500) };
+}
+
+// --- Link verification: the page's link to the target, the first one whose rel is the expected one if any is. ---
+// displayUrl is backlinks/network.ts's; backlinks/linkcheck.test.ts holds the two equal on a table of addresses.
+const displayUrl = u => u.trim().replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/[?#].*$/, '').replace(/\/$/, '');
+function link(html, base, target, expectRel) {
+  const $ = cheerio.load(html);
+  let best = null;
+  $('a[href]').each((_, el) => {
+    const href = $(el).attr('href') || '';
+    let abs; try { abs = new URL(href, base).toString(); } catch { return; }
+    if (displayUrl(abs).toLowerCase() !== target) return;
+    const relAttr = ($(el).attr('rel') || '').toLowerCase();
+    const rel = /sponsored/.test(relAttr) ? 'sponsored' : /nofollow/.test(relAttr) ? 'nofollow' : 'Editorial';
+    const relOk = /sponsored/.test(expectRel) ? rel === 'sponsored' : /nofollow/.test(expectRel) ? rel !== 'Editorial' : true;
+    const hit = { relOk, rel, anchorText: $(el).text().trim().slice(0, 200) };
+    if (!best || (relOk && !best.relOk)) best = hit;
+  });
+  return best;
+}
+
+const read = { page: m => extract(m.text, m.url, m.origin), brand: m => brand(m.text, m.origin), sitemap: m => sitemap(m.text, m.url, m.host),
+  cover: m => cover(m.text), share: m => shareAddresses(cheerio.load(m.text)), coverSitemap: m => coverSitemap(m.text), social: m => social(m.text), link: m => link(m.text, m.base, m.target, m.expectRel) };
 process.on('message', m => {
   if (unavailable) { process.send({ id: m.id, unavailable }); return; }
   const began = performance.now();
@@ -346,3 +513,14 @@ export const readPage = (html: string, url: string, origin: string, o?: ReadOpti
 export const readBrandPage = (html: string, origin: string, o?: ReadOptions) => read<BrandPageRead>({ kind: 'brand', text: html, origin }, o);
 /** A sitemap or a sitemap index, fetched from `url`, for the site on `host`. */
 export const readSitemap = (xml: string, url: string, host: string, o?: ReadOptions) => read<SitemapRead>({ kind: 'sitemap', text: xml, url, host }, o);
+/** A page of the business's own site, for real covers. */
+export const readCoverPage = (html: string, o?: ReadOptions) => read<CoverPageRead>({ kind: 'cover', text: html }, o);
+/** A page's share images as written, each once: the home page's, for real covers. */
+export const readShareAddresses = (html: string, o?: ReadOptions) => read<string[]>({ kind: 'share', text: html }, o);
+/** A sitemap or a sitemap index of the business's own site, for real covers. */
+export const readCoverSitemap = (xml: string, o?: ReadOptions) => read<CoverSitemapRead>({ kind: 'coverSitemap', text: xml }, o);
+/** A page a pack is written from. */
+export const readSocialPage = (html: string, o?: ReadOptions) => read<SocialPageRead>({ kind: 'social', text: html }, o);
+/** The link a page carries to `target`, or null when it carries none. `base`: the address the page answered from.
+ *  `target`: the address looked for, already in the form links are compared in (displayUrl of network.ts, lower case). */
+export const readLink = (html: string, base: string, target: string, expectRel: string, o?: ReadOptions) => read<LinkRead | null>({ kind: 'link', text: html, base, target, expectRel }, o);

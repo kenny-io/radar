@@ -2,7 +2,9 @@
 
 export type OwnUrl = { ok: true; url: URL } | { ok: false; why: 'invalid' | 'off_site'; host?: string };
 
-const MAX_ADDRESS = 2000;
+/** An address longer than this, once trimmed, is not one: ownSiteUrl refuses it. The page reader leaves such an
+ *  address out of what it answers for real covers by this same number (server/services/analysis/pageReader.ts). */
+export const MAX_OWN_ADDRESS_CHARS = 2000;
 const CONTROL_OR_BACKSLASH = /[\p{Cc}\\]/u;
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 const withoutTrailingDot = (host: string) => host.replace(/\.$/, '');
@@ -28,7 +30,7 @@ export function ownSiteUrl(raw: string, domain: string, base?: string | URL): Ow
   if (!d) return invalid;
 
   let text = raw.trim();
-  if (!text || text.length > MAX_ADDRESS || CONTROL_OR_BACKSLASH.test(text)) return invalid;
+  if (!text || text.length > MAX_OWN_ADDRESS_CHARS || CONTROL_OR_BACKSLASH.test(text)) return invalid;
   if (base === undefined) {
     if (text.startsWith('/') && !text.startsWith('//')) text = `https://${d}${text}`;
     else if (!HAS_SCHEME.test(text)) text = `https://${text}`;

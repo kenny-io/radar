@@ -1,0 +1,5 @@
+base: /private/tmp/claude-501/-Users-ekene-Downloads-design-handoff-radar-radar-push--claude-worktrees-vigorous-bun-88cc86/74348391-9366-4fc3-9e2f-a9f6b1969046/scratchpad/qa2/qa-base
+branch: /Users/ekene/Downloads/design_handoff_radar/radar-push/.claude/worktrees/vigorous-bun-88cc86
+cases: 1115 (stub page 197, stub owner 792, stub auto 126)
+values compared: 7298
+differences: 0 in 0 cases

@@ -1,7 +1,12 @@
 import { reportFailure } from '@/server/observability/failures';
 // Link verification: fetch the page that should carry the link and confirm an <a href> to the target exists with the right rel.
-import * as cheerio from 'cheerio';
+// The page is a partner's or another business's, and it is not parsed in this process (the web process, or the
+// worker for verification jobs): its links are looked through in the page reader's child process
+// (../analysis/pageReader.ts), which gives a document five seconds and a memory cap. A page it cannot read is a check
+// that failed, not a link that is gone: `reachable: false`, reported as degraded, so the link keeps its status and is
+// checked again later.
 import { env } from '../../env';
+import { readLink } from '../analysis/pageReader';
 import { absUrl, displayUrl } from './network';
 
 export interface LinkCheck {
@@ -39,20 +44,9 @@ export async function checkLink(from: string, to: string, expectRel: string, stu
       return { reachable: false, found: false, relOk: false, rel: null, anchorText: null, http };
     }
     const html = (await r.text()).slice(0, 3_000_000);
-    const $ = cheerio.load(html);
-    const target = norm(to); const base = r.url || absUrl(from);
-    let best: LinkCheck | null = null;
-    $('a[href]').each((_, el) => {
-      const href = $(el).attr('href') || '';
-      let abs: string; try { abs = new URL(href, base).toString(); } catch { return; }
-      if (norm(abs) !== target) return;
-      const relAttr = ($(el).attr('rel') || '').toLowerCase();
-      const rel = /sponsored/.test(relAttr) ? 'sponsored' : /nofollow/.test(relAttr) ? 'nofollow' : 'Editorial';
-      const relOk = /sponsored/.test(expectRel) ? rel === 'sponsored' : /nofollow/.test(expectRel) ? rel !== 'Editorial' : true;
-      const hit: LinkCheck = { reachable: true, found: true, relOk, rel, anchorText: $(el).text().trim().slice(0, 200), http };
-      if (!best || (relOk && !best.relOk)) best = hit;
-    });
-    return best || { reachable: true, found: false, relOk: false, rel: null, anchorText: null, http };
+    // PageUnreadable, or the reader could not run: either way the check failed (the catch below).
+    const best = await readLink(html, r.url || absUrl(from), norm(to), expectRel);
+    return best ? { reachable: true, found: true, ...best, http } : { reachable: true, found: false, relOk: false, rel: null, anchorText: null, http };
   } catch (e: any) {
     await reportFailure(e, { source: 'system', operation: 'backlinks.linkcheck', degraded: true });
     console.warn('[backlinks] link check failed', from, e?.message || e);

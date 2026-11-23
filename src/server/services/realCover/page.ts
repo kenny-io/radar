@@ -1,9 +1,15 @@
 // Reads one page of the business's own site for real covers: what the page calls its subject, and which pictures on
 // it are on the business's own site. No request is made here and nothing is site-specific: only signals any website
 // has (h1, share tags, image alt text, structured data).
-import * as cheerio from 'cheerio';
+// The page is not parsed in this process: a page can keep a parser busy for tens of seconds or end the process (see
+// ../analysis/pageReader.ts), and the owner's action runs in the web process. The page reader's child process gives
+// what the page says (its structured-data entities, its first h1, its og:type, its first <img> and its share images,
+// each as written and bounded); everything that is decided is decided here, in pageFacts, on that answer: which
+// addresses are the business's own, which files are not pictures of anything, what kind of page it is. A page the
+// reader cannot read rejects with its PageUnreadable, and each caller in ./index.ts says what that means there.
 import { ownSiteUrl } from '@/lib/ownSite';
 import { ARTICLE_PATH, LISTING_PATH } from '../analysis/crawl';
+import { readCoverPage, readShareAddresses, type CoverPageRead } from '../analysis/pageReader';
 
 /** Lower-cased words of a name: NFKD, combining marks removed, '&' read as 'and', split on anything that is not a
  *  letter or digit. No stemming, no stop words: "611" and "61" are different words. */
@@ -74,66 +80,6 @@ const SKIP_EXT = /\.(svg|gif|ico|avif)$/i;
 const SKIP_WORDS = new Set(['logo', 'favicon', 'icon', 'sprite', 'placeholder', 'avatar', 'default']);
 // A share card by its address, wherever in the path the word is: /og.png, /api/og, /places/x/opengraph-image, /social-card.png.
 const CARD_WORDS = new Set(['opengraph', 'og', 'twitter', 'social', 'share']);
-const SOURCE_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
-const MAX_IMGS = 40;
-
-interface Entity { types: string[]; name: string; images: string[] }
-const text = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
-const typesOf = (v: any): string[] => [v?.['@type']].flat().filter((t): t is string => typeof t === 'string').map(t => t.replace(/^https?:\/\/schema\.org\//i, ''));
-/** `image` as a string, an array, or an object with `url` or `contentUrl`. */
-const imagesOf = (v: unknown): string[] => (Array.isArray(v) ? v.flatMap(imagesOf) : typeof v === 'string' ? [v] : v && typeof v === 'object' ? [text((v as any).url) || text((v as any).contentUrl)] : []).filter(Boolean);
-/** Every entity in the page's JSON-LD blocks, `@graph` included. A block that does not parse is ignored. */
-function entities($: cheerio.CheerioAPI): Entity[] {
-  const out: Entity[] = [];
-  const take = (v: any, depth: number) => {
-    if (!v || typeof v !== 'object' || depth > 3) return;
-    if (Array.isArray(v)) { v.forEach(x => take(x, depth + 1)); return; }
-    if (Array.isArray(v['@graph'])) take(v['@graph'], depth + 1);
-    const types = typesOf(v);
-    if (types.length) out.push({ types, name: text(v.name), images: imagesOf(v.image) });
-  };
-  $('script[type="application/ld+json"]').each((_, el) => { try { take(JSON.parse($(el).text()), 0); } catch { /* not JSON */ } });
-  return out;
-}
-
-type Candidate = { url: string; w: number | null };
-/** `srcset` as its addresses with their width descriptors (null when the candidate has none). */
-function srcset(value: string | undefined): Candidate[] {
-  // An address may contain commas, so it is read up to the next white space; a comma ends a candidate only at the end
-  // of the address or after its descriptor.
-  const s = String(value || '').trim(); const out: Candidate[] = [];
-  for (let i = 0; i < s.length;) {
-    while (i < s.length && /[\s,]/.test(s[i])) i++;
-    let j = i; while (j < s.length && !/\s/.test(s[j])) j++;
-    let url = s.slice(i, j), descriptor = '';
-    if (url.endsWith(',')) { url = url.replace(/,+$/, ''); i = j; }
-    else { const comma = s.indexOf(',', j); const end = comma < 0 ? s.length : comma; descriptor = s.slice(j, end).trim(); i = end + 1; }
-    const m = /^(\d+)w$/.exec(descriptor);
-    if (url) out.push({ url, w: m ? Number(m[1]) : null });
-  }
-  return out;
-}
-/** The address to use for one <img>: from the width-described candidates, the smallest at least 1200 wide, else the
- *  largest; with none, `src`; when `src` is empty or inline data, the lazy-loading attributes. */
-function imgAddress($: cheerio.CheerioAPI, el: any): string {
-  const img = $(el);
-  const sources = img.parent('picture').children('source').toArray().filter(s => { const type = ($(s).attr('type') || '').trim().toLowerCase(); return !type || SOURCE_TYPES.has(type); });
-  const sets = [img.attr('srcset'), img.attr('data-srcset'), ...sources.flatMap(s => [$(s).attr('srcset'), $(s).attr('data-srcset')])].flatMap(srcset);
-  const sized = sets.filter((c): c is { url: string; w: number } => c.w !== null).sort((a, b) => a.w - b.w);
-  if (sized.length) return (sized.find(c => c.w >= 1200) || sized[sized.length - 1]).url;
-  const usable = (v: string | undefined) => { const s = (v || '').trim(); return s && !/^data:/i.test(s) ? s : ''; };
-  return usable(img.attr('src')) || usable(img.attr('data-src')) || usable(img.attr('data-lazy-src')) || usable(img.attr('data-original')) || sets[0]?.url || '';
-}
-
-function shareAddresses($: cheerio.CheerioAPI): string[] {
-  const out: string[] = [];
-  for (const key of ['og:image', 'og:image:secure_url', 'twitter:image', 'twitter:image:src']) {
-    $('meta').each((_, el) => { const m = $(el); if ((m.attr('property') || m.attr('name') || '').trim().toLowerCase() === key) out.push((m.attr('content') || '').trim()); });
-  }
-  $('link[rel]').each((_, el) => { if (($(el).attr('rel') || '').trim().toLowerCase() === 'image_src') out.push(($(el).attr('href') || '').trim()); });
-  return out.filter(Boolean);
-}
-
 /** A file that is not a picture of anything: a format Radar refuses, a logo, icon or stand-in by its file name, or a
  *  share card by any part of its path. */
 function skippedByName(raw: string, pageUrl: string): boolean {
@@ -145,52 +91,52 @@ function skippedByName(raw: string, pageUrl: string): boolean {
   return words(segments[segments.length - 1] || '').some(word => SKIP_WORDS.has(word)) || segments.some(segment => words(segment).some(word => CARD_WORDS.has(word)));
 }
 
-export function readPage(html: string, pageUrl: string, domain: string): PageFacts {
-  const $ = cheerio.load(html);
-  const found = entities($);
+/** What a page is for real covers, from what the page reader read of it. Pure: no parsing and no request. */
+export function pageFacts(read: CoverPageRead, pageUrl: string, domain: string): PageFacts {
+  const found = read.entities;
   const specific = found.filter(e => !e.types.some(t => GENERIC.has(t)));
   let path = '/'; try { path = new URL(pageUrl).pathname || '/'; } catch { /* keep '/' */ }
-  const meta = (key: string) => { let v = ''; $('meta').each((_, el) => { const m = $(el); if (!v && (m.attr('property') || m.attr('name') || '').trim().toLowerCase() === key) v = (m.attr('content') || '').trim(); }); return v; };
   const types = new Set(found.flatMap(e => e.types));
 
-  const h1 = $('h1').toArray().map(el => text($(el).text())).find(Boolean) || '';
-  const pictures: PagePicture[] = []; const offSite: string[] = []; const seen = new Set<string>();
+  // The reader gives up to 10,000 structured-data images. Each is looked up, never searched for in the lists: with
+  // `offSite.includes` and `pictures.find`, as this was written when a page had been parsed here anyway, 10,000
+  // images on as many hosts held this process for 0.9 s, and 5,000 given twice each for 0.2 s.
+  const pictures: PagePicture[] = []; const offSite: string[] = []; const hosts = new Set<string>(); const listed = new Map<string, PagePicture>();
   const add = (raw: string, from: PagePicture['from'], alt: string, of?: string) => {
     if (!raw || skippedByName(raw, pageUrl)) return;
     const own = ownSiteUrl(raw, domain, pageUrl);
-    if (!own.ok) { if (own.why === 'off_site' && own.host && !offSite.includes(own.host)) offSite.push(own.host); return; }
+    if (!own.ok) { if (own.why === 'off_site' && own.host && !hosts.has(own.host)) { hosts.add(own.host); offSite.push(own.host); } return; }
     const key = from + ' ' + own.url.href;
     // The same picture again: listed once, with the first alt text any mention of it has.
-    if (seen.has(key)) { const first = pictures.find(p => p.from === from && p.url === own.url.href); if (first && !first.alt && alt) first.alt = alt; return; }
-    seen.add(key); pictures.push({ url: own.url.href, alt, from, ...(of ? { of } : {}) });
+    const first = listed.get(key);
+    if (first) { if (!first.alt && alt) first.alt = alt; return; }
+    const picture: PagePicture = { url: own.url.href, alt, from, ...(of ? { of } : {}) };
+    listed.set(key, picture); pictures.push(picture);
   };
 
-  for (const e of specific) for (const image of e.images.slice(0, 2)) add(image, 'ld', '', e.name || undefined);
-  $('img').slice(0, MAX_IMGS).each((_, el) => {
-    const img = $(el);
-    if (img.closest('header, nav, footer, aside').length) return;
-    if ((img.attr('aria-hidden') || '').trim().toLowerCase() === 'true' || (img.attr('role') || '').trim().toLowerCase() === 'presentation') return;
-    const declared = (v: string | undefined) => (/^\d+(\.\d+)?(px)?$/i.test((v || '').trim()) ? parseFloat(v!) : null);
-    const w = declared(img.attr('width')), h = declared(img.attr('height'));
-    if ((w !== null && w < 200) || (h !== null && h < 200)) return;
-    add(imgAddress($, el), 'img', text(img.attr('alt')));
-  });
-  for (const raw of shareAddresses($)) add(raw, 'share', '');
+  for (const e of specific) for (const image of e.images) add(image, 'ld', '', e.name || undefined);
+  for (const img of read.imgs) add(img.address, 'img', img.alt);
+  for (const raw of read.share) add(raw, 'share', '');
 
   return {
-    h1, entityNames: [...new Set(specific.map(e => e.name).filter(Boolean))],
-    article: meta('og:type').toLowerCase() === 'article' || ARTICLE_TYPES.some(t => types.has(t)) || ARTICLE_PATH.test(path),
+    h1: read.h1, entityNames: [...new Set(specific.map(e => e.name).filter(Boolean))],
+    article: read.ogType.toLowerCase() === 'article' || ARTICLE_TYPES.some(t => types.has(t)) || ARTICLE_PATH.test(path),
     listing: listingPath(path) || LISTING_TYPES.some(t => types.has(t)),
     pictures, offSite,
-    shareKeys: [...new Set(shareAddresses($).flatMap(raw => { const own = ownSiteUrl(raw, domain, pageUrl); return own.ok ? [shareKey(own.url.href)] : []; }))],
+    shareKeys: [...new Set(read.share.flatMap(raw => { const own = ownSiteUrl(raw, domain, pageUrl); return own.ok ? [shareKey(own.url.href)] : []; }))],
   };
 }
 
+/** Reads a page, in the page reader. Rejects with PageUnreadable when the page cannot be read, and with a plain Error
+ *  when the reader could not run. */
+export async function readPage(html: string, pageUrl: string, domain: string): Promise<PageFacts> {
+  return pageFacts(await readCoverPage(html), pageUrl, domain);
+}
+
 /** The own-site share images of a page (owner action only): a share image the home page also carries is the site's
- *  default card, not a picture of anything. */
-export function shareImages(html: string, pageUrl: string, domain: string): string[] {
-  const $ = cheerio.load(html);
-  return [...new Set(shareAddresses($).flatMap(raw => { const own = ownSiteUrl(raw, domain, pageUrl); return own.ok ? [own.url.href] : []; }))];
+ *  default card, not a picture of anything. Read in the page reader, as readPage is. */
+export async function shareImages(html: string, pageUrl: string, domain: string): Promise<string[]> {
+  return [...new Set((await readShareAddresses(html)).flatMap(raw => { const own = ownSiteUrl(raw, domain, pageUrl); return own.ok ? [own.url.href] : []; }))];
 }
 /** What two share images are compared by: the host without `www.` and the path. The query string is left out, so a
  *  cache-buster (`/og.png?v=2`) does not make the site's default card look like a page's own. */
