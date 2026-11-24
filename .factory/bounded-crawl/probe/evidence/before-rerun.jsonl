@@ -1,0 +1,3 @@
+{"kind":"crawl","shape":"plain","rules":300,"addresses":25000,"addressPaths":"product","reportAt":115000,"robotsKb":13,"crawlMs":904,"lateMs":283.6,"loopMaxMs":293.6,"requests":25003,"pages":1}
+{"kind":"crawl","links":8000,"linkPaths":"product","addresses":75000,"reportAt":115000,"robotsKb":0,"crawlMs":2149,"lateMs":15.4,"loopMaxMs":25.4,"requests":82957,"pages":1}
+{"kind":"crawl","live":98,"deadPerPage":20000,"reportAt":115000,"unfinishedAfterMs":115000,"lateMs":49.2,"loopMaxMs":59.2,"requests":260963}

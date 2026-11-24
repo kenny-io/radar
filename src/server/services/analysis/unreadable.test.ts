@@ -32,11 +32,15 @@ vi.mock('./pageReader', async original => {
   return { ...real,
     readPage: (html: string, url: string, origin: string, o?: import('./pageReader').ReadOptions) => through('page', new URL(url).host === 'site.example' ? new URL(url).pathname : new URL(url).host.split('.')[0] + ':' + new URL(url).pathname, o, html, opts => real.readPage(html, url, origin, opts)),
     readBrandPage: (html: string, origin: string, o?: import('./pageReader').ReadOptions) => through('brand', 'brand', o, html, opts => real.readBrandPage(html, origin, opts)),
-    readSitemap: (xml: string, url: string, host: string, o?: import('./pageReader').ReadOptions) => through('sitemap', 'sitemap', o, xml, opts => real.readSitemap(xml, url, host, opts)) };
+    readSitemap: (xml: string, url: string, host: string, o?: import('./pageReader').ReadOptions) => through('sitemap', 'sitemap', o, xml, opts => real.readSitemap(xml, url, host, opts)),
+    // What is asked of a robots.txt is the real read with its real limit, and is not among the reads recorded: this file
+    // is about pages and sitemaps (bounded.test.ts is about robots.txt). Where a test counts every document as
+    // `pretendMs`, a robots read counts as none, so that test's sums are of the documents it names.
+    readRobots: (text: string, url: string, agent: string, addresses: string[], o?: import('./pageReader').ReadOptions) => real.readRobots(text, url, agent, addresses, H.pretendMs === null ? o : { ...o, spent: () => o?.spent?.(0) }) };
 });
 import fs from 'node:fs';
 import path from 'node:path';
-import { CRAWL_READ_MS, crawlSite, CrawlError } from './crawl';
+import { CRAWL_READ_MS, MAX_REQUESTS, crawlSite, CrawlError } from './crawl';
 import { detectBrand } from './brand';
 import { MAX_LINKS_CHARS, PAGE_READ_MS, PageUnreadable, READER_CODE, READER_GRACE_MS } from './pageReader';
 import { ordinary, stalling } from './stalling.fixtures';
@@ -142,7 +146,7 @@ describe('a sitemap that cannot be read is ignored, as a failed fetch is', () =>
   }, 30_000);
   it('this process does none of the work on those 35,000 addresses: its 10 ms timer is not held up while the sitemap is dealt with', async () => {
     // The site has no robots.txt, so the sitemap is the one at /sitemap.xml and no address is checked against robots
-    // rules: that check is still made here, address by address, and is not what this test is about.
+    // rules (with one, they are checked in the reader, a batch at a time: bounded.test.ts).
     site = { '/': linking('Home', []), '/sitemap.xml': xml(ordinary.wideSitemap(35_000, O)) };
     for (let i = 0; i < 150; i++) site[`/page-${i}`] = linking(`Page ${i}`, []);
     let late = 0, last = performance.now(), watching = false;
@@ -253,7 +257,7 @@ describe('a document is not unreadable because this process was busy (D1)', () =
     const B: Record<string, Served> = { '/': linking('B home', bPaths), '/robots.txt': robots([]), '/blog': html(ordinary.blogIndex()) };
     for (const p of bPaths) B[p] ??= linking('B ' + p, []);
     // A is ordinary too, but answering its second page takes this process 3.8 s of unbroken work (as checking a
-    // large page's links against a long robots.txt does), and that work starts just after B's blog index went to the reader.
+    // large page's links against a long robots.txt did while that was done here), and that work starts just after B's blog index went to the reader.
     const A: Record<string, Served> = { '/': linking('A home', ['/a-0', '/a-1', '/a-2']), '/robots.txt': robots([]), '/a-0': linking('A 0', []), '/a-1': linking('A 1', []), '/a-2': linking('A 2', []) };
     let release = () => {}; const blogIsWithTheReader = new Promise<void>(resolve => { release = resolve; });
     H.afterAsk = what => { if (what === 'b:/blog') setTimeout(release, 100); };
@@ -271,7 +275,8 @@ describe('a document is not unreadable because this process was busy (D1)', () =
       expect(busy).toBe(1); expect(H.reads).toContain('b:/blog');
       expect(b.pages.map(p => p.path)).toEqual(['/', ...bPaths]); expect(b.pages.find(p => p.path === '/blog')!.links).toHaveLength(4003);
       expect(a.pages.map(p => p.path)).toEqual(['/', '/a-0', '/a-1', '/a-2']);
-      expect(warn).not.toHaveBeenCalled();
+      // No document was unreadable. B's blog index links to 4,000 posts that are not there, so its crawl ends at the most a crawl asks for.
+      expect(warnings()).toEqual([`[crawl] https://b.example has been asked for ${MAX_REQUESTS} addresses: stopped with 14 page(s) read`]);
     } finally { fetchMock.mockImplementation(serve); }
   }, 30_000);
 });
@@ -313,10 +318,13 @@ describe('brand detection on a home page that cannot be read', () => {
 describe('a reader that cannot run is not the site’s doing: the plain Error comes out of the crawl and of brand detection', () => {
   const SITE = { '/': linking('Home', ['/a']), '/robots.txt': robots(['/sitemap.xml']), '/sitemap.xml': urlset(['/b']), '/a': linking('A', []), '/b': linking('B', []) };
   const ours = (error: any) => { expect(error).toBeInstanceOf(Error); expect(error).not.toBeInstanceOf(CrawlError); expect(error).not.toBeInstanceOf(PageUnreadable); expect(error.message).toBe('The page reader could not run: spawn EAGAIN'); };
-  it('it cannot be started: the crawl fails with it at the home page, brand detection fails with it, and both work once it can', async () => {
+  it('it cannot be started: the crawl fails with it at robots.txt, or at the home page when there is none, brand detection fails with it, and both work once it can', async () => {
     await stopReader(); site = SITE;
     H.spawn.mockImplementation(() => { throw new Error('spawn EAGAIN'); });
-    ours((await timed(() => crawlSite(DOMAIN))).error); expect(H.reads).toEqual(['/']);
+    ours((await timed(() => crawlSite(DOMAIN))).error); expect(H.reads).toEqual([]); expect(asked).toEqual(['/', '/robots.txt']); // robots.txt is the first thing read
+    site = { ...SITE, '/robots.txt': { status: 404, body: '' } }; asked = [];
+    ours((await timed(() => crawlSite(DOMAIN))).error); expect(H.reads).toEqual(['/']); expect(asked).toEqual(['/', '/robots.txt']);
+    site = SITE; H.reads.length = 0;
     ours((await timed(() => detectBrand('biz', ordinary.small(), O))).error);
     expect(warn).not.toHaveBeenCalled(); // nothing was unreadable
     H.spawn.mockImplementation(H.start);

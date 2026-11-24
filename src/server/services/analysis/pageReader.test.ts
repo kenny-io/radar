@@ -13,14 +13,16 @@ vi.mock('node:child_process', async original => {
   return { ...real, default: { ...real, spawn: H.spawn }, spawn: H.spawn };
 });
 import { execFile } from 'node:child_process';
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { MAX_ADDRESS_CHARS, MAX_ANSWER_BYTES, MAX_CHILD_SITEMAPS, MAX_LINKS_CHARS, MAX_LOGO_CANDIDATES, MAX_SITEMAP_URLS_CHARS, PAGE_READ_MS, PageUnreadable, READER_CODE, READER_GRACE_MS, READER_HEAP_MB, READER_IDLE_MS, WATCHDOG_SIGNAL, normUrl, readBrandPage, readPage, readSitemap as readSitemapOf, sameSite, type ReadOptions } from './pageReader';
+import robotsParser from 'robots-parser';
+import { MAX_ADDRESS_CHARS, MAX_ANSWER_BYTES, MAX_CHILD_SITEMAPS, MAX_LINKS_CHARS, MAX_LOGO_CANDIDATES, MAX_ROBOTS_DELAY_S, MAX_SITEMAP_URLS_CHARS, PAGE_READ_MS, PageUnreadable, READER_CODE, READER_GRACE_MS, READER_HEAP_MB, READER_IDLE_MS, WATCHDOG_SIGNAL, normUrl, readBrandPage, readPage, readRobots, readSitemap as readSitemapOf, sameSite, type ReadOptions } from './pageReader';
 import { ordinary, stalling } from './stalling.fixtures';
 
 /** Starts a process this file does not watch or count: a helper, not a reader. */
 const { spawn: realSpawn } = await vi.importActual<typeof import('node:child_process')>('node:child_process');
-const URL_ = 'https://site.example/dir/page', ORIGIN = 'https://site.example', MAP = 'https://site.example/maps/sitemap.xml', HOST = 'site.example';
+const URL_ = 'https://site.example/dir/page', ORIGIN = 'https://site.example', MAP = 'https://site.example/maps/sitemap.xml', HOST = 'site.example', ROBOTS = 'https://site.example/robots.txt';
 /** A sitemap fetched from MAP, for the site on HOST. */
 const readSitemap = (xml: string, o?: ReadOptions) => readSitemapOf(xml, MAP, HOST, o);
 const realTimeout = setTimeout;
@@ -231,6 +233,18 @@ describe('a reader that cannot run is our fault, not the document’s: a plain E
       expect(await gone(lastChild().pid!)).toBe(true);
     } finally { cwd.mockRestore(); }
     expect(await readSitemap('<urlset/>')).toEqual({ sitemaps: [], urls: [] });
+  });
+  it('it starts where cheerio can be found and robots-parser cannot', async () => {
+    // A directory whose node_modules holds cheerio (a link to the one here) and nothing else.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reader-without-robots-')); fs.mkdirSync(path.join(dir, 'node_modules'));
+    fs.symlinkSync(path.join(process.cwd(), 'node_modules', 'cheerio'), path.join(dir, 'node_modules', 'cheerio'), 'dir');
+    const cwd = vi.spyOn(process, 'cwd').mockReturnValue(dir);
+    try {
+      // Whatever it is asked: a reader that could not keep to a robots.txt reads no page either.
+      expect(await ours(readPage(ordinary.small(), URL_, ORIGIN))).toMatch(/^The page reader could not run: robots-parser did not load: Cannot find module 'robots-parser'/);
+      expect(await gone(lastChild().pid!)).toBe(true);
+    } finally { cwd.mockRestore(); fs.rmSync(dir, { recursive: true, force: true }); }
+    expect(await readRobots('User-agent: *\nDisallow: /x\n', ROBOTS, 'RadarBot', [`${ORIGIN}/x`])).toEqual({ disallowed: [0], sitemaps: [], delay: 0 });
   });
 });
 
@@ -452,4 +466,112 @@ describe('the reader’s copies of normUrl and sameSite are the ones in this pro
     expect([sameSite('www.a.example', 'a.example'), sameSite('a.example', 'www.a.example'), sameSite('www.a.example', 'www.a.example'), sameSite('a.example', 'a.example')]).toEqual([true, true, true, true]);
     expect([sameSite('b.a.example', 'a.example'), sameSite('wwwa.example', 'a.example'), sameSite('www.www.a.example', 'a.example'), sameSite('a.example', 'a.example.')]).toEqual([false, false, false, false]);
   });
+});
+
+describe('a robots.txt is asked in the reader, and answers what robots-parser answers in this process', () => {
+  const AGENT = 'RadarBot', S = ORIGIN;
+  /** The library used directly, as the crawler used it before: which of the addresses are not allowed (isAllowed === false). */
+  const direct = (text: string, addresses: string[], agent = AGENT) => { const rules = robotsParser(ROBOTS, text); return addresses.flatMap((a, i) => (rules.isAllowed(a, agent) === false ? [i] : [])); };
+  const group = (...lines: string[]) => `User-agent: *\n${lines.join('\n')}\n`;
+  // [what it shows, the robots.txt, addresses, which of them it must not allow]. The last column is written out by
+  // hand, so the reader is held to what the rules mean and not only to what the library says.
+  const TABLE: [string, string, string[], string[]][] = [
+    ['no rules', '', [`${S}/`, `${S}/a`], []],
+    ['a prefix', group('Disallow: /private'), [`${S}/private`, `${S}/private/x`, `${S}/privateer`, `${S}/public`, `${S}/`], [`${S}/private`, `${S}/private/x`, `${S}/privateer`]],
+    ['everything', group('Disallow: /'), [`${S}/`, `${S}/a`], [`${S}/`, `${S}/a`]],
+    ['an empty Disallow forbids nothing', group('Disallow:'), [`${S}/`, `${S}/a`], []],
+    ['an address on another host, port or scheme is not this file’s to forbid', group('Disallow: /'), ['https://www.site.example/a', 'https://other.example/a', 'http://site.example/a', 'https://site.example:8443/a', 'https://site.example:443/a', 'http://[bad', '', '/a'], ['https://site.example:443/a']],
+    ['a wildcard', group('Disallow: /*/reviews', 'Disallow: /c/*/hidden-*'), [`${S}/p/1/reviews`, `${S}/reviews`, `${S}/p/reviews/more`, `${S}/c/x/hidden-1`, `${S}/c/x/y/hidden-`, `${S}/c/hidden-1`], [`${S}/p/1/reviews`, `${S}/p/reviews/more`, `${S}/c/x/hidden-1`, `${S}/c/x/y/hidden-`]],
+    ['an end anchor', group('Disallow: /*.php$', 'Disallow: /exact$'), [`${S}/a.php`, `${S}/a.php/b`, `${S}/a.phps`, `${S}/exact`, `${S}/exact/`, `${S}/exactly`], [`${S}/a.php`, `${S}/exact`]],
+    ['the longer rule wins, and Allow wins over a Disallow of the same length', group('Disallow: /shop', 'Allow: /shop/sale', 'Disallow: /blog', 'Allow: /blog', 'Allow: /docs', 'Disallow: /docs/internal'), [`${S}/shop/x`, `${S}/shop/sale/1`, `${S}/blog/post`, `${S}/docs/a`, `${S}/docs/internal/b`], [`${S}/shop/x`, `${S}/docs/internal/b`]],
+    ['the group for this agent is the one that counts, whatever its case, and not the one for everyone', 'User-agent: *\nDisallow: /\n\nUser-agent: radarbot\nDisallow: /only-radar\n\nUser-agent: OtherBot\nDisallow: /other\n', [`${S}/`, `${S}/only-radar/x`, `${S}/other`], [`${S}/only-radar/x`]],
+    ['a group for another agent alone forbids nothing', 'User-agent: OtherBot\nDisallow: /\n', [`${S}/`, `${S}/a`], []],
+    ['several agents in one group, comments, CRLF, and upper-case directives', 'User-agent: OtherBot\r\nUser-agent: RadarBot # us\r\nDISALLOW: /a # not this\r\n\r\n# Disallow: /b\r\n', [`${S}/a`, `${S}/b`], [`${S}/a`]],
+    ['percent-encoding: either case of an escape, and a rule written with the character itself', group('Disallow: /caf%c3%a9', 'Disallow: /ü'), [`${S}/caf%C3%A9`, `${S}/caf%c3%a9/x`, `${S}/%C3%BC`, `${S}/u`], [`${S}/caf%C3%A9`, `${S}/caf%c3%a9/x`, `${S}/%C3%BC`]],
+    ['a query string is part of what a rule is matched against', group('Disallow: /*?sort='), [`${S}/list?sort=price`, `${S}/list`], [`${S}/list?sort=price`]],
+  ];
+  it.each(TABLE)('%s', async (_name, text, addresses, forbidden) => {
+    const read = await readRobots(text, ROBOTS, AGENT, addresses);
+    expect(read.disallowed.map(i => addresses[i])).toEqual(forbidden);
+    expect(read.disallowed).toEqual(direct(text, addresses));
+  });
+  it('the agent is the one given: the same file asked for another agent', async () => {
+    const text = 'User-agent: RadarBot\nDisallow: /a\n\nUser-agent: *\nDisallow: /b\n', addresses = [`${S}/a`, `${S}/b`];
+    expect((await readRobots(text, ROBOTS, 'RadarBot', addresses)).disallowed).toEqual([0]);
+    expect((await readRobots(text, ROBOTS, 'SomeoneElse', addresses)).disallowed).toEqual([1]);
+    expect((await readRobots(text, ROBOTS, 'RadarBot/1.0', addresses)).disallowed).toEqual([0]); // a version is not part of the name
+  });
+  it('the file is the one fetched from the address given: the same rules fetched from the www. host', async () => {
+    const addresses = [`${S}/a`, 'https://www.site.example/a'];
+    expect((await readRobots(group('Disallow: /a'), ROBOTS, AGENT, addresses)).disallowed).toEqual([0]);
+    expect((await readRobots(group('Disallow: /a'), 'https://www.site.example/robots.txt', AGENT, addresses)).disallowed).toEqual([1]);
+  });
+  it('a thousand addresses against three hundred rules: the positions of those not allowed, in order, the same as in this process', async () => {
+    const text = group(...Array.from({ length: 300 }, (_, i) => (i % 3 ? `Disallow: /section-${i}/` : `Disallow: /*/item-${i}$`)), 'Allow: /section-7/open');
+    const addresses = Array.from({ length: 1000 }, (_, i) => `${S}/${i % 2 ? `section-${i % 400}` : 'shop'}/${i % 5 ? `item-${i % 350}` : 'open'}`);
+    const read = await readRobots(text, ROBOTS, AGENT, addresses);
+    expect(read.disallowed).toEqual(direct(text, addresses));
+    expect(read.disallowed.length).toBeGreaterThan(100); expect(read.disallowed.length).toBeLessThan(900);
+    expect(read.disallowed).toEqual([...read.disallowed].sort((a, b) => a - b));
+  });
+  // [the Crawl-delay line as written, what the library gives, what the reader answers]
+  it.each([['1', 1, 1], ['2.5', 2.5, 2.5], ['5', 5, 5], ['7', 7, 5], ['3600', 3600, 5], ['Infinity', Infinity, 5], ['1e400', Infinity, 5], ['-3', -3, -3], ['-Infinity', -Infinity, -1], ['0', 0, 0], ['soon', undefined, 0], ['', 0, 0], ['0x10', 16, 5]] as const)('a Crawl-delay of "%s"', async (written, library, answered) => {
+    const text = group(`Crawl-delay: ${written}`, 'Disallow: /x');
+    expect(robotsParser(ROBOTS, text).getCrawlDelay(AGENT)).toBe(library);
+    const read = await readRobots(text, ROBOTS, AGENT, []);
+    expect(read.delay).toBe(answered); expect(read.delay).toBeLessThanOrEqual(MAX_ROBOTS_DELAY_S); expect(MAX_ROBOTS_DELAY_S).toBe(5);
+    // What the crawl does with it is what it did with the library's: one page at a time or four, and the same wait.
+    expect(Boolean(read.delay)).toBe(Boolean(library || 0));
+    if (library && library > 0) expect(read.delay).toBe(Math.min(library, 5));
+  });
+  it('the delay is this agent’s: its own group’s when it has one, else everyone’s, else none', async () => {
+    const text = 'User-agent: *\nCrawl-delay: 3\n\nUser-agent: RadarBot\nCrawl-delay: 1\n';
+    expect((await readRobots(text, ROBOTS, 'RadarBot', [])).delay).toBe(1);
+    expect((await readRobots(text, ROBOTS, 'SomeoneElse', [])).delay).toBe(3);
+    expect((await readRobots('User-agent: OtherBot\nCrawl-delay: 3\n', ROBOTS, 'RadarBot', [])).delay).toBe(0);
+  });
+  it('the sitemaps it names: as written, each once, in order, none over-long, a hundred at most', async () => {
+    const fits = `${S}/${'f'.repeat(MAX_ADDRESS_CHARS - S.length - 1)}`, over = `${S}/${'o'.repeat(MAX_ADDRESS_CHARS - S.length)}`;
+    expect([fits.length, over.length]).toEqual([MAX_ADDRESS_CHARS, MAX_ADDRESS_CHARS + 1]);
+    const text = `Sitemap: ${S}/a.xml\nUser-agent: *\nDisallow: /x\nsitemap:   ${S}/b.xml  \nSitemap: ${over}\nSitemap: ${S}/a.xml\nSITEMAP: /relative.xml\nSitemap:\nSitemap: ${fits}\nSitemap: ${S}/b.xml # again\n`;
+    const read = await readRobots(text, ROBOTS, AGENT, []);
+    expect(read.sitemaps).toEqual([`${S}/a.xml`, `${S}/b.xml`, '/relative.xml', fits]);
+    // The library gives them all, repeats and the over-long one too; the first of each that is short enough is what the reader keeps.
+    const all = robotsParser(ROBOTS, text).getSitemaps(); expect(all).toHaveLength(7);
+    expect(read.sitemaps).toEqual([...new Set(all)].filter(loc => loc.length <= MAX_ADDRESS_CHARS));
+    const many = await readRobots(Array.from({ length: 300 }, (_, i) => `Sitemap: ${S}/s${i % 150}.xml\n`).join(''), ROBOTS, AGENT, []);
+    expect(many.sitemaps).toEqual(Array.from({ length: MAX_CHILD_SITEMAPS }, (_, i) => `${S}/s${i}.xml`));
+    expect((await readRobots(group('Disallow: /'), ROBOTS, AGENT, [])).sitemaps).toEqual([]);
+  });
+
+  const dense = (n: number) => group(...Array.from({ length: n }, (_, i) => `Disallow: /${'*a'.repeat(1000)}${i.toString(36)}!`));
+  const long = (n: number) => Array.from({ length: n }, (_, i) => `${S}/${'a'.repeat(2000)}${i.toString(36)}`);
+  it('it has a document’s limit: seven rules of a thousand wildcards asked about 200 addresses of 2,000 characters (12 s of matching) are unreadable at one second, this process stays responsive, and the next read works', async () => {
+    const text = dense(7); expect(Buffer.byteLength(text)).toBeLessThan(15 * 1024);
+    let spent = -1;
+    const read = await watched(() => readRobots(text, ROBOTS, AGENT, long(200), { timeoutMs: 1000, spent: ms => { spent = ms; } }));
+    expect(reason(read)).toBe('timed_out'); expect(read.ms).toBeGreaterThanOrEqual(980); expect(read.ms).toBeLessThan(1000 + 1000); expect(read.late).toBeLessThan(LATE_MS);
+    expect(spent).toBe(1000); // an unreadable document counts as its whole limit
+    // The same rules asked about two such addresses are answered: neither is forbidden (the rules end in a character no address has).
+    const two = await watched(() => readRobots(text, ROBOTS, AGENT, long(2), { spent: ms => { spent = ms; } }));
+    expect(two.value).toEqual({ disallowed: [], sitemaps: [], delay: 0 }); expect(spent).toBeGreaterThan(20); expect(spent).toBeLessThan(PAGE_READ_MS);
+  }, 20_000);
+  it('with the limit every document gets (five seconds): 2 MB of a thousand such rules asked about one address of 2,000 characters (8.7 s of matching)', async () => {
+    const text = dense(1000); expect(Buffer.byteLength(text)).toBeGreaterThan(1.9 * 1024 * 1024); expect(Buffer.byteLength(text)).toBeLessThanOrEqual(2 * 1024 * 1024);
+    const read = await watched(() => readRobots(text, ROBOTS, AGENT, long(1)));
+    expect(reason(read)).toBe('timed_out'); expect(read.ms).toBeGreaterThanOrEqual(PAGE_READ_MS - 20); expect(read.ms).toBeLessThan(PAGE_READ_MS + 1000); expect(read.late).toBeLessThan(LATE_MS);
+    // Asked about the home page alone, the same 2 MB is read at once: this is the read every crawl of that site begins with.
+    const home = await watched(() => readRobots(text, ROBOTS, AGENT, [`${S}/`]));
+    expect(home.value).toEqual({ disallowed: [], sitemaps: [], delay: 0 }); expect(home.ms).toBeLessThan(PAGE_READ_MS / 2); expect(home.late).toBeLessThan(LATE_MS);
+  }, 30_000);
+  it('2 MB of 45,000 plain rules asked about 200 addresses is read well inside the limit, by the reader that reads pages', async () => {
+    const text = group(...Array.from({ length: 45_000 }, (_, i) => `Disallow: /private-area-number-${i}/section/`)); expect(Buffer.byteLength(text)).toBeGreaterThan(1.9 * 1024 * 1024); expect(Buffer.byteLength(text)).toBeLessThanOrEqual(2 * 1024 * 1024);
+    await readSitemap('<urlset/>'); const child = lastChild(); H.spawn.mockClear();
+    const addresses = Array.from({ length: 200 }, (_, i) => `${S}/${i % 4 ? 'open' : 'private-area-number-' + i}/section/${i}`);
+    const read = await watched(() => readRobots(text, ROBOTS, AGENT, addresses));
+    expect(read.value.disallowed).toEqual(Array.from({ length: 50 }, (_, i) => i * 4));
+    expect(read.ms).toBeLessThan(PAGE_READ_MS / 2); expect(read.late).toBeLessThan(LATE_MS);
+    expect(await readPage(ordinary.small(), URL_, ORIGIN)).toMatchObject({ title: 'Small' });
+    expect(H.spawn).not.toHaveBeenCalled(); expect(running(child.pid!)).toBe(true);
+  }, 30_000);
 });

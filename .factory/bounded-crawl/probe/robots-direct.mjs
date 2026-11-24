@@ -1,0 +1,20 @@
+// The robots library alone: parse time, and the cost of one check, by number and shape of rules and length of address.
+export default [
+  { kind: 'direct', shape: 'plain', rules: 300, paths: 'product', checks: 20000 },
+  { kind: 'direct', shape: 'plain', rules: 1000, paths: 'product', checks: 20000 },
+  { kind: 'direct', shape: 'plain', rules: 10000, paths: 'product', checks: 5000 },
+  { kind: 'direct', shape: 'plain', rules: 45000, paths: 'product', checks: 1000 },
+  { kind: 'direct', shape: 'short', rules: 120000, paths: 'product', checks: 500 },
+  { kind: 'direct', shape: 'short', rules: 120000, paths: 'long', checks: 50 },
+  { kind: 'direct', shape: 'star', rules: 300, paths: 'product', checks: 5000 },
+  { kind: 'direct', shape: 'star', rules: 300, paths: 'long', checks: 500 },
+  { kind: 'direct', shape: 'star', rules: 10000, paths: 'long', checks: 20 },
+  { kind: 'direct', shape: 'star', rules: 70000, paths: 'long', checks: 5 },
+  { kind: 'direct', shape: 'stars', rules: 300, paths: 'long', checks: 50 },
+  { kind: 'direct', shape: 'stars', rules: 10000, paths: 'long', checks: 3 },
+  { kind: 'direct', shape: 'stars', rules: 40000, paths: 'long', checks: 1 },
+  { kind: 'direct', shape: 'dense', rules: 7, paths: 'long', checks: 20 },
+  { kind: 'direct', shape: 'dense', rules: 100, paths: 'long', checks: 3 },
+  { kind: 'direct', shape: 'dense', rules: 1000, paths: 'long', checks: 1 },
+  { kind: 'direct', raw: 'lines', rules: 520000, paths: 'short', checks: 1 },
+];

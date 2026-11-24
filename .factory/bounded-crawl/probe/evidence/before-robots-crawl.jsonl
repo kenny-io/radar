@@ -1,0 +1,11 @@
+{"kind":"crawl","shape":"plain","rules":300,"links":4000,"linkPaths":"product","reportAt":115000,"robotsKb":13,"crawlMs":415,"lateMs":54.3,"loopMaxMs":64.3,"requests":4003,"pages":1}
+{"kind":"crawl","shape":"plain","rules":300,"addresses":35000,"addressPaths":"product","exit":1,"signal":null,"stderr":"nloads/design_handoff_radar/radar-push/.claude/worktrees/inspiring-khorana-e9df68/.factory/bounded-crawl/probe/case.mjs:9:75)\n    at file:///Users/ekene/Downloads/design_handoff_radar/radar-push/.claude/worktrees/inspiring-khorana-e9df68/.factory/bounded-crawl/probe/case.mjs:39:47\n\nNode.js v22.18.0\n"}
+{"kind":"crawl","shape":"plain","rules":300,"addresses":75000,"reportAt":115000,"robotsKb":13,"crawlMs":2374,"lateMs":449.1,"loopMaxMs":459.3,"requests":75003,"pages":1}
+{"kind":"crawl","shape":"plain","rules":1000,"addresses":75000,"reportAt":115000,"robotsKb":43,"crawlMs":3358,"lateMs":1358.4,"loopMaxMs":1369.4,"requests":75003,"pages":1}
+{"kind":"crawl","shape":"plain","rules":10000,"links":8000,"linkPaths":"product","reportAt":115000,"robotsKb":438,"crawlMs":3413,"lateMs":2952.8,"loopMaxMs":2963.3,"requests":7957,"pages":1}
+{"kind":"crawl","shape":"plain","rules":10000,"addresses":75000,"reportAt":115000,"robotsKb":438,"crawlMs":14044,"lateMs":11982.8,"loopMaxMs":11995.7,"requests":75003,"pages":1}
+{"kind":"crawl","shape":"plain","rules":45000,"links":20000,"reportAt":115000,"robotsKb":2011,"crawlMs":13764,"lateMs":13032.7,"loopMaxMs":13044.3,"requests":20003,"pages":1}
+{"kind":"crawl","shape":"stars","rules":300,"links":240,"linkPaths":"long","reportAt":115000,"robotsKb":14,"crawlMs":14366,"lateMs":14115.4,"loopMaxMs":14126.4,"requests":243,"pages":1}
+{"kind":"crawl","shape":"dense","rules":7,"links":240,"linkPaths":"long","reportAt":115000,"robotsKb":14,"crawlMs":14798,"lateMs":14520.8,"loopMaxMs":14537.5,"requests":243,"pages":1}
+{"kind":"crawl","shape":"dense","rules":1000,"links":3,"linkPaths":"long","reportAt":115000,"robotsKb":1968,"crawlMs":25678,"lateMs":25517.6,"loopMaxMs":25534.9,"requests":6,"pages":1}
+{"kind":"crawl","shape":"dense","rules":1000,"addresses":950,"addressPaths":"long","killedAtMs":120000,"exit":null,"signal":"SIGKILL","stderr":""}

@@ -1,8 +1,11 @@
 // Reading a document that came from the site being analysed: a crawled page, the home page for brand detection, a
-// sitemap. cheerio cannot be trusted with such a document in this process. A page under the crawler's 2 MB cap can keep
-// the parser, or one selection, busy for tens of seconds (tens of thousands of elements, or elements nested thousands
-// deep), and a 173 KB page of unclosed formatting elements ends the process with "heap out of memory".
-// So every cheerio call on a site's document runs in one child process, the page reader:
+// sitemap, a robots.txt. cheerio cannot be trusted with such a document in this process. A page under the crawler's
+// 2 MB cap can keep the parser, or one selection, busy for tens of seconds (tens of thousands of elements, or elements
+// nested thousands deep), and a 173 KB page of unclosed formatting elements ends the process with "heap out of memory".
+// Nor can robots-parser: checking one address against a robots.txt costs up to the characters of its rules times the
+// characters of the address, which is 8.7 s for one address of 2,000 characters against 2 MB of wildcard rules.
+// So every cheerio call on a site's document, and every use the analysis crawl makes of a site's robots.txt, runs in
+// one child process, the page reader (real covers still parse a robots.txt in their own process: realCover/index.ts):
 //  - it is started on first use and reused, because starting one costs about as much as reading a large page;
 //  - it reads one document at a time and the others wait their turn;
 //  - a document gets PAGE_READ_MS of it, by the reader's own clock: a second thread inside the reader (its watchdog)
@@ -20,14 +23,21 @@
 //    fault the first time: the document is given once more to a new reader, and is unreadable if that one ends too;
 //  - it never keeps this process alive while it has no document, it exits when this process goes away (at once when
 //    it has no document, at the document's limit when it has one), and it is stopped after READER_IDLE_MS without work.
-// This process sends the text and gets plain data back; it runs no cheerio call on a site's document. What it still
-// does itself is small and bounded by what it sends and what comes back:
-//  - it writes the document out as JSON (4 ms for 2 MB of ordinary text, 38 ms for 2 MB of control characters);
-//  - for each address in an answer the crawler does a set lookup and a robots.txt check (crawl.ts). A page gives at
-//    most MAX_LINKS_CHARS of addresses (some 21,000 of the shortest) and a sitemap MAX_SITEMAP_URLS_CHARS. Measured
-//    with no robots.txt: this process's 10 ms timer was 2 to 5 ms late for a page's 20,888 links, and between 6 and
-//    37 ms over a dozen crawls of a sitemap of 75,000 addresses. With a robots.txt the check costs more per address
-//    and per rule; that is not bounded here.
+// This process sends the text and gets plain data back; it runs no cheerio call on a site's document, parses no
+// robots.txt and matches no address against a rule. What it still does itself is small and bounded by what it sends
+// and what comes back:
+//  - it writes the document out as JSON: 4 ms for 2 MB of ordinary text; for 2 MB of control characters, which are
+//    six bytes of JSON each, 44 to 55 ms, and 49 to 88 ms when the text also holds a character outside Latin-1. A page
+//    or a sitemap is written out once. A robots.txt is written out once for the crawl and once more for every batch
+//    of addresses checked against it, up to 345 times in a crawl, which is why the crawler sends no more than its
+//    first 500 KiB (crawl.ts): for that much of control characters 8 to 11 ms a time and 21 ms at most, 2.3 to 4.3 s
+//    of this thread over a crawl made to check as often as it can (9 to 18 s before the 500 KiB);
+//  - for each address in an answer the crawler does a set lookup and keeps the address (crawl.ts). A page gives at
+//    most MAX_LINKS_CHARS of addresses (some 21,000 of the shortest) and a sitemap MAX_SITEMAP_URLS_CHARS. Measured:
+//    this process's 10 ms timer was 2 to 5 ms late for a page's 20,888 links, and between 6 and 37 ms over a dozen
+//    crawls of a sitemap of 75,000 addresses;
+//  - for a batch of addresses checked against robots.txt it writes the addresses out and reads back the positions of
+//    those that are not allowed: the crawler sends 200 addresses at a time, of at most MAX_ADDRESS_CHARS each.
 // The same reader serves the other places that read another site's document, each with its own kind of read: real
 // covers (a page of the business's own site, its home page's share images, its sitemaps: ../realCover), a pack's
 // source (../social/source.ts) and link verification (../backlinks/linkcheck.ts). Two of those run in the web
@@ -91,6 +101,8 @@ export const MAX_SHARE_ADDRESSES = 200;
  *  elements are not nested inside each other loses nothing; the crawler's 2,000,000 would have cut the end off a full
  *  3 MB sitemap of addresses over 100 characters long. */
 export const MAX_COVER_LOC_CHARS = 3 * 1024 * 1024;
+/** The longest crawl delay a robots.txt is answered with, in seconds: the longest the crawl waits between two pages. */
+export const MAX_ROBOTS_DELAY_S = 5;
 
 export const ARTICLE_PATH = /\/(blog|articles?|posts?|news|guides?|resources|insights|learn|journal|stories|notes)\/(?!(page|tag|tags|category|categories|author)\/)[^/]+\/?$/i;
 export const LISTING_PATH = /\/(blog|articles?|posts?|news|guides?|resources|insights|journal)\/?$/i;
@@ -136,6 +148,12 @@ export interface SocialPageRead { title: string; description: string; text: stri
 /** The link to the target a page carries: whether its rel satisfies what was expected, its rel in short form
  *  ('sponsored', 'nofollow' or 'Editorial'), its text (at most 200 characters). */
 export interface LinkRead { relOk: boolean; rel: string; anchorText: string }
+/** What a robots.txt says to one agent about some addresses. `disallowed`: the positions, in the addresses given, of
+ *  those it does not allow, in order. An address it does not apply to (another host, port or scheme than the one it
+ *  was fetched from) is allowed. `sitemaps`: the address of each `Sitemap:` line as written, each one once, in order,
+ *  at most MAX_CHILD_SITEMAPS and none longer than MAX_ADDRESS_CHARS. `delay`: its crawl delay for the agent in
+ *  seconds, 0 when it has none, never more than MAX_ROBOTS_DELAY_S. */
+export interface RobotsRead { disallowed: number[]; sitemaps: string[]; delay: number }
 
 /** The document is why the read gave nothing: the reader ran past its time and was ended (timed_out), two readers in a
  *  row ended while they had it, as when it runs them out of memory (crashed), or cheerio threw on it or its answer
@@ -150,15 +168,18 @@ const pattern = (r: RegExp) => `new RegExp(${JSON.stringify(r.source)}, ${JSON.s
 // written once and placed here by their source and flags.
 // Its functions are the crawler's extract, classifyPage and the two selections of parseSitemaps, and brand detection's
 // logoCandidates, inlineHeaderSvg and three selections for colors, statement for statement as they ran in this process
-// before. After them come the statements real covers (realCover/page.ts and the sitemap selections of
+// before; and the crawler's three uses of robots-parser (isAllowed, getSitemaps, getCrawlDelay), asked of a robots.txt
+// that is parsed anew for each message. After them come the statements real covers (realCover/page.ts and the
+// sitemap selections of
 // realCover/index.ts), a pack's source (extractPage of social/source.ts) and link verification (the loop of
 // backlinks/linkcheck.ts) ran on a parsed document in their own processes, in the order they ran there.
 // The watchdog is a worker thread, because the reader's own thread cannot notice anything while cheerio keeps it busy.
 // It is told the document's limit before each document and told 0 once the answer is written; if the limit runs out
 // first it ends the process with WATCHDOG_SIGNAL. Each answer says how long the document took, by the reader's clock.
 export const READER_CODE = String.raw`
-let cheerio = null, watchdog = null, unavailable = '';
+let cheerio = null, robotsParser = null, watchdog = null, unavailable = '';
 try { cheerio = require('cheerio'); } catch (e) { unavailable = 'cheerio did not load: ' + String((e && e.message) || e).split('\n')[0]; }
+try { robotsParser = require('robots-parser'); } catch (e) { unavailable = unavailable || 'robots-parser did not load: ' + String((e && e.message) || e).split('\n')[0]; }
 try {
   watchdog = new (require('node:worker_threads').Worker)("let timer = null; require('node:worker_threads').parentPort.on('message', ms => { clearTimeout(timer); timer = ms > 0 ? setTimeout(() => process.kill(process.pid, '${WATCHDOG_SIGNAL}'), ms) : null; });", { eval: true });
   watchdog.unref();
@@ -373,8 +394,24 @@ function link(html, base, target, expectRel) {
   return best;
 }
 
+/** A robots.txt fetched from url, asked about some addresses for one agent: which of them it does not allow (their
+ *  positions; an address it does not apply to is not among them), the sitemaps it names, its crawl delay. */
+function robots(text, url, agent, addresses) {
+  const rules = robotsParser(url, text);
+  const disallowed = [];
+  for (let i = 0; i < addresses.length; i++) if (rules.isAllowed(addresses[i], agent) === false) disallowed.push(i);
+  // Bounded as a sitemap's are: each sitemap it names once, none over-long, up to MAX_CHILD_SITEMAPS.
+  const sitemaps = new Set();
+  for (const loc of rules.getSitemaps()) { if (loc.length > MAX_ADDRESS_CHARS || sitemaps.has(loc)) continue; sitemaps.add(loc); if (sitemaps.size >= MAX_CHILD_SITEMAPS) break; }
+  // The crawl waits five seconds at most, and JSON has no way to write Infinity: so no more than 5 leaves here, and a
+  // delay of minus Infinity leaves as -1 (any delay below zero is the same to the crawl: one page at a time, no wait).
+  const delay = Math.min(rules.getCrawlDelay(agent) || 0, ${MAX_ROBOTS_DELAY_S});
+  return { disallowed, sitemaps: [...sitemaps], delay: Number.isFinite(delay) ? delay : -1 };
+}
+
 const read = { page: m => extract(m.text, m.url, m.origin), brand: m => brand(m.text, m.origin), sitemap: m => sitemap(m.text, m.url, m.host),
-  cover: m => cover(m.text), share: m => shareAddresses(cheerio.load(m.text)), coverSitemap: m => coverSitemap(m.text), social: m => social(m.text), link: m => link(m.text, m.base, m.target, m.expectRel) };
+  cover: m => cover(m.text), share: m => shareAddresses(cheerio.load(m.text)), coverSitemap: m => coverSitemap(m.text), social: m => social(m.text), link: m => link(m.text, m.base, m.target, m.expectRel),
+  robots: m => robots(m.text, m.url, m.agent, m.addresses) };
 process.on('message', m => {
   if (unavailable) { process.send({ id: m.id, unavailable }); return; }
   const began = performance.now();
@@ -411,7 +448,7 @@ const waiting: Request[] = [];
 let idle: ReturnType<typeof setTimeout> | null = null;
 let lastId = 0;
 
-/** Not the document's fault: the reader could not be started, could not be given the document, or could not load cheerio or start its watchdog. */
+/** Not the document's fault: the reader could not be started, could not be given the document, or could not load cheerio or robots-parser or start its watchdog. */
 const cannotRun = (why: unknown) => new Error('The page reader could not run: ' + String((why as { message?: string } | null)?.message || why));
 
 const kill = (r: Reader) => { try { r.child.kill('SIGKILL'); } catch { /* already gone */ } };
@@ -524,3 +561,6 @@ export const readSocialPage = (html: string, o?: ReadOptions) => read<SocialPage
 /** The link a page carries to `target`, or null when it carries none. `base`: the address the page answered from.
  *  `target`: the address looked for, already in the form links are compared in (displayUrl of network.ts, lower case). */
 export const readLink = (html: string, base: string, target: string, expectRel: string, o?: ReadOptions) => read<LinkRead | null>({ kind: 'link', text: html, base, target, expectRel }, o);
+/** A robots.txt fetched from `url`, asked about `addresses` for the crawler named `agent`. The text is parsed and the
+ *  addresses are matched in the reader, within one document's limit: the more addresses, the more of it they take. */
+export const readRobots = (text: string, url: string, agent: string, addresses: string[], o?: ReadOptions) => read<RobotsRead>({ kind: 'robots', text, url, agent, addresses }, o);
