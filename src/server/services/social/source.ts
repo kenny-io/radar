@@ -1,8 +1,11 @@
 // What a pack is about: reads an article URL (server-side fetch, SSRF-guarded) or a Radar article to ground the posts.
-// The page behind a URL is anyone's, and it is not parsed in this process (the web process, or the worker for
-// autopilot): its title, description and text are read in the page reader's child process
-// (../analysis/pageReader.ts), which gives a document five seconds and a memory cap. A page it cannot read is a page
-// Radar couldn't read: URL_READ_ERROR, as for one that does not answer.
+// The page behind a URL is anyone's, and it is not parsed in the process that asks: its title, description and text
+// are read in the page reader's child process (../analysis/pageReader.ts), which gives a document five seconds and a
+// memory cap. Who asks (readUrl): the worker, for a pack (the social.generate job, automatic packs) and for a media
+// plan (the social.media job); and the web process, when media is generated for a pack whose source is a link
+// (social.mediaGenerate reads the source again to see whether it changed: media/index.ts). The text is 3,500
+// characters at most; the title and the description are as long as the page wrote them. A page the reader cannot read
+// is a page Radar couldn't read: URL_READ_ERROR, as for one that does not answer.
 import http from 'node:http';
 import https from 'node:https';
 import dns from 'node:dns';
