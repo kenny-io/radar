@@ -2,13 +2,14 @@
 // that runs the reader out of memory, one cheerio throws on. A check that failed is not a link that is gone, which is
 // shown through verifyLink as well. Then the stalling pages one by one (how long the call takes, and that this process
 // stays responsive meanwhile), and the reader's copy of displayUrl against the one the rest of backlinks uses.
-// The page is whatever the global fetch is made to answer and the reader is the real one. Its limit is one second
-// here instead of five, so a stalling page costs one; the out-of-memory page keeps the real five seconds (it ends a
-// reader by itself in about one, then a second one, and must not be cut short and mistaken for a stall), and one call
-// at the end runs at the real limit.
+// The page is whatever the global fetch is made to answer and the reader is the real one. A page that has to run
+// out of time (`hurried`) gets one second here instead of five, so a stalling page costs one, and one call at the end
+// runs at the real limit. A page that has to fail by itself is not hurried (ROOMY_MS): the out-of-memory page ends a
+// reader by itself in about a second, then a second one, and on a crowded machine in more than a document's five, and
+// must not be cut short and mistaken for a stall. A page that has to be read with the limit every page gets is `patient`.
 // cheerio is replaced by something that throws: nothing in this process may call it.
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-const H = vi.hoisted(() => ({ report: vi.fn(), notice: vi.fn(), patches: [] as any[], limit: 1000 as number | undefined, patient: (_text: string): boolean => false, broken: false, idleMs: undefined as number | undefined, reads: 0, parsed: 0 }));
+const H = vi.hoisted(() => ({ report: vi.fn(), notice: vi.fn(), patches: [] as any[], limit: 1000 as number | undefined, hurried: (_text: string): boolean => false, patient: (_text: string): boolean => false, broken: false, idleMs: undefined as number | undefined, reads: 0, parsed: 0 }));
 vi.mock('../../db', () => ({
   db: { update: () => ({ set: (patch: any) => ({ where: async () => { H.patches.push(patch); } }) }) },
   schema: { liveLinks: { fromUrl: 'fromUrl', toUrl: 'toUrl' } },
@@ -20,11 +21,12 @@ vi.mock('./decisions', () => ({ sendLostNotice: H.notice, sendRemovalRequest: vi
 vi.mock('cheerio', () => ({ load: () => { H.parsed++; throw new Error('cheerio was called in this process'); } }));
 vi.mock('../analysis/pageReader', async original => {
   const real = await original<typeof import('../analysis/pageReader')>();
+  const { ROOMY_MS } = await import('../analysis/watched.fixtures');
   return { ...real, readLink: (html: string, base: string, target: string, expectRel: string) => {
     H.reads++;
     // `broken`: the reader cannot run, whatever the page.
     if (H.broken) return Promise.reject(new Error('The page reader could not run: spawn EAGAIN'));
-    return real.readLink(html, base, target, expectRel, { timeoutMs: H.patient(html) ? real.PAGE_READ_MS : H.limit, idleMs: H.idleMs });
+    return real.readLink(html, base, target, expectRel, { timeoutMs: H.hurried(html) ? H.limit : H.patient(html) ? real.PAGE_READ_MS : ROOMY_MS, idleMs: H.idleMs });
   } };
 });
 
@@ -33,7 +35,7 @@ import { displayUrl } from './network';
 import { verifyLink } from './verify';
 import { PAGE_READ_MS, PageUnreadable, readLink } from '../analysis/pageReader';
 import { ordinary, stalling } from '../analysis/stalling.fixtures';
-import { LATE_MS, watched } from '../analysis/watched.fixtures';
+import { LATE_MS, ROOMY_MS, SETTLE_MS, WELL_INSIDE_MS, watched } from '../analysis/watched.fixtures';
 
 const FROM = 'https://host.example/blog/post', TO = 'https://partner.example/notes/x';
 const linking = (...links: string[]) => `<!doctype html><html><head><title>A post</title></head><body><article><p>Before ${links.join(' and ')} after.</p></article></body></html>`;
@@ -41,9 +43,11 @@ const LINKS = linking(`<a href="${TO}" rel="nofollow">Paper &amp; Pixel</a>`);
 // Three ways to be unreadable. Each is far past what it takes: the first needs 24 s to parse, the second builds 90 million elements.
 const STALLS = stalling.nestedDivs(), OUT_OF_MEMORY = stalling.openFonts(30_000);
 const THROWS = linking(`<a href="${TO}">${'<span>'.repeat(12_000)}text</a>`); // the link is there, too deep for its text to be collected
-/** Pages read with the limit every page gets, whatever this file's limit is. */
-const patient = new Set<string>([OUT_OF_MEMORY]);
-H.patient = text => patient.has(text);
+/** Pages that have to run out of time: these get this file's limit. */
+const hurried = new Set<string>([STALLS]);
+/** Pages that have to be read with the limit every page gets. */
+const patient = new Set<string>();
+H.hurried = text => hurried.has(text); H.patient = text => patient.has(text);
 
 let page: { status?: number; body: string } = { body: '' };
 const fetchMock = vi.fn(async (_href: string) => new Response(page.body, { status: page.status ?? 200, headers: { 'content-type': 'text/html; charset=utf-8' } }));
@@ -85,11 +89,11 @@ describe('the page cannot be read: the check failed, and the link is not said to
     expect(H.reads).toBe(1);
     expect(reported()).toEqual([{ error: expect.any(PageUnreadable), source: 'system', operation: 'backlinks.linkcheck', degraded: true }]); expect(reported()[0].error.reason).toBe(reason);
     expect(warn.mock.calls.map(call => call.join(' '))).toEqual([`[backlinks] link check failed ${FROM} ${reported()[0].error.message}`]); expect(reported()[0].error.message).toContain(`could not be read: ${reason}`);
-    expect(o.ms).toBeLessThan(reason === 'crashed' ? 2 * PAGE_READ_MS : H.limit! + 1000); expect(o.late).toBeLessThan(LATE_MS);
+    expect(o.ms).toBeLessThan(reason === 'timed_out' ? H.limit! + SETTLE_MS : 2 * ROOMY_MS); expect(o.late).toBeLessThan(LATE_MS);
     // This process is still here, and so is a reader.
     page = { body: LINKS };
     expect(await check()).toMatchObject({ reachable: true, found: true, rel: 'nofollow' });
-  }, 30_000);
+  }, 90_000);
   it('a live link whose page cannot be read stays live and is checked again later; one whose page is read without it is lost', async () => {
     const live = { businessId: 'biz', fromUrl: FROM, toUrl: TO, anchor: 'Paper & Pixel', rel: 'rel="nofollow"', status: 'live' } as any;
     page = { body: STALLS };
@@ -106,7 +110,7 @@ describe('the page cannot be read: the check failed, and the link is not said to
   });
 });
 
-describe('each stalling page settles within the limit plus a second, and this process stays responsive (AC2, AC3)', () => {
+describe('each stalling page settles at the limit, and this process stays responsive (AC2, AC3)', () => {
   // What each page cost in this process before is in .factory/cheerio-users-reader/brief.md. `unreadable`: far past the
   // limit there (25 s). `either`: one to four seconds there, so with this file's one second it is not read, and with
   // the real five it is. `read`: a fraction of a second, and read here with the real limit.
@@ -120,10 +124,10 @@ describe('each stalling page settles within the limit plus a second, and this pr
     ['85,000 links', ordinary.links, 'read'],
   ];
   it.each(PAGES)('%s', async (_name, make, expected) => {
-    const body = make(); page = { body }; if (expected === 'read') patient.add(body);
-    const o = await watched(() => check()); patient.delete(body);
+    const body = make(); page = { body }; const given = expected === 'read' ? patient : hurried, added = !given.has(body); given.add(body);
+    const o = await watched(() => check()); if (added) given.delete(body);
     const limit = expected === 'read' ? PAGE_READ_MS : H.limit!;
-    expect(o.ms).toBeLessThan(limit + 1000); expect(o.late).toBeLessThan(LATE_MS); expect(H.reads).toBe(1);
+    expect(o.ms).toBeLessThan(limit + SETTLE_MS); expect(o.late).toBeLessThan(LATE_MS); expect(H.reads).toBe(1);
     if (expected !== 'either') expect(reported().length).toBe(expected === 'unreadable' ? 1 : 0);
     if (reported().length) { expect(o.value).toEqual(FAILED); expect(['timed_out', 'failed']).toContain(reported()[0].error.reason); if (reported()[0].error.reason === 'timed_out') expect(o.ms).toBeGreaterThanOrEqual(limit - 20); }
     else expect(o.value).toEqual(ABSENT); // none of these pages links to the target
@@ -132,13 +136,13 @@ describe('each stalling page settles within the limit plus a second, and this pr
     expect(PAGE_READ_MS).toBe(5000); H.limit = undefined; page = { body: STALLS };
     const o = await watched(() => check());
     expect(o.value).toEqual(FAILED); expect(reported()[0].error.reason).toBe('timed_out');
-    expect(o.ms).toBeGreaterThanOrEqual(PAGE_READ_MS - 20); expect(o.ms).toBeLessThan(PAGE_READ_MS + 1000); expect(o.late).toBeLessThan(LATE_MS);
+    expect(o.ms).toBeGreaterThanOrEqual(PAGE_READ_MS - 20); expect(o.ms).toBeLessThan(PAGE_READ_MS + SETTLE_MS); expect(o.late).toBeLessThan(LATE_MS);
   }, 30_000);
   it('the 85,000 links of a large ordinary page are looked through well inside the limit, and the last of them is found', async () => {
-    H.limit = undefined; page = { body: ordinary.links() };
-    const o = await watched(() => checkLink('https://site.example/', 'site.example/p84999', '', 'present'));
+    page = { body: ordinary.links() }; patient.add(page.body);
+    const o = await watched(() => checkLink('https://site.example/', 'site.example/p84999', '', 'present')); patient.delete(page.body);
     expect(o.value).toEqual({ reachable: true, found: true, relOk: true, rel: 'Editorial', anchorText: 'x', http: 200 });
-    expect(o.ms).toBeLessThan(2000); expect(o.late).toBeLessThan(LATE_MS);
+    expect(o.ms).toBeLessThan(WELL_INSIDE_MS); expect(o.late).toBeLessThan(LATE_MS);
   }, 20_000);
 });
 

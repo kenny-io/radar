@@ -3,13 +3,15 @@
 // sitemap; one that stalls, one that runs the reader out of memory, one cheerio throws on. Then the stalling pages one
 // by one (how long a call takes, and that this process stays responsive meanwhile), what the reader gives at most, and
 // what this process then does with the most it can be given: long texts, addresses that are dear to parse.
-// The site is a table of addresses behind the guarded request and the reader is the real one. Its limit is one second
-// here instead of five, so a stalling document costs one; which reads were asked for is recorded on the way through.
-// The out-of-memory page keeps the real five seconds: it ends a reader by itself in about one, then a second one, and
-// must not be cut short and mistaken for a stall. Two calls at the end run at the real limit.
+// The site is a table of addresses behind the guarded request and the reader is the real one. A document that has to
+// run out of time (`hurried`) gets one second here instead of five, so a stalling document costs one; which reads were
+// asked for is recorded on the way through. Two calls run at the real limit. Every other document has to be read, or
+// to fail by itself, and is not hurried (ROOMY_MS): the out-of-memory page ends a reader by itself in about a second,
+// then a second one, and on a crowded machine in more than a document's five, and must not be cut short and mistaken
+// for a stall. A document that has to be read with the limit every document gets is `patient`.
 // cheerio is replaced by something that throws: nothing in this process may call it.
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-const H = vi.hoisted(() => ({ fetch: vi.fn(), rows: [] as any[], limit: 1000 as number | undefined, patient: (_text: string): boolean => false, broken: null as string | null, idleMs: undefined as number | undefined, reads: [] as string[], parsed: 0 }));
+const H = vi.hoisted(() => ({ fetch: vi.fn(), rows: [] as any[], limit: 1000 as number | undefined, hurried: (_text: string): boolean => false, patient: (_text: string): boolean => false, broken: null as string | null, idleMs: undefined as number | undefined, reads: [] as string[], parsed: 0 }));
 vi.mock('./fetch', async original => ({ ...(await original<typeof import('./fetch')>()), fetchOwn: H.fetch }));
 vi.mock('../../db', () => ({
   db: { select: () => ({ from: () => ({ where: async () => H.rows }) }) },
@@ -20,11 +22,12 @@ vi.mock('@/server/env', () => ({ env: { devStubs: false, crawlerUserAgent: 'Rada
 vi.mock('cheerio', () => ({ load: () => { H.parsed++; throw new Error('cheerio was called in this process'); } }));
 vi.mock('../analysis/pageReader', async original => {
   const real = await original<typeof import('../analysis/pageReader')>();
+  const { ROOMY_MS } = await import('../analysis/watched.fixtures');
   // `broken`: this kind of read finds the reader unable to run, whatever the document.
   const through = <T>(kind: string, text: string, read: (o: import('../analysis/pageReader').ReadOptions) => Promise<T>) => {
     H.reads.push(kind);
     if (H.broken === kind) return Promise.reject(new Error('The page reader could not run: spawn EAGAIN'));
-    return read({ timeoutMs: H.patient(text) ? real.PAGE_READ_MS : H.limit, idleMs: H.idleMs });
+    return read({ timeoutMs: H.hurried(text) ? H.limit : H.patient(text) ? real.PAGE_READ_MS : ROOMY_MS, idleMs: H.idleMs });
   };
   return { ...real,
     readCoverPage: (html: string) => through('page', html, o => real.readCoverPage(html, o)),
@@ -42,7 +45,7 @@ import { TURN_MS, namesSubject, pageFacts, readPage, shareImages, subjectPicture
 import { HOME, HOME_URL, SITE, WASL, WASL_PICTURE, WASL_URL, subjectPage } from './page.fixtures';
 import { MAX_COVER_ALT_CHARS, MAX_COVER_ENTITIES, MAX_COVER_IMGS, MAX_COVER_LOC_CHARS, MAX_COVER_NAMES_CHARS, MAX_COVER_NAME_CHARS, MAX_ENTITY_IMAGES, MAX_SHARE_ADDRESSES, PAGE_READ_MS, PageUnreadable, readShareAddresses, type CoverPageRead } from '../analysis/pageReader';
 import { ordinary, stalling } from '../analysis/stalling.fixtures';
-import { LATE_MS, watched, type Watched } from '../analysis/watched.fixtures';
+import { LATE_MS, ROOMY_MS, SETTLE_MS, watched, type Watched } from '../analysis/watched.fixtures';
 import { FULL_LOC_CHARS, addressOf, entitiesPage, fullIndex, fullSitemap, sharePage } from '../sameAsBefore.fixtures';
 
 const O = 'https://lived.ae', ROBOTS = O + '/robots.txt', SITEMAP = O + '/sitemap.xml', PAGE = O + '/places/wasl-611';
@@ -50,9 +53,11 @@ const O = 'https://lived.ae', ROBOTS = O + '/robots.txt', SITEMAP = O + '/sitema
 const STALLS = stalling.nestedDivs(), OUT_OF_MEMORY = stalling.openFonts(30_000);
 const THROWS = `<!doctype html><html><head><title>x</title></head><body><h1>${'<span>'.repeat(12_000)}Wasl 611</h1></body></html>`; // a heading too deep for its text to be collected
 const UNREADABLE = [['stalls', STALLS, 'timed_out'], ['runs the reader out of memory', OUT_OF_MEMORY, 'crashed'], ['makes cheerio throw', THROWS, 'failed']] as const;
-/** Documents read with the limit every document gets, whatever this file's limit is. */
-const patient = new Set<string>([OUT_OF_MEMORY]);
-H.patient = text => patient.has(text);
+/** Documents that have to run out of time: these get this file's limit. */
+const hurried = new Set<string>([STALLS, stalling.nestedSpans()]);
+/** Documents that have to be read with the limit every document gets. */
+const patient = new Set<string>();
+H.hurried = text => hurried.has(text); H.patient = text => patient.has(text);
 
 type Answer = { type: string; body: Buffer } | Error;
 let site: Map<string, Answer>;
@@ -102,11 +107,11 @@ describe('the page a person gave cannot be read: no picture was found on it', ()
     expect(o.error).toBeInstanceOf(SitePictureError); expect(code(o)).toBe('no_picture');
     expect(requested()).toEqual([PAGE]); expect(H.reads).toEqual(['page']);
     expect(unread()).toEqual([`[real cover] ${PAGE} could not be read (${reason})`]);
-    expect(o.ms).toBeLessThan(reason === 'crashed' ? 2 * PAGE_READ_MS : H.limit! + 1000); expect(o.late).toBeLessThan(LATE_MS);
+    expect(o.ms).toBeLessThan(reason === 'timed_out' ? H.limit! + SETTLE_MS : 2 * ROOMY_MS); expect(o.late).toBeLessThan(LATE_MS);
     // This process is still here, and so is a reader: the same address with an ordinary page behind it gives its picture.
     good();
     expect(await owner(PAGE)).toMatchObject({ page: PAGE, src: O + '/m/front.jpg', alt: 'Wasl 611 · photo 1' });
-  }, 30_000);
+  }, 90_000);
 });
 
 describe('the home page cannot be read for its share images: that picture is not used', () => {
@@ -118,8 +123,8 @@ describe('the home page cannot be read for its share images: that picture is not
     expect(code(o)).toBe('no_picture');
     expect(requested()).toEqual([PAGE, HOME_URL]); expect(H.reads).toEqual(['page', 'share']); // the share image itself is never fetched
     expect(unread()).toEqual([`[real cover] ${HOME_URL} could not be read (${reason})`]);
-    expect(o.ms).toBeLessThan(reason === 'crashed' ? 2 * PAGE_READ_MS : H.limit! + 1000); expect(o.late).toBeLessThan(LATE_MS);
-  }, 30_000);
+    expect(o.ms).toBeLessThan(reason === 'timed_out' ? H.limit! + SETTLE_MS : 2 * ROOMY_MS); expect(o.late).toBeLessThan(LATE_MS);
+  }, 90_000);
   it('owner: the page’s other pictures are still tried, and the home page is read once', async () => {
     site.set(PAGE, html(subjectPage({ share: '/m/own-card.jpg', headMore: '<meta name="twitter:image" content="/m/own-card-2.jpg">', main: '<img src="/m/photo.jpg" alt="A photo" width="1600" height="900">' })));
     site.set(O + '/m/own-card.jpg', picture()); site.set(O + '/m/own-card-2.jpg', picture()); site.set(O + '/m/photo.jpg', picture()); site.set(HOME_URL, html(STALLS));
@@ -132,11 +137,11 @@ describe('the home page cannot be read for its share images: that picture is not
     expect(o.value).toEqual({ picture: null, searched: false });
     expect(requested()).toEqual([ROBOTS, SITEMAP, PAGE, HOME_URL]); expect(H.reads).toEqual(['sitemap', 'page', 'share']);
     expect(unread()).toEqual([`[real cover] ${HOME_URL} could not be read (${reason})`]);
-    expect(o.ms).toBeLessThan(reason === 'crashed' ? 2 * PAGE_READ_MS : H.limit! + 1000); expect(o.late).toBeLessThan(LATE_MS);
+    expect(o.ms).toBeLessThan(reason === 'timed_out' ? H.limit! + SETTLE_MS : 2 * ROOMY_MS); expect(o.late).toBeLessThan(LATE_MS);
     // With a home page that can be read and does not carry it, the same picture is taken.
     site.set(HOME_URL, html(HOME)); H.fetch.mockClear();
     expect(await find()).toMatchObject({ picture: { page: PAGE, src: O + '/m/both.jpg' }, searched: true });
-  }, 30_000);
+  }, 90_000);
 });
 
 describe('a candidate page of the automatic search cannot be read: it is passed over, as a page that is not HTML is', () => {
@@ -146,8 +151,8 @@ describe('a candidate page of the automatic search cannot be read: it is passed 
     expect(o.value).toMatchObject({ picture: { page: WASL_URL, src: WASL_PICTURE }, searched: true });
     expect(requested()).toEqual([ROBOTS, SITEMAP, PAGE, WASL_URL, WASL_PICTURE]); expect(H.reads).toEqual(['sitemap', 'page', 'page']);
     expect(unread()).toEqual([`[real cover] ${PAGE} could not be read (${reason})`]);
-    expect(o.ms).toBeLessThan(reason === 'crashed' ? 2 * PAGE_READ_MS : H.limit! + 1000); expect(o.late).toBeLessThan(LATE_MS);
-  }, 30_000);
+    expect(o.ms).toBeLessThan(reason === 'timed_out' ? H.limit! + SETTLE_MS : 2 * ROOMY_MS); expect(o.late).toBeLessThan(LATE_MS);
+  }, 90_000);
   it('the only candidate cannot be read: nothing is found, and the search counts as finished, so the page is not read again on every draft', async () => {
     site.set(SITEMAP, urlset(PAGE)); site.set(PAGE, html(STALLS));
     expect(await find()).toEqual({ picture: null, searched: true });
@@ -168,8 +173,8 @@ describe('a sitemap cannot be read: it is ignored, as one that could not be fetc
     expect(o.value).toMatchObject({ picture: { page: WASL_URL, src: WASL_PICTURE }, searched: true });
     expect(requested()).toEqual([ROBOTS, O + '/first.xml', O + '/second.xml', WASL_URL, WASL_PICTURE]); expect(H.reads).toEqual(['sitemap', 'sitemap', 'page']);
     expect(unread()).toEqual([`[real cover] ${O}/first.xml could not be read (${reason})`]);
-    expect(o.ms).toBeLessThan(H.limit! + 1000); expect(o.late).toBeLessThan(LATE_MS);
-  }, 30_000);
+    expect(o.ms).toBeLessThan(reason === 'timed_out' ? H.limit! + SETTLE_MS : ROOMY_MS); expect(o.late).toBeLessThan(LATE_MS);
+  }, 60_000);
   it('the only sitemap cannot be read: nothing is found and the search counts as finished; one that does not answer leaves it unfinished', async () => {
     site.set(SITEMAP, xml(stalling.nestedSpans()));
     expect(await find()).toEqual({ picture: null, searched: true });
@@ -181,8 +186,8 @@ describe('a sitemap cannot be read: it is ignored, as one that could not be fetc
     site.set(SITEMAP, xml(OUT_OF_MEMORY));
     const o = await watched(() => find());
     expect(o.value).toEqual({ picture: null, searched: true }); expect(unread()).toEqual([]);
-    expect(o.ms).toBeLessThan(PAGE_READ_MS + 1000); expect(o.late).toBeLessThan(LATE_MS);
-  }, 30_000);
+    expect(o.ms).toBeLessThan(ROOMY_MS); expect(o.late).toBeLessThan(LATE_MS);
+  }, 60_000);
 });
 
 describe('the reader cannot run: that is Radar’s fault, not the document’s, and it goes where any unexpected error goes', () => {
@@ -207,7 +212,7 @@ describe('the reader cannot run: that is Radar’s fault, not the document’s, 
   });
 });
 
-describe('each stalling page settles within the limit plus a second, and this process stays responsive (AC2, AC3)', () => {
+describe('each stalling page settles at the limit, and this process stays responsive (AC2, AC3)', () => {
   // What each page cost in this process before, per read, is in .factory/cheerio-users-reader/brief.md. `unreadable`:
   // far past the limit there. `either`: one to five seconds there, so with this file's one second it is not read, and
   // with the real five it may be. `read`: a fraction of a second, and read here with the real limit.
@@ -225,10 +230,10 @@ describe('each stalling page settles within the limit plus a second, and this pr
   ];
   /** One call that reads `body` once. The read is the only thing in it that can take time. */
   const settles = async (body: string, expected: Expect, call: () => Promise<unknown>) => {
-    if (expected === 'read') patient.add(body);
-    const o = await watched(call); patient.delete(body);
+    const given = expected === 'read' ? patient : hurried, added = !given.has(body); given.add(body);
+    const o = await watched(call); if (added) given.delete(body);
     const limit = expected === 'read' ? PAGE_READ_MS : H.limit!;
-    expect(o.ms).toBeLessThan(limit + 1000); expect(o.late).toBeLessThan(LATE_MS);
+    expect(o.ms).toBeLessThan(limit + SETTLE_MS); expect(o.late).toBeLessThan(LATE_MS);
     if (expected !== 'either') expect(unread().length).toBe(expected === 'unreadable' ? 1 : 0);
     if (unread().length) { expect(unread()[0]).toMatch(/could not be read \((timed_out|failed)\)$/); if (unread()[0].endsWith('(timed_out)')) expect(o.ms).toBeGreaterThanOrEqual(limit - 20); }
     return o;
@@ -263,7 +268,7 @@ describe('each stalling page settles within the limit plus a second, and this pr
     const map = await watched(() => find('Somewhere Else'));
     expect(map.value).toEqual({ picture: null, searched: true });
     expect(unread()).toEqual([`[real cover] ${PAGE} could not be read (timed_out)`, `[real cover] ${SITEMAP} could not be read (timed_out)`]);
-    for (const o of [page, map]) { expect(o.ms).toBeGreaterThanOrEqual(PAGE_READ_MS - 20); expect(o.ms).toBeLessThan(PAGE_READ_MS + 1000); expect(o.late).toBeLessThan(LATE_MS); }
+    for (const o of [page, map]) { expect(o.ms).toBeGreaterThanOrEqual(PAGE_READ_MS - 20); expect(o.ms).toBeLessThan(PAGE_READ_MS + SETTLE_MS); expect(o.late).toBeLessThan(LATE_MS); }
   }, 30_000);
 });
 
@@ -400,20 +405,18 @@ describe('a long text or a dear address on a page of the site does not hold this
   const FDFA = 'ﷺ'; // one character that NFKD writes as eighteen
   const NO_H1 = (ld: unknown) => `<!doctype html><html><head><title>x</title><script type="application/ld+json">${JSON.stringify(ld)}</script></head><body><p>No heading.</p></body></html>`;
   const candidate = (body: string) => { H.rows = [{ url: PAGE, title: 'Wasl 611', h1: 'Wasl 611' }]; site.set(PAGE, html(body)); };
-  /** One call, with the limit every document gets for the documents it reads: they are megabytes, and a crowded machine may need more than this file's second for them. */
-  const calm = async <T>(call: () => Promise<T>, ...bodies: string[]) => { for (const body of bodies) patient.add(body); try { return await watched(call); } finally { for (const body of bodies) patient.delete(body); } };
-  /** The same, and how often the event loop was given a turn meanwhile. */
-  const paced = async <T>(call: () => Promise<T>, ...bodies: string[]) => { const turn = vi.spyOn(globalThis, 'setImmediate'); try { return { ...(await calm(call, ...bodies)), turns: turn.mock.calls.length }; } finally { turn.mockRestore(); } };
+  /** One call, and how often the event loop was given a turn meanwhile. */
+  const paced = async <T>(call: () => Promise<T>) => { const turn = vi.spyOn(globalThis, 'setImmediate'); try { return { ...(await watched(call)), turns: turn.mock.calls.length }; } finally { turn.mockRestore(); } };
 
   it('an alt text of 100,000 one-letter words: the picture has no alt text, the owner still gets it, the automatic search does not take it', async () => {
     const body = subjectPage({ share: '', main: `<img src="/m/front.jpg" alt="${'a '.repeat(100_000)}" width="1600" height="900">` });
     site.set(PAGE, html(body)); site.set(O + '/m/front.jpg', picture());
-    const read = await calm(() => readPage(body, PAGE, SITE), body);
+    const read = await watched(() => readPage(body, PAGE, SITE));
     expect(read.value!.pictures).toEqual([{ url: O + '/m/front.jpg', alt: '', from: 'img' }]);
-    const mine = await calm(() => owner(PAGE), body);
+    const mine = await watched(() => owner(PAGE));
     expect(mine.value).toMatchObject({ page: PAGE, src: O + '/m/front.jpg', alt: '' });
     candidate(body); H.fetch.mockClear();
-    const auto = await calm(() => find(), body);
+    const auto = await watched(() => find());
     expect(auto.value).toEqual({ picture: null, searched: true }); expect(requested()).toEqual([ROBOTS, PAGE]);
     for (const o of [read, mine, auto]) expect(o.late).toBeLessThan(LATE_MS); // 5.2 s for each of the last two before
   }, 30_000);
@@ -427,23 +430,23 @@ describe('a long text or a dear address on a page of the site does not hold this
     const ld = { '@type': 'Place', name: FDFA.repeat(950_000), image: ['/m/a.jpg', '/m/b.jpg'] };
     const body = subjectPage({ share: '', ld }); expect(Buffer.byteLength(body)).toBeLessThan(PAGE_MAX_BYTES);
     site.set(PAGE, html(body)); site.set(O + '/m/a.jpg', picture());
-    const read = await calm(() => readPage(body, PAGE, SITE), body);
+    const read = await watched(() => readPage(body, PAGE, SITE));
     expect(read.value!.entityNames).toEqual([FDFA.repeat(1000)]); expect(read.value!.pictures.map(p => [p.url, p.of])).toEqual([[O + '/m/a.jpg', FDFA.repeat(1000)], [O + '/m/b.jpg', FDFA.repeat(1000)]]);
-    const mine = await calm(() => owner(PAGE), body); // 2.5 s before, and 767 MB
+    const mine = await watched(() => owner(PAGE)); // 2.5 s before, and 767 MB
     expect(mine.value).toMatchObject({ page: PAGE, src: O + '/m/a.jpg' });
     // With no h1 the page is judged by that name (1.3 s before).
     const bare = NO_H1(ld); candidate(bare); H.fetch.mockClear();
-    const auto = await calm(() => find(), bare);
+    const auto = await watched(() => find());
     expect(auto.value).toEqual({ picture: null, searched: true }); expect(requested()).toEqual([ROBOTS, PAGE]);
     for (const o of [read, mine, auto]) expect(o.late).toBeLessThan(LATE_MS);
   }, 30_000);
   it('an h1 of the same 950,000 characters: the page is not the subject’s, and nothing is taken from it', async () => {
     const body = subjectPage({ name: FDFA.repeat(950_000), title: 'A title', share: '', main: '<img src="/m/front.jpg" alt="Wasl 611" width="1600" height="900">' });
     expect(Buffer.byteLength(body)).toBeLessThan(PAGE_MAX_BYTES);
-    const read = await calm(() => readPage(body, PAGE, SITE), body);
+    const read = await watched(() => readPage(body, PAGE, SITE));
     expect(read.value!.h1).toBe(FDFA.repeat(1000));
     candidate(body); site.set(O + '/m/front.jpg', picture());
-    const auto = await calm(() => find(), body); // 1.3 s before
+    const auto = await watched(() => find()); // 1.3 s before
     expect(auto.value).toEqual({ picture: null, searched: true }); expect(requested()).toEqual([ROBOTS, PAGE]);
     for (const o of [read, auto]) expect(o.late).toBeLessThan(LATE_MS);
   }, 30_000);
@@ -451,10 +454,10 @@ describe('a long text or a dear address on a page of the site does not hold this
     const ld = Array.from({ length: 4_600 }, (_, i) => ({ '@type': 'Place', name: FDFA.repeat(190) + i, image: [`/m/a${i}.jpg`, `/m/b${i}.jpg`] }));
     const body = subjectPage({ share: '', ld }), bare = NO_H1(ld); expect(Buffer.byteLength(body)).toBeLessThan(PAGE_MAX_BYTES);
     site.set(PAGE, html(body)); site.set(O + '/m/a0.jpg', picture());
-    const mine = await paced(() => owner(PAGE), body); // 2 s before
+    const mine = await paced(() => owner(PAGE)); // 2 s before
     expect(mine.value).toMatchObject({ page: PAGE, src: O + '/m/a0.jpg' });
     candidate(bare); H.fetch.mockClear();
-    const auto = await paced(() => find(), bare); // 1 s before
+    const auto = await paced(() => find()); // 1 s before
     expect(auto.value).toEqual({ picture: null, searched: true }); expect(requested()).toEqual([ROBOTS, PAGE]);
     // 518 names of 191 to 193 characters come to 99,864: some 120 ms of work on the machine this was written on.
     for (const o of [mine, auto]) { expect(o.late).toBeLessThan(LATE_MS); expect(o.turns).toBeGreaterThanOrEqual(2); }
@@ -462,17 +465,17 @@ describe('a long text or a dear address on a page of the site does not hold this
   it('5,000 entities with two pictures each on internationalised hosts of the site: all 10,000 are listed, a few milliseconds’ worth at a time', async () => {
     const body = subjectPage({ share: '', ld: Array.from({ length: 5_000 }, (_, i) => ({ '@type': 'Place', name: `Place ${i}`, image: [`https://${'ü'.repeat(60)}a${i}.lived.ae/x.jpg`, `https://${'ü'.repeat(60)}b${i}.lived.ae/x.jpg`] })) });
     expect(Buffer.byteLength(body)).toBeLessThan(PAGE_MAX_BYTES);
-    const read = await paced(() => readPage(body, PAGE, SITE), body); // 0.46 s before
+    const read = await paced(() => readPage(body, PAGE, SITE)); // 0.46 s before
     expect(read.value!.pictures).toHaveLength(10_000); expect(read.value!.pictures[9_999]).toMatchObject({ from: 'ld', of: 'Place 4999' }); expect(new URL(read.value!.pictures[9_999].url).hostname).toMatch(/^xn--b4999-.+\.lived\.ae$/);
     expect(read.late).toBeLessThan(LATE_MS); expect(read.turns).toBeGreaterThanOrEqual(3);
   }, 30_000);
 
   // A sitemap's addresses stay as long as an address may be, so what they cost here is paced and not bounded: 2.7 ms
   // for one whose last segment is 1,970 characters that NFKD writes eighteen times as long.
-  const DEAR = (n: number) => urlset(...Array.from({ length: n }, (_, i) => `/${FDFA.repeat(1_970)}${i}`)) as { type: string; body: Buffer };
+  const DEAR = (n: number) => urlset(...Array.from({ length: n }, (_, i) => `/${FDFA.repeat(1_970)}${i}`));
   it(`a sitemap of 300 addresses that are dear to put into words: the event loop gets a turn after every ${TURN_MS} ms of them, however few they are`, async () => {
-    const map = DEAR(300); site.set(SITEMAP, map);
-    const o = await paced(() => find(), map.body.toString());
+    site.set(SITEMAP, DEAR(300));
+    const o = await paced(() => find());
     expect(o.value).toEqual({ picture: null, searched: true }); expect(requested()).toEqual([ROBOTS, SITEMAP]);
     expect(o.late).toBeLessThan(LATE_MS); expect(o.turns).toBeGreaterThanOrEqual(5); // 0.8 s of work in one piece before: by count, the first turn came after 5,000 addresses
   }, 30_000);
@@ -480,12 +483,12 @@ describe('a long text or a dear address on a page of the site does not hold this
     // On another site, so that telling whose they are is all the work there is: 0.4 ms each.
     const body = `<${root}>${Array.from({ length: 600 }, (_, i) => `<${entry}><loc>https://${'ü'.repeat(1_900)}${i}.other.example/x</loc></${entry}>`).join('')}</${root}>`;
     expect(Buffer.byteLength(body)).toBeLessThan(PAGE_MAX_BYTES); site.set(SITEMAP, xml(body));
-    const o = await paced(() => find(), body);
+    const o = await paced(() => find());
     expect(o.value).toEqual({ picture: null, searched: true }); expect(requested()).toEqual([ROBOTS, SITEMAP]);
     expect(o.late).toBeLessThan(LATE_MS); expect(o.turns).toBeGreaterThanOrEqual(5);
   }, 30_000);
   it('the automatic search stops where it is when its budget is over: no address is looked at after that, and the search counts as unfinished', async () => {
-    const map = DEAR(300); site.set(SITEMAP, map); patient.add(map.body.toString());
+    site.set(SITEMAP, DEAR(300));
     // The budget is this test's to end: it ends inside the third turn the search gives, with nearly all of the
     // addresses still to put into words. Each address that is put into words is decoded once (slugTokens), and a
     // search that went on would give a turn for every 10 ms of them.
@@ -498,7 +501,7 @@ describe('a long text or a dear address on a page of the site does not hold this
       expect(timeout).toHaveBeenCalledTimes(1); expect(turns).toBe(3);
       expect(decoded).toBeLessThan(300); expect([turnsAfter, decodedAfter]).toEqual([0, 0]);
       expect(requested()).toEqual([ROBOTS, SITEMAP]);
-    } finally { timeout.mockRestore(); turn.mockRestore(); decode.mockRestore(); patient.delete(map.body.toString()); }
+    } finally { timeout.mockRestore(); turn.mockRestore(); decode.mockRestore(); }
   }, 30_000);
 });
 

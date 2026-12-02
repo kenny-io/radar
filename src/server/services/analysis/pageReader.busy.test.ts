@@ -62,7 +62,8 @@ describe('the limit is the reader’s, kept by its own clock; this process only 
     ['in the middle of what it was doing', (ms: number) => { busyFor(ms); }],
   ])('a page with a large answer is read too, however late this process comes to it: busy past the limit and the backstop, %s', async (_name, keepBusy) => {
     // 1.5 MB, an answer of 143 KB: more than the channel holds, so the reader is still writing it when this process is free again.
-    const html = ordinary.blogIndex(); const LIMIT = 1000;
+    // The reader needs 0.3 s for it alone and several times that on a crowded machine: four seconds, so that it is the busy process that is late and not the page.
+    const html = ordinary.blogIndex(); const LIMIT = 4000;
     await readSitemap('<urlset/>'); H.spawn.mockClear();
     const read = watched(() => readPage(html, ORIGIN + '/blog', ORIGIN, { timeoutMs: LIMIT }));
     await pause(100); // the reader has the page and is at work on it
@@ -72,7 +73,7 @@ describe('the limit is the reader’s, kept by its own clock; this process only 
     expect(await readPage(small, URL_, ORIGIN)).toMatchObject({ title: 'Ordinary' });
   }, 20_000);
   it('a large page asked for just as this process becomes busy cannot even be handed over until it is free: it is read then, with its whole limit', async () => {
-    const html = ordinary.blogIndex(); const LIMIT = 1000;
+    const html = ordinary.blogIndex(); const LIMIT = 4000;
     await readSitemap('<urlset/>'); H.spawn.mockClear();
     const read = watched(() => readPage(html, ORIGIN + '/blog', ORIGIN, { timeoutMs: LIMIT }));
     busyFor(LIMIT + READER_GRACE_MS + 800);

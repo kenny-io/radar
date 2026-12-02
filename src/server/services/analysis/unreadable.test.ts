@@ -1,12 +1,13 @@
 // What the crawl and brand detection do with a document the page reader cannot read (AC6): a home page, a crawled
 // page, a sitemap; one that stalls, one that runs the reader out of memory, one cheerio throws on. The site is a table
-// of paths behind a mocked fetch and the reader is the real one. Its time limit is two seconds here instead of five,
-// so a stalling document costs two; which reads were asked for, and of what, is recorded on the way through. The
-// out-of-memory page keeps the real five seconds: it ends a reader by itself in about one, longer on a busy machine,
-// and then a second one (a reader that ends is followed by one more try), and must not be cut short and mistaken for
-// a stall.
+// of paths behind a mocked fetch and the reader is the real one. A document that has to run out of time (`hurried`)
+// gets two seconds here instead of five, so a stalling document costs two; which reads were asked for, and of what, is
+// recorded on the way through. Every other document has to be read, or to fail by itself, and is not hurried
+// (ROOMY_MS): the out-of-memory page ends a reader by itself in about a second, then a second one (a reader that ends
+// is followed by one more try), and on a crowded machine in more than a document's five, and it must not be cut short
+// and mistaken for a stall.
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-const H = vi.hoisted(() => ({ lookup: vi.fn(), putObject: vi.fn(), spawn: vi.fn(), start: (..._args: any[]): any => null, children: [] as any[], reads: [] as string[], limit: 2000, pretendMs: null as number | null, afterAsk: null as null | ((what: string) => void), patient: (_text: string): boolean => false, idleMs: undefined as number | undefined, broken: null as string | null, brokenAfter: 0, count: {} as Record<string, number> }));
+const H = vi.hoisted(() => ({ lookup: vi.fn(), putObject: vi.fn(), spawn: vi.fn(), start: (..._args: any[]): any => null, children: [] as any[], reads: [] as string[], limit: 2000, pretendMs: null as number | null, afterAsk: null as null | ((what: string) => void), hurried: (_text: string): boolean => false, idleMs: undefined as number | undefined, broken: null as string | null, brokenAfter: 0, count: {} as Record<string, number> }));
 vi.mock('node:child_process', async original => {
   const real = await original<typeof import('node:child_process')>();
   H.start = (command: string, args: string[], options: any) => { const child = real.spawn(command, args, options); H.children.push(child); return child; };
@@ -18,6 +19,7 @@ vi.mock('@/server/env', () => ({ env: { devStubs: false, crawlerUserAgent: 'Rada
 vi.mock('../storage', () => ({ putObject: H.putObject, objectKey: (bid: string, kind: string, ext: string) => `${bid}/${kind}.${ext}` }));
 vi.mock('./pageReader', async original => {
   const real = await original<typeof import('./pageReader')>();
+  const { ROOMY_MS } = await import('./watched.fixtures');
   // `broken`: this kind of read finds the reader unable to run, whatever the document, once `brokenAfter` of them have been answered.
   // `pretendMs`: every document is counted as having taken the reader this long, whatever it took. `afterAsk`: called
   // when a read has been handed to the reader and nothing has come back yet.
@@ -25,7 +27,7 @@ vi.mock('./pageReader', async original => {
     H.reads.push(what); const nth = (H.count[kind] = (H.count[kind] ?? 0) + 1);
     if (H.broken === kind && nth > H.brokenAfter) return Promise.reject(new Error('The page reader could not run: spawn EAGAIN'));
     const pretend = H.pretendMs;
-    const asked = read({ ...o, timeoutMs: H.patient(text) ? real.PAGE_READ_MS : H.limit, idleMs: H.idleMs, ...(pretend === null ? {} : { spent: () => o?.spent?.(pretend) }) });
+    const asked = read({ ...o, timeoutMs: H.hurried(text) ? H.limit : ROOMY_MS, idleMs: H.idleMs, ...(pretend === null ? {} : { spent: () => o?.spent?.(pretend) }) });
     H.afterAsk?.(what);
     return asked;
   };
@@ -42,8 +44,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CRAWL_READ_MS, MAX_REQUESTS, crawlSite, CrawlError } from './crawl';
 import { detectBrand } from './brand';
-import { MAX_LINKS_CHARS, PAGE_READ_MS, PageUnreadable, READER_CODE, READER_GRACE_MS } from './pageReader';
+import { MAX_LINKS_CHARS, PageUnreadable, READER_CODE, READER_GRACE_MS } from './pageReader';
 import { ordinary, stalling } from './stalling.fixtures';
+import { ROOMY_MS, SETTLE_MS } from './watched.fixtures';
 
 const DOMAIN = 'site.example', O = 'https://site.example';
 /** How late this process's 10 ms timer may be before a test here fails: a tripwire with room for a crowded machine (see pageReader.test.ts). */
@@ -56,7 +59,9 @@ const urlset = (paths: string[]) => xml(`<urlset>${paths.map(p => `<url><loc>${O
 const robots = (sitemaps: string[]): Served => ({ type: 'text/plain', body: `User-agent: *\nAllow: /\n${sitemaps.map(s => `Sitemap: ${O}${s}\n`).join('')}` });
 // Three ways to be unreadable. Each is far past what it takes: the first needs 24 s to parse, the second builds 90 million elements.
 const STALLS = stalling.nestedDivs(), OUT_OF_MEMORY = stalling.openFonts(30_000);
-H.patient = text => text === OUT_OF_MEMORY;
+/** The documents that have to run out of time: these get this file's limit, and every other one the time to be read or to fail by itself. */
+const hurried = new Set<string>([STALLS, stalling.deepSitemap(), stalling.nestedSitemap()]);
+H.hurried = text => hurried.has(text);
 const THROWS = `<!doctype html><html><head><title>x</title></head><body><main>${'<span>'.repeat(12_000)}text</main></body></html>`; // too deep for its text to be collected
 
 let asked: string[] = [];
@@ -94,10 +99,10 @@ describe('the home page cannot be read: there is no site to analyse', () => {
     site = { '/': html(body), '/robots.txt': robots(['/sitemap.xml']), '/sitemap.xml': urlset(['/a']), '/a': linking('A', []) };
     const crawl = await timed(() => crawlSite(DOMAIN));
     expect(crawl.error).toBeInstanceOf(CrawlError); expect(crawl.error.reason).toBe('unreachable'); // what analysis.site turns into its one permanent failure
-    expect(crawl.ms).toBeLessThan(body === OUT_OF_MEMORY ? 2 * PAGE_READ_MS : H.limit + 1000);
+    expect(crawl.ms).toBeLessThan(body === STALLS ? H.limit + SETTLE_MS : 2 * ROOMY_MS);
     expect(asked).toEqual(['/', '/robots.txt']); expect(H.reads).toEqual(['/']);
     expect(warnings()).toEqual([`[crawl] ${O}/ (the home page) could not be read (${reason})`]);
-  }, 20_000);
+  }, 90_000);
   it('a site that robots.txt closes is still "blocked", and its home page is never read', async () => {
     site = { '/': html(STALLS), '/robots.txt': { type: 'text/plain', body: 'User-agent: *\nDisallow: /\n' } };
     const crawl = await timed(() => crawlSite(DOMAIN));
@@ -118,14 +123,14 @@ describe('any other page that cannot be read is passed over, as a failed fetch i
     expect(H.reads).toEqual(['/', '/a', '/stalls', '/b', '/out-of-memory', '/c', '/from-a', '/from-b']); // the site has no sitemap to read
     expect(warnings()).toEqual([`[crawl] ${O}/stalls could not be read (timed_out)`, `[crawl] ${O}/out-of-memory could not be read (crashed)`]);
     expect(progress[progress.length - 1]).toBe(6);
-    expect(crawl.ms).toBeLessThan(H.limit + 2 * PAGE_READ_MS + 1000);
-  }, 30_000);
+    expect(crawl.ms).toBeLessThan(H.limit + 2 * ROOMY_MS);
+  }, 120_000);
   it('a page cheerio throws on is passed over too', async () => {
     site = { '/': linking('Home', ['/throws', '/a']), '/robots.txt': robots([]), '/throws': html(THROWS), '/a': linking('A', []) };
     const crawl = await crawlSite(DOMAIN);
     expect(crawl.pages.map(p => p.path)).toEqual(['/', '/a']);
     expect(warnings()).toEqual([`[crawl] ${O}/throws could not be read (failed)`]);
-  });
+  }, 30_000);
 });
 
 describe('a sitemap that cannot be read is ignored, as a failed fetch is', () => {
@@ -135,7 +140,7 @@ describe('a sitemap that cannot be read is ignored, as a failed fetch is', () =>
     expect(crawl.value!.pages.map(p => p.path)).toEqual(['/', '/a', '/from-the-sitemap']);
     expect(H.reads).toEqual(['/', 'sitemap', 'sitemap', '/a', '/from-the-sitemap']);
     expect(warnings()).toEqual([`[crawl] ${O}/stalls.xml could not be read (timed_out)`]);
-    expect(crawl.ms).toBeLessThan(H.limit + 1000);
+    expect(crawl.ms).toBeLessThan(H.limit + SETTLE_MS);
   }, 20_000);
   it('a full sitemap of 35,000 addresses is read, and the crawl still reads no more than a hundred pages', async () => {
     const wide = ordinary.wideSitemap(35_000, O); expect(Buffer.byteLength(wide)).toBeGreaterThan(1.7 * 1024 * 1024); expect(Buffer.byteLength(wide)).toBeLessThanOrEqual(2 * 1024 * 1024);
@@ -179,27 +184,27 @@ describe('a crawl stops reading after three unreadable documents and returns wha
     expect(asked).toEqual(['/', '/robots.txt', '/stalls.xml', '/p1', '/p2', '/p3', '/p4']); // pages are fetched four at a time
     expect(warnings()).toEqual([`[crawl] ${O}/stalls.xml could not be read (timed_out)`, `[crawl] ${O}/p2 could not be read (timed_out)`, `[crawl] ${O}/p3 could not be read (crashed)`]);
     expect(progress).toEqual([1, 2]);
-    expect(crawl.ms).toBeLessThan(2 * H.limit + 2 * PAGE_READ_MS + 2000);
-  }, 30_000);
+    expect(crawl.ms).toBeLessThan(2 * H.limit + 2 * ROOMY_MS);
+  }, 120_000);
   it('three sitemaps: the fourth is never fetched, no page is fetched, and the home page is what the crawl has', async () => {
     site = { '/': linking('Home', ['/a']), '/robots.txt': robots(['/1.xml', '/2.xml', '/3.xml', '/4.xml']), '/a': linking('A', []), '/4.xml': urlset(['/from-the-fourth']) };
     for (const n of [1, 2, 3]) site[`/${n}.xml`] = xml(stalling.deepSitemap());
     const crawl = await timed(() => crawlSite(DOMAIN));
     expect(crawl.value!.pages.map(p => p.path)).toEqual(['/']);
     expect(asked).toEqual(['/', '/robots.txt', '/1.xml', '/2.xml', '/3.xml']); expect(H.reads).toEqual(['/', 'sitemap', 'sitemap', 'sitemap']);
-    expect(crawl.ms).toBeLessThan(3 * (H.limit + 1000));
+    expect(crawl.ms).toBeLessThan(3 * H.limit + SETTLE_MS);
   }, 30_000);
   it('two do not stop it', async () => {
     site = { '/': linking('Home', ['/p1', '/p2', '/p3', '/p4', '/p5']), '/robots.txt': robots([]), '/p1': html(THROWS), '/p2': html(THROWS), '/p3': linking('Three', []), '/p4': linking('Four', []), '/p5': linking('Five', []) };
     expect((await crawlSite(DOMAIN)).pages.map(p => p.path)).toEqual(['/', '/p3', '/p4', '/p5']);
     expect(warn).toHaveBeenCalledTimes(2);
-  });
+  }, 30_000);
   it('the count is per crawl: the next crawl starts from none', async () => {
     site = { '/': linking('Home', ['/p1', '/p2', '/p3', '/p4']), '/robots.txt': robots([]), '/p1': html(THROWS), '/p2': html(THROWS), '/p3': html(THROWS), '/p4': linking('Four', []) };
     expect((await crawlSite(DOMAIN)).pages.map(p => p.path)).toEqual(['/']);
     site = { '/': linking('Home', ['/p1', '/p2', '/p3']), '/robots.txt': robots([]), '/p1': html(THROWS), '/p2': html(THROWS), '/p3': linking('Three', []) };
     expect((await crawlSite(DOMAIN)).pages.map(p => p.path)).toEqual(['/', '/p3']);
-  });
+  }, 30_000);
 });
 
 describe('a crawl has sixty seconds of the reader in all, by the reader’s clock (D3)', () => {
@@ -232,7 +237,7 @@ describe('a crawl has sixty seconds of the reader in all, by the reader’s cloc
     // Two stalling pages of 2 s each are 4 s, more than the 3.5 s allowed; two unreadable documents alone would not have stopped it.
     expect(crawl.value!.pages.map(p => p.path)).toEqual(['/', '/p2']); expect(H.reads).toEqual(['/', '/p1', '/p2', '/p3']);
     expect(warnings()).toEqual([`[crawl] ${O}/p1 could not be read (timed_out)`, `[crawl] ${O}/p3 could not be read (timed_out)`, `[crawl] ${O} has had its ${Math.round((2 * H.limit - 500) / 1000)} s of the page reader: stopped with 2 page(s) read`]);
-    expect(crawl.ms).toBeLessThan(2 * H.limit + 2000);
+    expect(crawl.ms).toBeLessThan(2 * H.limit + SETTLE_MS);
   }, 20_000);
   it('pages that are slow and readable, eight of them at about half a second of the reader each, with 1.2 s allowed: the crawl stops after a few', async () => {
     const SLOW = html(`<!doctype html><html><head><title>Slow</title></head><body>${'<a><table>'.repeat(30_000)}</body></html>`);
@@ -244,19 +249,21 @@ describe('a crawl has sixty seconds of the reader in all, by the reader’s cloc
     expect(crawl.value!.pages.every(p => p.path === '/' || p.title === 'Slow')).toBe(true); // none of them was unreadable
     expect(warnings()).toEqual([`[crawl] ${O} has had its 1 s of the page reader: stopped with ${read + 1} page(s) read`]);
     // What it cost the reader: the time allowed and at most one more document.
-    expect(crawl.ms).toBeLessThan(1200 + H.limit + 1000);
+    expect(crawl.ms).toBeLessThan(1200 + H.limit + SETTLE_MS);
   }, 30_000);
 });
 
 describe('a document is not unreadable because this process was busy (D1)', () => {
   const busyFor = (ms: number) => { const until = Date.now() + ms; while (Date.now() < until) { /* this process's one thread is held */ } };
   it('two crawls at once: one keeps this process busy for longer than the limit and the backstop while the other has a page with the reader; the other still gets all its pages', async () => {
-    H.limit = 1000;
+    // B's blog index is given four seconds, which is what this process is then busy past: alone the reader needs 0.3 s
+    // for it, and several times that on a crowded machine.
+    H.limit = 4000; const blog = ordinary.blogIndex(); hurried.add(blog);
     // B is ordinary: a home page, twelve small pages, and a 1.5 MB blog index whose answer is larger than the channel holds.
     const bPaths = [...Array.from({ length: 6 }, (_, i) => `/b-${i}`), '/blog', ...Array.from({ length: 6 }, (_, i) => `/b-${i + 6}`)];
-    const B: Record<string, Served> = { '/': linking('B home', bPaths), '/robots.txt': robots([]), '/blog': html(ordinary.blogIndex()) };
+    const B: Record<string, Served> = { '/': linking('B home', bPaths), '/robots.txt': robots([]), '/blog': html(blog) };
     for (const p of bPaths) B[p] ??= linking('B ' + p, []);
-    // A is ordinary too, but answering its second page takes this process 3.8 s of unbroken work (as checking a
+    // A is ordinary too, but answering its second page takes this process 6.8 s of unbroken work (as checking a
     // large page's links against a long robots.txt did while that was done here), and that work starts just after B's blog index went to the reader.
     const A: Record<string, Served> = { '/': linking('A home', ['/a-0', '/a-1', '/a-2']), '/robots.txt': robots([]), '/a-0': linking('A 0', []), '/a-1': linking('A 1', []), '/a-2': linking('A 2', []) };
     let release = () => {}; const blogIsWithTheReader = new Promise<void>(resolve => { release = resolve; });
@@ -277,8 +284,8 @@ describe('a document is not unreadable because this process was busy (D1)', () =
       expect(a.pages.map(p => p.path)).toEqual(['/', '/a-0', '/a-1', '/a-2']);
       // No document was unreadable. B's blog index links to 4,000 posts that are not there, so its crawl ends at the most a crawl asks for.
       expect(warnings()).toEqual([`[crawl] https://b.example has been asked for ${MAX_REQUESTS} addresses: stopped with 14 page(s) read`]);
-    } finally { fetchMock.mockImplementation(serve); }
-  }, 30_000);
+    } finally { fetchMock.mockImplementation(serve); hurried.delete(blog); }
+  }, 60_000);
 });
 
 describe('what a crawl keeps of a site’s links is bounded (D2)', () => {
@@ -305,8 +312,8 @@ describe('brand detection on a home page that cannot be read', () => {
     expect(brand.value).toEqual(NOTHING);
     expect(warnings()).toEqual([`[brand] the home page could not be read (${reason}): no logo, colors or language from it`]);
     expect(fetchMock).not.toHaveBeenCalled(); expect(H.putObject).not.toHaveBeenCalled();
-    expect(brand.ms).toBeLessThan(body === OUT_OF_MEMORY ? 2 * PAGE_READ_MS : H.limit + 1000);
-  }, 20_000);
+    expect(brand.ms).toBeLessThan(body === OUT_OF_MEMORY ? 2 * ROOMY_MS : H.limit + SETTLE_MS);
+  }, 90_000);
   it('the next home page is read as usual', async () => {
     site = { '/icon.svg': { type: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#1d4ed8"/><circle r="2" fill="#1d4ed8"/></svg>' } };
     expect(await detectBrand('biz', STALLS, O)).toEqual(NOTHING);

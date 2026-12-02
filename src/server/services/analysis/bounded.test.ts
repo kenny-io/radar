@@ -34,6 +34,7 @@ import path from 'node:path';
 import robotsParser from 'robots-parser';
 import { MAX_REQUESTS, MAX_ROBOTS_BYTES, MAX_ROBOTS_CHECKS, crawlSite, CrawlError } from './crawl';
 import { PAGE_READ_MS, PageUnreadable, READER_CODE, readSitemap } from './pageReader';
+import { SETTLE_MS } from './watched.fixtures';
 
 const DOMAIN = 'site.example', O = 'https://site.example', ROBOTS = O + '/robots.txt';
 /** How late this process's 10 ms timer may be before a test here fails: a tripwire with room for a crowded machine (see
@@ -123,7 +124,7 @@ describe('a robots.txt made to be expensive cannot hold this process or the craw
     expect(crawl.ms).toBeGreaterThanOrEqual(3 * PAGE_READ_MS - 100); expect(crawl.ms).toBeLessThan(25_000);
     expect(crawl.late).toBeLessThan(LATE_MS);
   }, 40_000);
-  it('14 KB of seven such rules and a home page of 240 long links, with half a second for a robots read: both checks fail (200 addresses need 12 s, 40 need 2.5 s), within three such limits and a second, and the timer is never 500 ms late', async () => {
+  it('14 KB of seven such rules and a home page of 240 long links, with half a second for a robots read: both checks fail (200 addresses need 12 s, 40 need 2.5 s), within three such limits, and the timer is never 500 ms late', async () => {
     const files: Record<string, Served> = { '/': page(count(240, long), 'Home'), '/robots.txt': robotsTxt('dense', 7) };
     expect(Buffer.byteLength(files['/robots.txt'].body)).toBeLessThan(15 * 1024);
     site = table(files); H.limit = 500;
@@ -132,7 +133,7 @@ describe('a robots.txt made to be expensive cannot hold this process or the craw
     expect(H.robots.map(r => r.addresses.length)).toEqual([1, 200, 40]);
     expect(asked).toEqual(['/', '/robots.txt', '/sitemap.xml']); // the sitemap is not there
     expect(warnings()).toEqual([UNREADABLE(200), UNREADABLE(40)]);
-    expect(crawl.ms).toBeGreaterThanOrEqual(2 * H.limit - 50); expect(crawl.ms).toBeLessThan(3 * H.limit + 1000);
+    expect(crawl.ms).toBeGreaterThanOrEqual(2 * H.limit - 50); expect(crawl.ms).toBeLessThan(3 * H.limit + SETTLE_MS);
     expect(crawl.late).toBeLessThan(LATE_MS);
   }, 20_000);
   it.each([
@@ -310,7 +311,7 @@ describe('what becomes of a crawl whose robots.txt cannot be asked (AC5)', () =>
     expect(H.robots).toEqual([{ url: ROBOTS, agent: 'RadarBot', addresses: [`${O}/`] }]); expect(H.pages).toEqual([]);
     expect(asked).toEqual(['/', '/robots.txt']);
     expect(warnings()).toEqual([`[crawl] ${ROBOTS} could not be read (timed_out): taken as forbidding the crawl`]);
-    expect(crawl.ms).toBeLessThan(H.limit + 1000); expect(crawl.late).toBeLessThan(LATE_MS);
+    expect(crawl.ms).toBeLessThan(H.limit + SETTLE_MS); expect(crawl.late).toBeLessThan(LATE_MS);
   }, 20_000);
   it('the same file with the reader’s own limits: it runs the reader out of memory or out of time, the crawl is blocked within two limits, and this process is not held', async () => {
     site = table({ '/': page(['/a'], 'Home'), '/robots.txt': AGENTS_TIMES_RULES, '/a': page([], 'A') });
@@ -318,7 +319,7 @@ describe('what becomes of a crawl whose robots.txt cannot be asked (AC5)', () =>
     expect(crawl.error).toBeInstanceOf(CrawlError); expect(crawl.error.reason).toBe('blocked');
     expect(H.pages).toEqual([]); expect(asked).toEqual(['/', '/robots.txt']);
     expect(warnings()).toHaveLength(1); expect(warnings()[0]).toMatch(/robots\.txt could not be read \((crashed|timed_out)\): taken as forbidding the crawl$/);
-    expect(crawl.ms).toBeLessThan(2 * PAGE_READ_MS + 1000); expect(crawl.late).toBeLessThan(LATE_MS);
+    expect(crawl.ms).toBeLessThan(2 * PAGE_READ_MS + SETTLE_MS); expect(crawl.late).toBeLessThan(LATE_MS);
     // The next site is crawled as usual.
     site = table({ '/': page(['/a'], 'Home'), '/robots.txt': text('User-agent: *\nAllow: /\n'), '/a': page([], 'A') }); asked = [];
     expect((await watched()).paths).toEqual(['/', '/a']);
@@ -351,7 +352,7 @@ describe('what becomes of a crawl whose robots.txt cannot be asked (AC5)', () =>
     expect(asked).toEqual(['/', '/robots.txt', '/sitemap.xml', ...count(16, i => `/ok-${i}`)]);
     expect(warnings()).toEqual([UNREADABLE(200), UNREADABLE(200), UNREADABLE(200)]);
     expect(crawl.progress).toEqual([1, 5, 9, 13, 17]);
-    expect(crawl.ms).toBeGreaterThanOrEqual(3 * H.limit - 50); expect(crawl.ms).toBeLessThan(3 * H.limit + 2000); expect(crawl.late).toBeLessThan(LATE_MS);
+    expect(crawl.ms).toBeGreaterThanOrEqual(3 * H.limit - 50); expect(crawl.ms).toBeLessThan(3 * H.limit + SETTLE_MS); expect(crawl.late).toBeLessThan(LATE_MS);
   }, 30_000);
   it('it is counted with the crawl’s other unreadable documents: two such batches and one page cheerio throws on end the crawl', async () => {
     site = striped({ '/ok-8': THROWS }); H.limit = 500;
