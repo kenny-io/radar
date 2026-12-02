@@ -5,7 +5,7 @@
 | Task | Owner | Status | Covers | Notes |
 | --- | --- | --- | --- | --- |
 | T0 assess, integrate | PM | verified | scope | Both branches merged onto `main`; `pageReader.ts` conflict resolved by keeping both sides (`910a6859`). Typecheck passes; touched folders pass file by file |
-| T1c D1, D3, D5 of the cheerio QA | factory-engineer | active | A2 | decisions in `.factory/cheerio-users-reader/brief.md` |
+| T1c D1, D3, D5 of the cheerio QA | factory-engineer | review | A2 | On `568226a1`: `cbe3ee2e` (reader bounds, merged reader file tidied), `5f199205` (caller loops paced by time and stopped at the automatic budget, D1 and D5 tests), `a7c49b14` (D3 wording), `3f1c1831` (time room in the tests). QA's D1 documents: the caller's 10 ms timer at most 70 ms late (was 105 ms to over 45 s). The 18 test files pass one at a time (1,480 tests), `sameAsBefore` with its record untouched. For QA and the PM: a cut `h1` or name never confirms a subject, and `readUrl` also runs in the web process on this `main` (`social.mediaGenerate`); both under "Decided while building T1c" in the brief |
 | T2 independent QA of the integrated branch | factory-qa | planned | A1–A4 | |
 | T3 delivery | PM | planned | | pull request |
 
