@@ -24,3 +24,11 @@ The owner asked on 2026-11-24 to finish what is unfinished if it is still benefi
 
 ## Not in this work
 What each brief lists as out of scope stays out. Nothing new is started from this.
+
+## Decided after QA of `21df6169` (2026-12-02)
+QA's record is `qa.md`: no regression against `main` `ddc4ccbf`, ship on the condition that F1 is settled. All four findings are fixed here, in T1d, before delivery.
+
+- **F1, fixed.** `sitemapAddresses` must not queue a sitemap that is already read or already waiting, so a sitemap index that names itself 100,000 times costs one entry and the loop has nothing to spin on. `main` has the same fault; it is fixed here because this work's own documents say the search yields every 10 ms. Accepted when QA's reproduction (three 3 MB indexes naming themselves) keeps a 10 ms timer within 100 ms and the search ends inside its budget.
+- **F2, fixed: the result stays as on `main`.** An alt over the limit must not read as "no alt". A picture whose first alt is too long to be a name is not tied to the subject by a later `<img>` of the same address, as on `main`. The same rule as for h1 and entity names: a cut text names nobody and cannot turn a no into a yes.
+- **F3, fixed.** The `@type` strings of a cover page are bounded in the reader or walked at the caller's pace, whichever leaves ordinary results identical; the documents say what was measured, with the load, not "at most".
+- **F4, fixed.** Tests for the six changes QA made that no test noticed: `isNamed` at 999 characters, the turn in the four paced loops (share keys, `subjectPictures`, names, the candidates loop), and the owner's pacer not taking the budget.

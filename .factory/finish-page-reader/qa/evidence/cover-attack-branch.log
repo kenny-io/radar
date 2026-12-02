@@ -1,0 +1,37 @@
+11:47  up 4 days,  6:38, 3 users, load averages: 69.31 49.47 69.78
+owner | types: one entity whose @type is 700,000 one-letter strings (2.8 MB) | 595 ms | late 43.2 ms (load 71) | SitePictureError(unreachable): unreachable | reader: read | next: ok in 2 ms
+auto | types: one entity whose @type is 700,000 one-letter strings (2.8 MB) | 605 ms | late 37.5 ms (load 71) | no picture, searched: false | reader: read | next: ok in 2 ms
+owner | types: 5,000 entities of 140 one-letter types each (2.9 MB) | 499 ms | late 33.5 ms (load 71) | SitePictureError(no_picture): no_picture | reader: read | next: ok in 2 ms
+auto | types: 5,000 entities of 140 one-letter types each (2.9 MB) | 512 ms | late 32.3 ms (load 76) | no picture, searched: true | reader: read | next: ok in 2 ms
+owner | types: 5,000 entities of 140 distinct types each (3 MB) | 504 ms | late 11.7 ms (load 76) | SitePictureError(no_picture): no_picture | reader: read | next: ok in 2 ms
+auto | types: 5,000 entities of 140 distinct types each (3 MB) | 526 ms | late 14.7 ms (load 76) | no picture, searched: true | reader: read | next: ok in 2 ms
+owner | types: one entity whose one @type is 2.9 MB long | 485 ms | late 6.5 ms (load 76) | SitePictureError(unreachable): unreachable | reader: read | next: ok in 2 ms
+auto | types: one entity whose one @type is 2.9 MB long | 423 ms | late 12.2 ms (load 76) | no picture, searched: false | reader: read | next: ok in 3 ms
+owner | og:type of 2.9 MB | 412 ms | late 5.8 ms (load 85) | SitePictureError(unreachable): unreachable | reader: read | next: ok in 2 ms
+auto | og:type of 2.9 MB | 495 ms | late 10.5 ms (load 85) | no picture, searched: false | reader: read | next: ok in 2 ms
+owner | names: 100 entities whose names are 999 × U+FDFA, no h1 | 173 ms | late 1.4 ms (load 85) | SitePictureError(no_picture): no_picture | reader: read | next: ok in 2 ms
+auto | names: 100 entities whose names are 999 × U+FDFA, no h1 | 224 ms | late 9.7 ms (load 85) | no picture, searched: true | reader: read | next: ok in 2 ms
+owner | names: 100 entities whose names are 1000 × U+FDFA, no h1 | 179 ms | late 2.3 ms (load 88) | SitePictureError(no_picture): no_picture | reader: read | next: ok in 2 ms
+auto | names: 100 entities whose names are 1000 × U+FDFA, no h1 | 173 ms | late 3 ms (load 88) | no picture, searched: true | reader: read | next: ok in 2 ms
+owner | names: 5,000 entities named 19 × U+FDFA and a number (100,000 characters of names), two own images each, no h1 | 445 ms | late 6.5 ms (load 88) | SitePictureError(no_picture): no_picture | reader: read | next: ok in 2 ms
+auto | names: 5,000 entities named 19 × U+FDFA and a number (100,000 characters of names), two own images each, no h1 | 363 ms | late 7.5 ms (load 88) | no picture, searched: true | reader: read | next: ok in 2 ms
+owner | h1 of 999 × U+FDFA | 148 ms | late 1.2 ms (load 88) | SitePictureError(unreachable): unreachable | reader: read | next: ok in 2 ms
+auto | h1 of 999 × U+FDFA | 171 ms | late 4.8 ms (load 93) | no picture, searched: true | reader: read | next: ok in 4 ms
+owner | alt: 40 <img> whose alts are 1,000 × U+FDFA | 226 ms | late 7.3 ms (load 93) | SitePictureError(no_picture): no_picture | reader: read | next: ok in 2 ms
+auto | alt: 40 <img> whose alts are 1,000 × U+FDFA | 232 ms | late 5.9 ms (load 93) | no picture, searched: true | reader: read | next: ok in 2 ms
+owner | alt: 40 <img> whose alts are 500 one-letter words | 153 ms | late 4.4 ms (load 93) | SitePictureError(no_picture): no_picture | reader: read | next: ok in 2 ms
+auto | alt: 40 <img> whose alts are 500 one-letter words | 157 ms | late 1.6 ms (load 93) | no picture, searched: true | reader: read | next: ok in 2 ms
+owner | 5,000 entities, two images each of 1,000 path segments (3 MB cut) | 843 ms | late 8.7 ms (load 104) | SitePictureError(no_picture): no_picture | reader: read | next: ok in 3 ms
+auto | 5,000 entities, two images each of 1,000 path segments (3 MB cut) | 993 ms | late 21.3 ms (load 104) | no picture, searched: true | reader: read | next: ok in 3 ms
+owner | share: 200 share images on IDN hosts of 1,990 characters, the home page carries the same 200 | 2758 ms | late 134.2 ms (load 112) | SitePictureError(unreachable): unreachable | reader: read | next: ok in 4 ms
+auto | share: 200 share images on IDN hosts of 1,990 characters, the home page carries the same 200 | 1100 ms | late 35.9 ms (load 112) | no picture, searched: true | reader: read | next: ok in 4 ms
+owner | share: 200 share images of 1,990 characters on the site, the home page carries the same 200 | 413 ms | late 9.1 ms (load 120) | SitePictureError(left_site): left_site | reader: read | next: ok in 4 ms
+auto | share: 200 share images of 1,990 characters on the site, the home page carries the same 200 | 451 ms | late 10.6 ms (load 120) | no picture, searched: true | reader: read | next: ok in 7 ms
+autoSitemap | sitemap index naming the same own-site child 55,000 times (3 MB) | 3867 ms | late 2945 ms (load 126) | no picture, searched: true | reader: read | next: ok in 5 ms
+autoSitemap | sitemap index naming 4 children, each naming the same child 55,000 times | 7705 ms | late 7004.6 ms (load 140) | no picture, searched: true | reader: read | next: ok in 4 ms
+autoSitemap | sitemap index of 190,000 nested <sitemap><loc> (texts of up to 2,000 characters) | 565 ms | late 9.6 ms (load 140) | no picture, searched: true | reader: failed | next: ok in 4 ms
+autoSitemap | robots.txt of 45,000 Sitemap lines (500 KB), relative | 83 ms | late 71.8 ms (load 140) | no picture, searched: true | reader: read | next: ok in 148 ms
+autoSitemap | robots.txt of 250 Sitemap lines on IDN hosts of 1,990 characters (500 KB) | 75 ms | late 63.2 ms (load 140) | no picture, searched: true | reader: read | next: ok in 137 ms
+autoSitemap | sitemap: 20,000 addresses that all begin with the subject and are all articles by their path | 305 ms | late 3.3 ms (load 148) | no picture, searched: true | reader: read | next: ok in 4 ms
+autoSitemap | sitemap: 1,500 addresses whose last segment is 1,970 × U+FDFA after the subject (3 MB) | 1568 ms | late 19.9 ms (load 148) | no picture, searched: true | reader: read | next: ok in 4 ms
+11:48  up 4 days,  6:39, 3 users, load averages: 148.00 74.21 77.56
