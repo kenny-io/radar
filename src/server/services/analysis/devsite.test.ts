@@ -102,9 +102,9 @@ describe('real covers against the stub site, offline', () => {
   });
   it('automatic: on the Annex page nothing is tied to "Harbour House", by its name or by its photo’s alt text', async () => {
     const annex = await readPage((await devFetch(at('/places/harbour-house-annex'))).body.toString(), at('/places/harbour-house-annex'), DOMAIN);
-    expect(namesSubject(annex, 'Harbour House')).toBe(false);
-    expect(subjectPictures(annex, 'Harbour House')).toEqual([]);
-    expect(subjectPictures(annex, 'Harbour House Annex').map(p => p.url)).toEqual([at('/media/harbour-house-annex.png')]); // tied twice over, listed once
+    expect(await namesSubject(annex, 'Harbour House')).toBe(false);
+    expect(await subjectPictures(annex, 'Harbour House')).toEqual([]);
+    expect((await subjectPictures(annex, 'Harbour House Annex')).map(p => p.url)).toEqual([at('/media/harbour-house-annex.png')]); // tied twice over, listed once
   });
   it('automatic: a place the site has no page for, and a site that cannot be reached', async () => {
     expect(await auto('Harbour Lodge')).toEqual({ picture: null, searched: true });

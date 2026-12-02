@@ -131,6 +131,26 @@ describe('an alt text that names the subject and nothing else (decision D15)', (
     expect(ties('The View', 'The View')).toBe(true);
     for (const alt of ['Front view of the building', 'The view from the gallery', 'A view of the pool', 'The View Gallery']) expect(ties(alt, 'The View'), alt).toBe(false);
   });
+  it('says for every alt what trying the subject at each of its words says', () => {
+    // The rule, written out word for word: some run of the alt's words is the subject, and every word outside that run
+    // is generic. 60,000 alts of up to eight words from the few that matter, against subjects of one to three.
+    const COUNTED = new Set(['photo', 'photos', 'image', 'images', 'picture', 'pictures', 'pic']);
+    const plain = (words: string[], subject: string[]) => {
+      if (words[0] === 'illustration') return false;
+      const generic = (i: number) => GENERIC_PICTURE_WORDS.has(words[i]) || (/^\p{N}+$/u.test(words[i]) && i > 0 && COUNTED.has(words[i - 1]));
+      for (let at = 0; at + subject.length <= words.length; at++) if (subject.every((t, i) => t === words[at + i]) && words.every((_, i) => (i >= at && i < at + subject.length) || generic(i))) return true;
+      return false;
+    };
+    let seed = 611; const below = (n: number) => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) % n; };
+    const VOCABULARY = ['photo', 'of', 'the', 'a', 'pic', '1', '2', 'wasl', 'house', 'illustration', 'x'], some = (most: number, least = 0) => Array.from({ length: least + below(most - least + 1) }, () => VOCABULARY[below(VOCABULARY.length)]);
+    let ties = 0; const differ: string[] = [];
+    for (let i = 0; i < 60_000; i++) {
+      const words = some(8), subject = some(3, 1), expected = plain(words, subject);
+      if (expected) ties++;
+      if (altNamesSubject(words.join(' '), subject) !== expected) differ.push(`"${words.join(' ')}" for "${subject.join(' ')}"`);
+    }
+    expect(differ).toEqual([]); expect(ties).toBeGreaterThan(500);
+  });
   it('a numeral is a picture’s number only straight after photo, image, picture or pic; anywhere else it may be part of a name', () => {
     expect(ties('Marina Gate 2', 'Marina Gate')).toBe(false);
     expect(ties('iPhone 15', 'iPhone')).toBe(false);
@@ -199,7 +219,7 @@ describe('the pictures of a page', () => {
     const page = await read(subjectPage({ share: '', main: [...cards, ...kept].map(src => `<img src="${src}" alt="Wasl 611" width="1200" height="800">`).join(''),
       ld: { '@type': 'Place', name: 'Wasl 611', image: ['https://lived.ae/og.png', '/media/wasl-611-front.jpg'] }, headMore: '<meta property="og:image" content="/og.png"><meta name="twitter:image" content="/twitter-card.png"><link rel="image_src" href="/media/wasl-611-wide.jpg">' }));
     expect(urls(page.pictures).map(u => u.replace('https://lived.ae', ''))).toEqual(['/media/wasl-611-front.jpg', ...kept, '/media/wasl-611-wide.jpg']);
-    expect(urls(subjectPictures(page, 'Wasl 611')).map(u => u.replace('https://lived.ae', ''))).toEqual(['/media/wasl-611-front.jpg', ...kept]);
+    expect(urls(await subjectPictures(page, 'Wasl 611')).map(u => u.replace('https://lived.ae', ''))).toEqual(['/media/wasl-611-front.jpg', ...kept]);
     // The page's own share images are all known for the comparison, card-named or not.
     expect(page.shareKeys).toEqual(['lived.ae/og.png', 'lived.ae/twitter-card.png', 'lived.ae/media/wasl-611-wide.jpg']);
   });
@@ -207,11 +227,11 @@ describe('the pictures of a page', () => {
     const s3 = await read(subjectPage({ name: 'Harbour House', share: 'https://lived.ae/og.png', ld: { '@type': 'Place', name: 'Harbour House', image: 'https://lived.ae/og.png' } }));
     const s4 = await read(subjectPage({ name: 'Harbour House', share: 'https://lived.ae/places/harbour-house/opengraph-image?3f2a', ld: { '@type': 'Place', name: 'Harbour House', image: 'https://lived.ae/places/harbour-house/opengraph-image?3f2a' } }));
     const s5 = await read(subjectPage({ name: 'Harbour House', share: 'https://lived.ae/og.png', main: '<img src="/og.png" alt="Harbour House" width="1200" height="630">' }));
-    for (const page of [s3, s4, s5]) { expect(page.pictures).toEqual([]); expect(subjectPictures(page, 'Harbour House')).toEqual([]); expect(ownerPictures(page, 'Harbour House')).toEqual([]); }
+    for (const page of [s3, s4, s5]) { expect(page.pictures).toEqual([]); expect(await subjectPictures(page, 'Harbour House')).toEqual([]); expect(await ownerPictures(page, 'Harbour House')).toEqual([]); }
   });
   it('QA S6: a real photo that is both the share image and the structured-data image stays a candidate, and is marked as a share image', async () => {
     const page = await read(subjectPage({ name: 'Harbour House', share: 'https://lived.ae/media/hh.png', ld: { '@type': 'Place', name: 'Harbour House', image: 'https://www.lived.ae/media/hh.png?w=1200' } }));
-    expect(urls(subjectPictures(page, 'Harbour House'))).toEqual(['https://www.lived.ae/media/hh.png?w=1200']);
+    expect(urls(await subjectPictures(page, 'Harbour House'))).toEqual(['https://www.lived.ae/media/hh.png?w=1200']);
     expect(page.shareKeys).toContain(shareKey('https://www.lived.ae/media/hh.png?w=1200')); // the same file, whatever the host form or query
   });
   const img = async (attrs: string, wrap = (x: string) => x) => (await read(subjectPage({ share: '', main: wrap(`<img alt="a" ${attrs}>`) }))).pictures.filter(p => p.from === 'img').map(p => p.url.replace('https://lived.ae', ''));
@@ -223,6 +243,9 @@ describe('the pictures of a page', () => {
     ['data-src when src is an inline placeholder', 'src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="/lazy.jpg"', ['/lazy.jpg']],
     ['data-lazy-src when src is empty', 'src="" data-lazy-src="/lazy2.jpg"', ['/lazy2.jpg']],
     ['data-original', 'data-original="/lazy3.jpg"', ['/lazy3.jpg']],
+    ['data-src before data-lazy-src when the tag has both, whichever is written first', 'data-lazy-src="/second.jpg" data-src="/first.jpg"', ['/first.jpg']],
+    ['data-lazy-src before data-original', 'data-original="/third.jpg" data-lazy-src="/second.jpg"', ['/second.jpg']],
+    ['src before all three', 'data-original="/third.jpg" data-lazy-src="/second.jpg" data-src="/first.jpg" src="/now.jpg"', ['/now.jpg']],
     ['data-srcset by the same rule', 'src="data:image/svg+xml,%3Csvg/%3E" data-srcset="/l-600.jpg 600w, /l-1400.jpg 1400w, /l-2000.jpg 2000w"', ['/l-1400.jpg']],
     ['nothing when there is only an inline placeholder', 'src="data:image/png;base64,AAAA"', []],
   ])('<img>: %s', async (_name, attrs, expected) => { expect(await img(attrs)).toEqual(expected); });
@@ -273,31 +296,31 @@ describe('which pictures the page ties to the subject', () => {
   it('structured data of that entity first, then alt text that names it and nothing else; never a share image', async () => {
     const p = await page({ share: '/wasl-card.png', ld: [{ '@type': 'Place', name: 'Wasl 611', image: '/ld-wasl.jpg' }, { '@type': 'Place', name: 'Wasl 611 Tower B', image: '/ld-tower-b.jpg' }, { '@type': 'Product', image: '/ld-unnamed.jpg' }],
       main: '<img src="/other.jpg" alt="Property thumbnail 1"><img src="/gate.jpg" alt="Front gate of WASL-611, Al Warsan"><img src="/alt-wasl.jpg" alt="Exterior of WASL-611"><img src="/ld-wasl.jpg" alt="Wasl 611">' });
-    expect(subjectPictures(p, 'Wasl 611').map(x => [x.from, x.url.replace('https://lived.ae', '')])).toEqual([['ld', '/ld-wasl.jpg'], ['img', '/alt-wasl.jpg']]);
+    expect((await subjectPictures(p, 'Wasl 611')).map(x => [x.from, x.url.replace('https://lived.ae', '')])).toEqual([['ld', '/ld-wasl.jpg'], ['img', '/alt-wasl.jpg']]);
     // The owner action goes on to everything else on the page: the other structured-data pictures, the share image, the other <img>.
-    expect(urls(ownerPictures(p, 'Wasl 611')).map(u => u.replace('https://lived.ae', ''))).toEqual(['/ld-wasl.jpg', '/alt-wasl.jpg', '/ld-tower-b.jpg', '/ld-unnamed.jpg', '/wasl-card.png', '/other.jpg', '/gate.jpg']);
+    expect(urls(await ownerPictures(p, 'Wasl 611')).map(u => u.replace('https://lived.ae', ''))).toEqual(['/ld-wasl.jpg', '/alt-wasl.jpg', '/ld-tower-b.jpg', '/ld-unnamed.jpg', '/wasl-card.png', '/other.jpg', '/gate.jpg']);
     // With no subject there is nothing to prefer: structured data, share, then <img>, no address twice.
-    expect(urls(ownerPictures(p, null)).map(u => u.replace('https://lived.ae', ''))).toEqual(['/ld-wasl.jpg', '/ld-tower-b.jpg', '/ld-unnamed.jpg', '/wasl-card.png', '/other.jpg', '/gate.jpg', '/alt-wasl.jpg']);
+    expect(urls(await ownerPictures(p, null)).map(u => u.replace('https://lived.ae', ''))).toEqual(['/ld-wasl.jpg', '/ld-tower-b.jpg', '/ld-unnamed.jpg', '/wasl-card.png', '/other.jpg', '/gate.jpg', '/alt-wasl.jpg']);
   });
   it('the two real page shapes', async () => {
-    expect(subjectPictures(await read(PRINCESS, PRINCESS_URL), 'Princess Tower').map(p => p.from)).toEqual(['ld', 'img']);
-    expect(subjectPictures(await read(PRINCESS, PRINCESS_URL), 'Princess Tower')[0].url).toBe(PRINCESS_PICTURE);
-    expect(subjectPictures(await read(WASL), 'Wasl 611').map(p => [p.from, p.url])).toEqual([['img', WASL_PICTURE]]);
+    expect((await subjectPictures(await read(PRINCESS, PRINCESS_URL), 'Princess Tower')).map(p => p.from)).toEqual(['ld', 'img']);
+    expect((await subjectPictures(await read(PRINCESS, PRINCESS_URL), 'Princess Tower'))[0].url).toBe(PRINCESS_PICTURE);
+    expect((await subjectPictures(await read(WASL), 'Wasl 611')).map(p => [p.from, p.url])).toEqual([['img', WASL_PICTURE]]);
   });
-  it('an empty subject ties nothing', async () => { expect(subjectPictures(await read(WASL), ' — ')).toEqual([]); });
+  it('an empty subject ties nothing', async () => { expect(await subjectPictures(await read(WASL), ' — ')).toEqual([]); });
   it('a share image is never tied to the subject, whatever it is and whatever its alt says (decision D16; QA Q6, Q7, Q8, Q20)', async () => {
     for (const share of ['https://lived.ae/share.png', 'https://lived.ae/lived-social-preview.png?v=2', 'https://www.lived.ae/lived-social-preview.png', 'https://lived.ae/property/wasl-611-al-warsan/opengraph-image?3f2a', 'https://lived.ae/api/og/wasl-611.jpg']) {
       const p = await page({ share, headMore: '<link rel="image_src" href="/wasl-611-own.jpg"><meta name="twitter:image:src" content="/wasl-611-tw.jpg">' });
       expect(p.pictures.filter(x => x.from === 'share').length).toBeGreaterThan(0);
-      expect(subjectPictures(p, 'Wasl 611'), share).toEqual([]);
+      expect(await subjectPictures(p, 'Wasl 611'), share).toEqual([]);
     }
   });
   it('the subject’s own photo is taken, not a neighbour’s card that comes first (QA Q21)', async () => {
     const p = await read('<html><body><h1>Harbour House</h1><div class="featured"><img src="/media/annex.png" alt="Harbour House Annex" width="800" height="600"></div><img src="/media/hh.png" alt="Harbour House · photo 1" width="1600" height="900"></body></html>', 'https://lived.ae/places/harbour-house');
-    expect(urls(subjectPictures(p, 'Harbour House'))).toEqual(['https://lived.ae/media/hh.png']);
+    expect(urls(await subjectPictures(p, 'Harbour House'))).toEqual(['https://lived.ae/media/hh.png']);
   });
   it('the right page with only a neighbour’s card, a view of something else, or cards of an area: nothing is tied (QA Q1, Q2, Q9)', async () => {
-    const tiedOn = async (body: string, subject: string) => urls(subjectPictures(await read(`<html><body><h1>${subject}</h1>${body}</body></html>`, 'https://lived.ae/places/x'), subject));
+    const tiedOn = async (body: string, subject: string) => urls(await subjectPictures(await read(`<html><body><h1>${subject}</h1>${body}</body></html>`, 'https://lived.ae/places/x'), subject));
     expect(await tiedOn('<img src="/media/hh.png" alt="Photo 1" width="1600" height="900"><section><h2>Similar places</h2><img src="/media/annex.png" alt="Harbour House Annex · photo 1" width="800" height="600"></section>', 'Harbour House')).toEqual([]);
     expect(await tiedOn('<img src="/media/mill.png" alt="The old mill, five minutes from Harbour House" width="1600" height="900">', 'Harbour House')).toEqual([]);
     expect(await tiedOn('<ul><li><img src="/media/gate.png" alt="Marina Gate 1 — Dubai Marina" width="800" height="600"></li><li><img src="/media/jbr.png" alt="Sadaf 4 — Dubai Marina" width="800" height="600"></li></ul>', 'Dubai Marina')).toEqual([]);
@@ -305,7 +328,7 @@ describe('which pictures the page ties to the subject', () => {
   it('a review of the subject, with the reviewer’s photo, gives neither the name nor the picture (QA Q10)', async () => {
     const p = await read(`<html><head><script type="application/ld+json">${JSON.stringify({ '@type': 'Review', name: 'Harbour House', image: 'https://lived.ae/media/reviewer.png' })}</script></head><body><h1>Harbour House</h1></body></html>`, 'https://lived.ae/places/harbour-house');
     expect(p.entityNames).toEqual([]); expect(p.pictures).toEqual([]);
-    expect(subjectPictures(p, 'Harbour House')).toEqual([]);
+    expect(await subjectPictures(p, 'Harbour House')).toEqual([]);
   });
 });
 
@@ -314,12 +337,12 @@ describe('what the owner action tries on a page', () => {
     const p = await read(`<html><head><meta property="og:image" content="/media/card.png"><script type="application/ld+json">${JSON.stringify({ '@type': 'Place', name: 'Harbour House', image: ['https://lived.ae/media/harbour-house.png', 'http://lived.ae/media/side.png#x', '/media/no-img.png'] })}</script></head>
       <body><h1>Harbour House</h1><img src="/media/harbour-house.png" alt="Harbour House · photo 1" width="1600" height="900"><img src="/media/side.png" alt=""><img src="/media/side.png" alt="The side entrance"><img src="/media/card.png" alt="Share card"></body></html>`, 'https://lived.ae/places/harbour-house');
     expect(p.pictures.filter(x => x.from === 'ld').map(x => x.alt)).toEqual(['', '']); // as read, a structured-data picture has no alt (two per entity are read)
-    const byUrl = (subject: string | null) => Object.fromEntries(ownerPictures(p, subject).map(x => [x.url.replace('https://lived.ae', ''), [x.from, x.alt]]));
-    expect(byUrl(null)).toEqual({ '/media/harbour-house.png': ['ld', 'Harbour House · photo 1'], '/media/side.png': ['ld', 'The side entrance'], '/media/card.png': ['share', 'Share card'] });
-    expect(byUrl('Harbour House')['/media/harbour-house.png']).toEqual(['ld', 'Harbour House · photo 1']);
+    const byUrl = async (subject: string | null) => Object.fromEntries((await ownerPictures(p, subject)).map(x => [x.url.replace('https://lived.ae', ''), [x.from, x.alt]]));
+    expect(await byUrl(null)).toEqual({ '/media/harbour-house.png': ['ld', 'Harbour House · photo 1'], '/media/side.png': ['ld', 'The side entrance'], '/media/card.png': ['share', 'Share card'] });
+    expect((await byUrl('Harbour House'))['/media/harbour-house.png']).toEqual(['ld', 'Harbour House · photo 1']);
     // A picture that appears nowhere as an <img> has no alt of its own.
     const lone = await read(`<html><head><script type="application/ld+json">${JSON.stringify({ '@type': 'Place', name: 'Harbour House', image: '/media/no-img.png' })}</script></head><body><img src="/media/other.png" alt="Something else"></body></html>`, 'https://lived.ae/p');
-    expect(ownerPictures(lone, null).map(x => x.alt)).toEqual(['', 'Something else']);
+    expect((await ownerPictures(lone, null)).map(x => x.alt)).toEqual(['', 'Something else']);
   });
   it('share images are compared with the home page’s by host without www. and path, not by query string (decision D16)', () => {
     expect(shareKey('https://lived.ae/og.png?v=2')).toBe(shareKey('https://lived.ae/og.png'));
@@ -337,21 +360,21 @@ describe('near misses the rules must reject (architecture §4.4)', () => {
     expect(slugTokens(WASL_URL)).toEqual(['wasl', '611', 'al', 'warsan']);
     expect(slugExtra(WASL_URL, st('Wasl 61'))).toBeNull();
     expect(slugExtra(WASL_URL, st('Wasl 611'))).toBe(2);
-    expect(namesSubject(await read(WASL), 'Wasl 61')).toBe(false);
-    expect(tied(await read(WASL), 'Wasl 61')).toEqual([]);
-    expect(namesSubject(await read(WASL), 'Wasl 611')).toBe(true);
+    expect(await namesSubject(await read(WASL), 'Wasl 61')).toBe(false);
+    expect(await tied(await read(WASL), 'Wasl 61')).toEqual([]);
+    expect(await namesSubject(await read(WASL), 'Wasl 611')).toBe(true);
   });
   it('a page for "Wasl 611 Tower B" qualifies by its address and is not confirmed for "Wasl 611"', async () => {
     expect(slugExtra(TOWER_B_URL, st('Wasl 611'))).toBe(2);
-    expect(namesSubject(await read(TOWER_B, TOWER_B_URL), 'Wasl 611')).toBe(false);
-    expect(namesSubject(await read(TOWER_B, TOWER_B_URL), 'Wasl 611 Tower B')).toBe(true);
+    expect(await namesSubject(await read(TOWER_B, TOWER_B_URL), 'Wasl 611')).toBe(false);
+    expect(await namesSubject(await read(TOWER_B, TOWER_B_URL), 'Wasl 611 Tower B')).toBe(true);
   });
   it('Marina Tower is not Princess Tower in Dubai Marina, and Princess Tower is not Marina Tower', async () => {
     expect(slugExtra(PRINCESS_URL, st('Marina Tower'))).toBeNull();
     expect(slugExtra('https://lived.ae/property/marina-tower', st('Princess Tower'))).toBeNull();
-    expect(namesSubject(await read(PRINCESS, PRINCESS_URL), 'Marina Tower')).toBe(false);
+    expect(await namesSubject(await read(PRINCESS, PRINCESS_URL), 'Marina Tower')).toBe(false);
     expect(slugExtra(PRINCESS_URL, st('Princess Tower'))).toBe(2);
-    expect(namesSubject(await read(PRINCESS, PRINCESS_URL), 'Princess Tower')).toBe(true);
+    expect(await namesSubject(await read(PRINCESS, PRINCESS_URL), 'Princess Tower')).toBe(true);
   });
   it('a blog post that mentions the subject does not qualify by its address', () => {
     expect(slugExtra('https://lived.ae/blog/why-wasl-611-is-popular', st('Wasl 611'))).toBeNull();
@@ -362,31 +385,31 @@ describe('near misses the rules must reject (architecture §4.4)', () => {
     expect(post.article).toBe(true);
     // Its structured data even claims the bare name, and its h1 does not; either way it is an article.
     expect(post).toMatchObject({ h1: 'Wasl 611 review: what tenants say', entityNames: ['Wasl 611'] });
-    expect(namesSubject(post, 'Wasl 611')).toBe(false);
+    expect(await namesSubject(post, 'Wasl 611')).toBe(false);
     expect((await read(subjectPage({ name: 'Dubai Marina vs JBR', title: 'Dubai Marina vs JBR' }), 'https://lived.ae/blog/dubai-marina-vs-jbr')).article).toBe(true);
   });
   it('the right page, a picture whose alt text does not name the subject', async () => {
-    expect(tied(await read(subjectPage({ main: '<img src="/api/media/1thumb.jpg" alt="Property thumbnail 1" width="1200" height="800">' })), 'Wasl 611')).toEqual([]);
-    expect(tied(await read(subjectPage({ main: '<img src="/api/media/1thumb.jpg" alt="" width="1200" height="800"><img src="/api/media/2thumb.jpg" width="1200" height="800">' })), 'Wasl 611')).toEqual([]);
-    expect(tied(await read(subjectPage({ main: '<img src="/api/media/1thumb.jpg" alt="Wasl 6110 lobby" width="1200" height="800"><img src="/api/media/2.jpg" alt="611 Wasl" width="1200" height="800">' })), 'Wasl 611')).toEqual([]);
+    expect(await tied(await read(subjectPage({ main: '<img src="/api/media/1thumb.jpg" alt="Property thumbnail 1" width="1200" height="800">' })), 'Wasl 611')).toEqual([]);
+    expect(await tied(await read(subjectPage({ main: '<img src="/api/media/1thumb.jpg" alt="" width="1200" height="800"><img src="/api/media/2thumb.jpg" width="1200" height="800">' })), 'Wasl 611')).toEqual([]);
+    expect(await tied(await read(subjectPage({ main: '<img src="/api/media/1thumb.jpg" alt="Wasl 6110 lobby" width="1200" height="800"><img src="/api/media/2.jpg" alt="611 Wasl" width="1200" height="800">' })), 'Wasl 611')).toEqual([]);
   });
   it('the right page, a share image equal to the home page’s: never tied, though its alt text names the building', async () => {
     const page = await read(WASL);
     expect(page.shareKeys).toEqual([shareKey(DEFAULT_CARD)]);
     expect(await shareImages(HOME, HOME_URL, SITE)).toContain(DEFAULT_CARD);
-    expect(subjectPictures(page, 'Wasl 611').some(p => p.from === 'share' || p.url === DEFAULT_CARD)).toBe(false);
+    expect((await subjectPictures(page, 'Wasl 611')).some(p => p.from === 'share' || p.url === DEFAULT_CARD)).toBe(false);
   });
   it('the right page, a picture on another host', async () => {
     const page = await read(subjectPage({ share: '', main: '<img src="https://cdn.other.com/wasl-611.jpg" alt="Wasl 611 · photo 1" width="1200" height="800">' }));
-    expect(subjectPictures(page, 'Wasl 611')).toEqual([]);
+    expect(await subjectPictures(page, 'Wasl 611')).toEqual([]);
     expect(page.offSite).toEqual(['cdn.other.com']);
   });
   it('a page that lists things is a listing, whatever it is called', async () => {
     const page = await read(LISTING, LISTING_URL);
-    expect(namesSubject(page, 'Wasl 611')).toBe(true);
+    expect(await namesSubject(page, 'Wasl 611')).toBe(true);
     expect(page.listing).toBe(true);
   });
   it('a cover Radar generated and the site published: an alt that begins "Illustration" is not a picture of the subject', async () => {
-    expect(tied(await read(subjectPage({ main: '<img src="/api/media/5tt1blog77x.png" alt="Illustration of Wasl 611" width="1200" height="628"><img src="/api/media/6.png" alt="illustration: Wasl 611 at dusk" width="1200" height="628">' })), 'Wasl 611')).toEqual([]);
+    expect(await tied(await read(subjectPage({ main: '<img src="/api/media/5tt1blog77x.png" alt="Illustration of Wasl 611" width="1200" height="628"><img src="/api/media/6.png" alt="illustration: Wasl 611 at dusk" width="1200" height="628">' })), 'Wasl 611')).toEqual([]);
   });
 });
