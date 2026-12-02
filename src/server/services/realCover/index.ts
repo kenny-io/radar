@@ -14,13 +14,16 @@
 // caller or to the search's own catch.
 // Time. A budget (25 s for the owner's path, 20 s for the automatic one) stops a path's requests. A read does not
 // watch it: a path can run past its budget by as long as its documents wait in the reader's line and are read. The
-// reader takes one document at a time for the whole process, so that is five seconds for each document in front, other
-// requests' included, and five for its own (by itself the automatic search took 20.7 s over four sitemaps that each
-// stall; behind six stalling documents of other requests an ordinary page waited 31 s, and the owner's action then
-// fails as "unreachable" because its budget ran out meanwhile).
-// What this process does with an answer (which of a sitemap's addresses are the business's own, which of them begin
-// with the subject's words, which of a page's pictures to try) is paced by time, one pacer for a call (pacer in
-// ./page.ts), and on the automatic path it stops when the budget is over: the search then counts as unfinished.
+// reader takes one document at a time for the whole process and has five seconds for it, and a document that ends its
+// reader some other way is given to a second one: so that is five seconds, or up to ten, for each document in front,
+// other requests' included, and for each of its own (measured: by itself the automatic search took 20.7 s over four
+// sitemaps that each stall; behind six stalling documents of other requests an ordinary page waited 31 s, and the
+// owner's action then fails as "unreachable" because its budget ran out meanwhile).
+// What this process does with an answer (which sitemaps to read next, which of a sitemap's addresses are the
+// business's own, which of them begin with the subject's words, which robots.txt allows, which of a page's pictures to
+// try) is done in loops paced by time, one pacer for a call (pacer in ./page.ts). On the automatic path they stop when
+// the budget is over, and the search then counts as unfinished; the owner's run to their end, and only its requests
+// stop. Not paced: robots.txt is parsed here, and one address is checked against it, in one piece each.
 import robotsParser from 'robots-parser';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '../../db';
@@ -107,17 +110,28 @@ const answeredBy = (error: unknown) => error instanceof SitePictureError && (err
  *  their name list posts, tags, authors or media. `answered`: at least one request got an answer from the site.
  *  The page reader gives each sitemap's addresses as written; which are the business's own is said here, at the
  *  search's pace, so that a full sitemap does not hold this process either: 3 MB of addresses on internationalised
- *  hosts cost half a second in all. Nothing more is listed once the budget is over. */
+ *  hosts cost half a second in all. Nothing more is listed once the budget is over.
+ *  MAX_SITEMAPS of them are read, in the order they were first named. The queue holds each address once, read or
+ *  waiting, and never more than will be read: a sitemap that names itself a hundred thousand times, or as many
+ *  others, leaves nothing to pass over, and every pass of the loop below asks the site for one sitemap. */
 async function sitemapAddresses(start: string[], b: Budget, pace: Pace): Promise<{ addresses: string[]; answered: boolean }> {
-  const out: string[] = []; const queue = [...start]; const seen = new Set<string>(); let answered = false;
-  while (queue.length && seen.size < MAX_SITEMAPS && out.length < MAX_SITEMAP_ADDRESSES && !b.signal.aborted) {
-    const at = queue.shift()!; if (seen.has(at)) continue; seen.add(at);
+  const out: string[] = []; const queue: string[] = []; let answered = false;
+  const wait = (address: string) => { if (queue.length < MAX_SITEMAPS && !queue.includes(address)) queue.push(address); };
+  for (const address of start) wait(address);
+  for (let next = 0; next < queue.length && out.length < MAX_SITEMAP_ADDRESSES && !b.signal.aborted; next++) {
+    const at = queue[next];
     let r: OwnResponse;
     try { r = await fetchOwn(new URL(at), { ...b, accept: ACCEPT.text, maxBytes: PAGE_MAX_BYTES, over: 'truncate' }); } catch (error) { answered ||= answeredBy(error); continue; }
     answered = true;
     let map: CoverSitemapRead;
     try { map = await readCoverSitemap(r.body.toString('utf8')); } catch (error) { unreadable(error, r.url); continue; }
-    for (const loc of map.sitemaps) { if (pace.due() && !(await pace.turn())) break; const child = ownSiteUrl(loc, b.domain, r.url); if (child.ok && !SITEMAP_SKIP.test(child.url.href)) queue.push(child.url.href); }
+    const named = new Set<string>(); // what one sitemap names again and again is looked at once
+    for (const loc of map.sitemaps) {
+      if (queue.length >= MAX_SITEMAPS || (pace.due() && !(await pace.turn()))) break;
+      if (named.has(loc)) continue;
+      named.add(loc);
+      const child = ownSiteUrl(loc, b.domain, r.url); if (child.ok && !SITEMAP_SKIP.test(child.url.href)) wait(child.url.href);
+    }
     for (const loc of map.urls) { if (out.length >= MAX_SITEMAP_ADDRESSES || (pace.due() && !(await pace.turn()))) break; const u = ownSiteUrl(loc, b.domain, r.url); if (u.ok) out.push(u.url.href); }
   }
   return { addresses: out, answered };
@@ -149,7 +163,12 @@ export async function findSubjectPicture(o: { bid: string; domain: string; subje
     // The sitemap is the list of the site's pages. `listRead` is false when it was asked for and never answered.
     let listed: string[] = []; let listRead = true;
     if (!named.length) {
-      const declared = (robots?.getSitemaps() || []).flatMap(s => { const own = ownSiteUrl(s, o.domain, origin + '/robots.txt'); return own.ok ? [own.url.href] : []; });
+      // The first MAX_SITEMAPS that robots.txt names on the business's own site, each once: no more are read (500 KiB of robots.txt can name 45,000).
+      const declared: string[] = [];
+      for (const s of robots?.getSitemaps() || []) {
+        if (declared.length >= MAX_SITEMAPS || (pace.due() && !(await pace.turn()))) break;
+        const own = ownSiteUrl(s, o.domain, origin + '/robots.txt'); if (own.ok && !declared.includes(own.url.href)) declared.push(own.url.href);
+      }
       const maps = await sitemapAddresses(declared.length ? declared : [origin + '/sitemap.xml'], b, pace);
       listed = maps.addresses; listRead = maps.answered;
     }
