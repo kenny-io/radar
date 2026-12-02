@@ -9,12 +9,13 @@
 // rejects with its PageUnreadable, and each caller in ./index.ts says what that means there.
 // What the answer holds is bounded where the work here grows with it: how many entities, images and share images, how
 // long an address, and how long an h1, an entity's name (and all names together) and an alt text (the MAX_COVER_
-// constants of pageReader.ts). Within those bounds one item can still cost a millisecond or two (an address on an
-// internationalised host, a name NFKD writes eighteen times as long) and there are up to 10,000 of them, so every loop
-// over the answer is paced by time (pacer): after TURN_MS of work the event loop gets a turn.
+// constants of pageReader.ts). A text that reaches its bound was cut, and names nobody. How many types an entity has
+// is not bounded. Within those bounds one item can still cost a millisecond or two (an address on an internationalised
+// host, a name NFKD writes eighteen times as long) and there are up to 10,000 of them, so every loop over the answer
+// is paced by time (pacer): once TURN_MS of work have passed, the event loop gets a turn before the next item.
 import { ownSiteUrl } from '@/lib/ownSite';
 import { ARTICLE_PATH, LISTING_PATH } from '../analysis/crawl';
-import { MAX_COVER_NAME_CHARS, readCoverPage, readShareAddresses, type CoverPageRead } from '../analysis/pageReader';
+import { MAX_COVER_ALT_CHARS, MAX_COVER_NAME_CHARS, readCoverPage, readShareAddresses, type CoverPageRead } from '../analysis/pageReader';
 
 /** How long this process works on a reader's answer before the event loop gets a turn. */
 export const TURN_MS = 10;
@@ -121,10 +122,15 @@ function skippedByName(raw: string, pageUrl: string): boolean {
 /** What a page is for real covers, from what the page reader read of it. No parsing and no request. A search whose
  *  budget ends meanwhile gets the pictures listed so far, and takes nothing after that. */
 export async function pageFacts(read: CoverPageRead, pageUrl: string, domain: string, pace: Pace = pacer()): Promise<PageFacts> {
-  const found = read.entities;
-  const specific = found.filter(e => !e.types.some(t => GENERIC.has(t)));
   let path = '/'; try { path = new URL(pageUrl).pathname || '/'; } catch { /* keep '/' */ }
-  const types = new Set(found.flatMap(e => e.types));
+  // The reader gives every type an entity has, however many: a page's 3 MB hold 700,000 of them. They are walked at
+  // the pace of everything else here (in one piece they held this process 36 to 45 ms).
+  const specific: CoverPageRead['entities'] = []; const types = new Set<string>();
+  walk: for (const e of read.entities) {
+    let generic = false;
+    for (const t of e.types) { if (pace.due() && !(await pace.turn())) break walk; types.add(t); generic ||= GENERIC.has(t); }
+    if (!generic) specific.push(e);
+  }
 
   // The reader gives up to 10,000 structured-data images. Each is looked up, never searched for in the lists: with
   // `offSite.includes` and `pictures.find`, as this was written when a page had been parsed here anyway, 10,000
@@ -194,8 +200,11 @@ export async function namesSubject(page: Pick<PageFacts, 'h1' | 'entityNames'>, 
  *  picture word, or a numeral straight after "photo", "image", "picture" or "pic". "Harbour House Annex · photo 1" is
  *  not a picture of "Harbour House"; nor is "Harbour House Building 2", "Marina Gate 2" for "Marina Gate" or
  *  "1 Hyde Park" for "Hyde Park". An alt that begins "Illustration" is a cover Radar generated and the site
- *  published, not a picture of the subject. */
+ *  published, not a picture of the subject. An alt longer than the reader gives whole was cut there, and what was cut
+ *  may have been more words: it names nobody. It stays the picture's alt all the same, so that a later mention of the
+ *  same picture cannot name it instead. */
 export function altNamesSubject(alt: string, subject: string[]): boolean {
+  if (alt.length > MAX_COVER_ALT_CHARS) return false;
   const words = nameTokens(alt);
   if (!subject.length || words[0] === 'illustration') return false;
   const numeral = (w: string) => /^\p{N}+$/u.test(w);

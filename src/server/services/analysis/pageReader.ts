@@ -30,8 +30,10 @@
 //    six bytes of JSON each, 44 to 55 ms, and 49 to 88 ms when the text also holds a character outside Latin-1. A page
 //    or a sitemap is written out once. A robots.txt is written out once for the crawl and once more for every batch
 //    of addresses checked against it, up to 345 times in a crawl, which is why the crawler sends no more than its
-//    first 500 KiB (crawl.ts): for that much of control characters 8 to 11 ms a time and 21 ms at most, 2.3 to 4.3 s
-//    of this thread over a crawl made to check as often as it can (9 to 18 s before the 500 KiB);
+//    first 500 KiB (crawl.ts). Measured for that much of control characters: 8 to 11 ms a time when this was written,
+//    13 to 27.6 ms for the longest single one with the machine at a load average of about 100 on ten cores, and 2.2
+//    to 4.6 s of this thread over a crawl made to check as often as it can (9 to 18 s before the 500 KiB). Nothing
+//    in the code holds one write to a time: its size is what is bounded;
 //  - for each address in an answer the crawler does a set lookup and keeps the address (crawl.ts). A page gives at
 //    most MAX_LINKS_CHARS of addresses (some 21,000 of the shortest) and a sitemap MAX_SITEMAP_URLS_CHARS. Measured:
 //    this process's 10 ms timer was 2 to 5 ms late for a page's 20,888 links, and between 6 and 37 ms over a dozen
@@ -46,8 +48,9 @@
 // their own files and works on the reader's answer. What is bounded of those answers: for real covers the number of
 // entities, images, share images and sitemap addresses, the length of an address, and the length of the texts that
 // are compared with a subject's name (h1, an entity's name, an <img>'s alt): the MAX_COVER_ constants below; a link's
-// text is 200 characters at most and a pack's text 3,500. Not bounded, except by the 8 MB of an answer: the title and
-// the description of a pack's source.
+// text is 200 characters at most and a pack's text 3,500. Not bounded, except by the 8 MB of an answer: how many
+// types an entity of a cover page has and how long each is (realCover/page.ts walks them at its own pace), and the
+// title and the description of a pack's source.
 // There is one reader for the process and one line for it: a read waits for every document asked for before it,
 // whoever asked, each of which may take its whole limit.
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -104,7 +107,7 @@ export const MAX_SHARE_ADDRESSES = 200;
 export const MAX_COVER_NAME_CHARS = 1000;
 /** The names of a page's entities end where together they would pass this many characters (the entities after that have none): each name is put into words by the caller. */
 export const MAX_COVER_NAMES_CHARS = 100_000;
-/** An <img>'s alt text longer than this comes back empty: one that names a subject and nothing else is far shorter, and every word of it is compared. */
+/** An <img>'s alt text longer than this is cut to one character more, which says that it was longer: one that names a subject and nothing else is far shorter, and every word of it is compared. */
 export const MAX_COVER_ALT_CHARS = 1000;
 /** A sitemap read for real covers gives the text of its <sitemap><loc> up to this many characters in all, and as much
  *  again of its <url><loc>. It is the number of bytes real covers fetch of a sitemap (PAGE_MAX_BYTES in
@@ -150,8 +153,9 @@ export interface CoverEntity { types: string[]; name: string; images: string[] }
  *  `entities`: every entity of its JSON-LD blocks, `@graph` included, in document order, up to MAX_COVER_ENTITIES.
  *  `h1`: its first h1 that has text, cut to MAX_COVER_NAME_CHARS. `ogType`: its first og:type that has a value, as written.
  *  `imgs`: of its first MAX_COVER_IMGS <img>, those outside page furniture, not hidden or decorative and not declared
- *  small, each with the address to use for it and its alt text ('' for one over MAX_COVER_ALT_CHARS); one with no
- *  usable address is left out.
+ *  small, each with the address to use for it and its alt text (one over MAX_COVER_ALT_CHARS is cut to one character
+ *  more than that: it is still the picture's alt, and by its length a text that was cut); one with no usable address
+ *  is left out.
  *  `share`: its share images (og:image and the like, link rel=image_src) as written, each once, up to MAX_SHARE_ADDRESSES. */
 export interface CoverPageRead { entities: CoverEntity[]; h1: string; ogType: string; imgs: { address: string; alt: string }[]; share: string[] }
 /** The trimmed text of each <sitemap><loc> and of each <url><loc>, in document order, as written: which of them are
@@ -370,7 +374,7 @@ function shareAddresses($) {
 function cover(html) {
   const $ = cheerio.load(html);
   const found = entities($);
-  // Bounded: the heading up to a name's length, and no alt text that is longer than one may be.
+  // Bounded: the heading up to a name's length, and an alt text up to one character more than one may have.
   const h1 = ($('h1').toArray().map(el => text($(el).text())).find(Boolean) || '').slice(0, MAX_COVER_NAME_CHARS);
   const imgs = [];
   $('img').slice(0, MAX_COVER_IMGS).each((_, el) => {
@@ -382,7 +386,7 @@ function cover(html) {
     if ((w !== null && w < 200) || (h !== null && h < 200)) return;
     const address = notTooLong(imgAddress($, el));
     const alt = text(img.attr('alt'));
-    if (address) imgs.push({ address, alt: alt.length > MAX_COVER_ALT_CHARS ? '' : alt });
+    if (address) imgs.push({ address, alt: alt.slice(0, MAX_COVER_ALT_CHARS + 1) });
   });
   const share = shareAddresses($);
   const meta = key => { let v = ''; $('meta').each((_, el) => { const m = $(el); if (!v && (m.attr('property') || m.attr('name') || '').trim().toLowerCase() === key) v = (m.attr('content') || '').trim(); }); return v; };

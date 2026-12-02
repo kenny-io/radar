@@ -41,7 +41,7 @@ import { createCanvas } from '@napi-rs/canvas';
 import { MAX_OWN_ADDRESS_CHARS } from '@/lib/ownSite';
 import { PAGE_MAX_BYTES, SitePictureError } from './fetch';
 import { findSubjectPicture, pictureFromAddress } from './index';
-import { TURN_MS, namesSubject, pageFacts, readPage, shareImages, subjectPictures } from './page';
+import { TURN_MS, altNamesSubject, nameTokens, namesSubject, pageFacts, readPage, shareImages, subjectPictures, type PageFacts } from './page';
 import { HOME, HOME_URL, SITE, WASL, WASL_PICTURE, WASL_URL, subjectPage } from './page.fixtures';
 import { MAX_COVER_ALT_CHARS, MAX_COVER_ENTITIES, MAX_COVER_IMGS, MAX_COVER_LOC_CHARS, MAX_COVER_NAMES_CHARS, MAX_COVER_NAME_CHARS, MAX_ENTITY_IMAGES, MAX_SHARE_ADDRESSES, PAGE_READ_MS, PageUnreadable, readShareAddresses, type CoverPageRead } from '../analysis/pageReader';
 import { ordinary, stalling } from '../analysis/stalling.fixtures';
@@ -313,12 +313,13 @@ describe('what the reader gives at most: all of it at the bound, as before (same
     expect(await shareImages(body, PAGE, SITE)).toEqual(cards(200));
     expect((await readPage(body, PAGE, SITE)).shareKeys).toEqual(cards(200).map(c => c.replace('https://', '')));
   });
-  it(`an h1 and an entity’s name are given up to ${MAX_COVER_NAME_CHARS} characters and a longer one is cut there; an alt text up to ${MAX_COVER_ALT_CHARS}, and a longer one comes back empty`, async () => {
+  it(`an h1 and an entity’s name are given up to ${MAX_COVER_NAME_CHARS} characters and a longer one is cut there; an alt text up to ${MAX_COVER_ALT_CHARS}, and a longer one is cut to one character more, which says that it was longer`, async () => {
     expect([MAX_COVER_NAME_CHARS, MAX_COVER_ALT_CHARS]).toEqual([1000, 1000]);
     const read = (n: number) => page({ name: 'h'.repeat(n), title: 'A title', share: '', ld: { '@type': 'Place', name: 'n'.repeat(n), image: '/m/ld.jpg' }, main: `<img src="/m/img.jpg" alt="${'a'.repeat(n)}" width="1600" height="900">` });
     const at = await read(1000), over = await read(1001);
     expect([at.h1, at.entityNames[0], at.pictures[0].of, at.pictures[1].alt]).toEqual(['h'.repeat(1000), 'n'.repeat(1000), 'n'.repeat(1000), 'a'.repeat(1000)]);
-    expect([over.h1, over.entityNames[0], over.pictures[0].of, over.pictures[1].alt]).toEqual(['h'.repeat(1000), 'n'.repeat(1000), 'n'.repeat(1000), '']);
+    expect([over.h1, over.entityNames[0], over.pictures[0].of, over.pictures[1].alt]).toEqual(['h'.repeat(1000), 'n'.repeat(1000), 'n'.repeat(1000), 'a'.repeat(1001)]);
+    expect((await read(100_000)).pictures[1].alt).toBe('a'.repeat(1001)); // however much longer
     expect(over.pictures.map(p => p.url)).toEqual(at.pictures.map(p => p.url)); // the pictures themselves are all still there
     // Measured as the caller is given them: white space run together and trimmed.
     expect((await page({ name: `  ${'h '.repeat(500)}  \n`, title: 'A title', share: '' })).h1).toBe('h '.repeat(500).trim());
@@ -408,13 +409,14 @@ describe('a long text or a dear address on a page of the site does not hold this
   /** One call, and how often the event loop was given a turn meanwhile. */
   const paced = async <T>(call: () => Promise<T>) => { const turn = vi.spyOn(globalThis, 'setImmediate'); try { return { ...(await watched(call)), turns: turn.mock.calls.length }; } finally { turn.mockRestore(); } };
 
-  it('an alt text of 100,000 one-letter words: the picture has no alt text, the owner still gets it, the automatic search does not take it', async () => {
+  it('an alt text of 100,000 one-letter words: the picture keeps the first 1,001 characters of it, the owner still gets the picture, the automatic search does not take it', async () => {
     const body = subjectPage({ share: '', main: `<img src="/m/front.jpg" alt="${'a '.repeat(100_000)}" width="1600" height="900">` });
     site.set(PAGE, html(body)); site.set(O + '/m/front.jpg', picture());
+    const cut = 'a '.repeat(501).slice(0, 1001); // 501 words and the 500 spaces between them
     const read = await watched(() => readPage(body, PAGE, SITE));
-    expect(read.value!.pictures).toEqual([{ url: O + '/m/front.jpg', alt: '', from: 'img' }]);
-    const mine = await watched(() => owner(PAGE));
-    expect(mine.value).toMatchObject({ page: PAGE, src: O + '/m/front.jpg', alt: '' });
+    expect(read.value!.pictures).toEqual([{ url: O + '/m/front.jpg', alt: cut, from: 'img' }]);
+    const mine = await watched(() => owner(PAGE, 'a')); // even for a subject every one of those words is
+    expect(mine.value).toMatchObject({ page: PAGE, src: O + '/m/front.jpg', alt: cut });
     candidate(body); H.fetch.mockClear();
     const auto = await watched(() => find());
     expect(auto.value).toEqual({ picture: null, searched: true }); expect(requested()).toEqual([ROBOTS, PAGE]);
@@ -487,6 +489,34 @@ describe('a long text or a dear address on a page of the site does not hold this
     expect(o.value).toEqual({ picture: null, searched: true }); expect(requested()).toEqual([ROBOTS, SITEMAP]);
     expect(o.late).toBeLessThan(LATE_MS); expect(o.turns).toBeGreaterThanOrEqual(5);
   }, 30_000);
+  // QA of the integrated branch, F1. Sitemaps waited in a queue that took every address an index named, also one read
+  // already, and passing those over had no turn in it: an index naming itself 100,000 times held this process 7.9 s.
+  it('a sitemap index that names itself 95,000 times is read once, and nothing is left to pass over', async () => {
+    const body = `<sitemapindex>${'<sitemap><loc>/s</loc></sitemap>'.repeat(95_000)}</sitemapindex>`; expect(Buffer.byteLength(body)).toBeLessThan(PAGE_MAX_BYTES);
+    site.set(ROBOTS, text('Sitemap: /s\n')); site.set(O + '/s', xml(body));
+    const o = await paced(() => find());
+    expect(o.value).toEqual({ picture: null, searched: true }); expect(requested()).toEqual([ROBOTS, O + '/s']);
+    expect(o.late).toBeLessThan(LATE_MS);
+  }, 30_000);
+  it('an index that names 60,000 other sitemaps: the first three are read after it, four sitemaps in all, in the order they were named', async () => {
+    const child = (i: number) => `${O}/maps/${i}.xml`;
+    const body = `<sitemapindex>${Array.from({ length: 60_000 }, (_, i) => `<sitemap><loc>${child(i % 2 ? i : 0)}</loc></sitemap><sitemap><loc>/maps/${i}.xml</loc></sitemap>`).join('')}</sitemapindex>`;
+    expect(Buffer.byteLength(body)).toBeGreaterThan(PAGE_MAX_BYTES); // more than is fetched of one: what matters is how many it names
+    site.set(SITEMAP, xml(body)); site.set(child(0), urlset(`${O}/places/elsewhere`)); site.set(child(2), urlset(WASL_URL)); site.set(child(3), urlset(PAGE));
+    site.set(WASL_URL, html(WASL)); site.set(WASL_PICTURE, picture()); good(); // the fifth sitemap lists a page that would be found first, by its shorter address
+    const o = await paced(() => find());
+    expect(o.value).toMatchObject({ picture: { page: WASL_URL, src: WASL_PICTURE }, searched: true });
+    expect(requested()).toEqual([ROBOTS, SITEMAP, child(0), child(1), child(2), WASL_URL, WASL_PICTURE]); // child(1) is not there (404); child(3) is never asked for
+    expect(o.late).toBeLessThan(LATE_MS);
+  }, 30_000);
+  it('a robots.txt that names 20,000 sitemaps, most of them twice: the first four on the business’s own site are asked for, each once', async () => {
+    const lines = Array.from({ length: 20_000 }, (_, i) => `Sitemap: ${i % 3 === 0 ? 'https://other.example' : O}/maps/${i % 3 === 1 ? 1 : i}.xml`);
+    site.set(ROBOTS, text(lines.join('\n') + '\n'));
+    const o = await paced(() => find());
+    expect(o.value).toEqual({ picture: null, searched: true });
+    expect(requested()).toEqual([ROBOTS, `${O}/maps/1.xml`, `${O}/maps/2.xml`, `${O}/maps/5.xml`, `${O}/maps/8.xml`]);
+    expect(o.late).toBeLessThan(LATE_MS);
+  }, 30_000);
   it('the automatic search stops where it is when its budget is over: no address is looked at after that, and the search counts as unfinished', async () => {
     site.set(SITEMAP, DEAR(300));
     // The budget is this test's to end: it ends inside the third turn the search gives, with nearly all of the
@@ -516,7 +546,7 @@ describe('a subject is confirmed by an h1, a name and an alt text as before on a
     const facts = await readPage(body, PAGE, SITE);
     expect(await namesSubject(facts, 'Wasl 611')).toBe(true);
     expect((await subjectPictures(facts, 'Wasl 611')).map(p => [p.from, p.url, p.alt])).toEqual([['ld', O + '/m/named.jpg', ''], ['img', O + '/m/front.jpg', 'Wasl 611 · photo 1']]);
-    expect(facts.pictures.map(p => p.alt)).toEqual(['', '', '', 'Wasl 611 · photo 1']); // the over-long alt is the only one that is gone
+    expect(facts.pictures.map(p => p.alt)).toEqual(['', '', LONG.trim().slice(0, 1001), 'Wasl 611 · photo 1']); // the over-long alt is there, cut
     H.rows = [{ url: PAGE, title: 'Wasl 611', h1: 'Wasl 611' }]; site.set(PAGE, html(body)); pictures();
     expect(await find()).toMatchObject({ picture: { page: PAGE, src: O + '/m/named.jpg' }, searched: true });
     expect(await owner(PAGE)).toMatchObject({ page: PAGE, src: O + '/m/named.jpg' });
@@ -532,6 +562,25 @@ describe('a subject is confirmed by an h1, a name and an alt text as before on a
     H.rows = [{ url: PAGE, title: 'Wasl 611', h1: 'Wasl 611' }]; site.set(PAGE, html(body)); pictures();
     expect(await find()).toMatchObject({ picture: { page: PAGE, src: O + '/m/front.jpg', alt: 'Wasl 611 · photo 1' }, searched: true });
   });
+  // QA of the integrated branch, F2. An over-long alt came back empty, and an empty alt is replaced by the alt of a
+  // later mention of the same picture: a picture the page first labels as another place became the subject's.
+  it('an alt text too long to name anybody is still the picture’s alt: a later <img> of the same picture does not name it instead', async () => {
+    const other = 'Wasl 611 Annex seen from the car park' + ' word'.repeat(240); expect(other.length).toBeGreaterThan(MAX_COVER_ALT_CHARS);
+    const img = (alt: string) => `<img src="/m/a.jpg" alt="${alt}" width="1600" height="900">`;
+    const twice = (first: string) => bare('<h1>Wasl 611</h1>', `${img(first)}<p>…</p>${img('Wasl 611')}`);
+    const tied = async (first: string) => (await subjectPictures(await readPage(twice(first), PAGE, SITE), 'Wasl 611')).map(p => p.alt);
+    const facts = await readPage(twice(other), PAGE, SITE);
+    expect(facts.pictures).toEqual([{ url: O + '/m/a.jpg', alt: other.slice(0, 1001), from: 'img' }]);
+    expect(await tied(other)).toEqual([]);
+    expect(await tied(other.slice(0, 900))).toEqual([]); // as when the first alt is short enough to be read whole
+    expect(await tied('')).toEqual(['Wasl 611']); // and a picture whose first mention has no alt at all takes the later one, as before
+    H.rows = [{ url: PAGE, title: 'Wasl 611', h1: 'Wasl 611' }]; site.set(PAGE, html(twice(other))); site.set(O + '/m/a.jpg', picture());
+    expect(await find()).toEqual({ picture: null, searched: true }); expect(requested()).toEqual([ROBOTS, PAGE]);
+    // The owner's picture comes with that alt, of which a cover keeps 200 characters: the same 200 as of the whole.
+    expect(await owner(PAGE)).toMatchObject({ page: PAGE, src: O + '/m/a.jpg', alt: other.slice(0, 1001) });
+    // By itself, whatever its words are: 1,004 characters of the subject's name and generic words.
+    expect(altNamesSubject('Wasl 611' + ' photo'.repeat(166), nameTokens('Wasl 611'))).toBe(false);
+  });
   it('a text that was cut is nobody’s name: the subject’s name, a thousand characters that are no words, and then another word, is another place', async () => {
     const annex = `Wasl 611 ${'·'.repeat(1000)} Annex`;
     // As an h1: what is left of it after the cut would read "Wasl 611".
@@ -542,10 +591,18 @@ describe('a subject is confirmed by an h1, a name and an alt text as before on a
     const byName = await readPage(bare('', '', { '@type': 'Place', name: annex, image: '/m/annex.jpg' }), PAGE, SITE);
     expect(await namesSubject(byName, 'Wasl 611')).toBe(false);
     expect(await subjectPictures(await readPage(bare('<h1>Wasl 611</h1>', '', { '@type': 'Place', name: annex, image: '/m/annex.jpg' }), PAGE, SITE), 'Wasl 611')).toEqual([]);
-    // One character short of the cut, the same texts are whole and are still another place's.
+    // Short of the cut, the same texts are whole and are still another place's.
     const whole = `Wasl 611 ${'·'.repeat(980)} Annex`; expect(whole.length).toBeLessThan(MAX_COVER_NAME_CHARS);
     expect(await namesSubject(await readPage(bare(`<h1>${whole}</h1>`, ''), PAGE, SITE), 'Wasl 611')).toBe(false);
-    expect(await namesSubject(await readPage(bare(`<h1>Wasl 611 ${'·'.repeat(980)}</h1>`, ''), PAGE, SITE), 'Wasl 611')).toBe(true);
+  });
+  it('a text one character short of the cut is whole: an h1 or a name of 999 characters that is the subject’s confirms it, one of 1,000 does not', async () => {
+    const padded = (length: number) => `Wasl 611 ${'·'.repeat(length - 'Wasl 611 '.length)}`;
+    expect([padded(999).length, padded(1000).length]).toEqual([999, MAX_COVER_NAME_CHARS]);
+    const byH1 = async (length: number) => namesSubject(await readPage(bare(`<h1>${padded(length)}</h1>`, ''), PAGE, SITE), 'Wasl 611');
+    expect([await byH1(999), await byH1(1000)]).toEqual([true, false]);
+    const named = (length: number) => readPage(bare('', '', { '@type': 'Place', name: padded(length), image: '/m/named.jpg' }), PAGE, SITE);
+    expect([await namesSubject(await named(999), 'Wasl 611'), await namesSubject(await named(1000), 'Wasl 611')]).toEqual([true, false]);
+    expect([(await subjectPictures(await named(999), 'Wasl 611')).length, (await subjectPictures(await named(1000), 'Wasl 611')).length]).toEqual([1, 0]);
   });
 });
 
@@ -573,6 +630,65 @@ describe('what a page is for real covers is decided in this process, on the read
     expect(await kinds({ entities: [{ types: ['WebPage', 'CollectionPage'], name: '', images: [] }] })).toEqual([false, true]);
     expect(await kinds({}, O + '/blog/a-post')).toEqual([true, false]);
     expect(await kinds({}, O + '/tag/wasl-611')).toEqual([false, true]);
+  });
+});
+
+// QA of the integrated branch, F3 and F4. Each loop over an answer asks its pace before every item. Here the pace is
+// the test's: always due, so every item of a paced loop takes one turn and the turns are the items looked at. No clock
+// is in it, and no machine.
+describe('every loop over an answer asks its pace before each item', () => {
+  const answer = (o: Partial<CoverPageRead>): CoverPageRead => ({ entities: [], h1: '', ogType: '', imgs: [], share: [], ...o });
+  /** `endsAt`: the budget is over at that turn, and no turn is taken after it. */
+  const counting = (endsAt = Infinity) => { const pace = { turns: 0, due: () => true, turn: async () => pace.turns < endsAt && ++pace.turns < endsAt }; return pace; };
+  const READ = answer({
+    entities: [{ types: ['Place', 'TouristAttraction'], name: 'Wasl 611', images: ['/m/a.jpg', '/m/b.jpg'] }, { types: ['Organization'], name: 'Lived', images: ['/m/office.jpg'] }],
+    imgs: [{ address: '/m/c.jpg', alt: 'Wasl 611' }], share: ['/m/card-1.jpg', '/m/card-2.jpg', '/m/card-3.jpg'],
+  });
+  it('pageFacts: the types of its entities, the pictures it mentions, its share keys', async () => {
+    const pace = counting(), facts = await pageFacts(READ, PAGE, SITE, pace);
+    // Three types; six mentions (two pictures of the entity that is not generic, one <img>, three share images); three share keys.
+    expect(pace.turns).toBe(3 + 6 + 3);
+    expect(facts).toEqual(await pageFacts(READ, PAGE, SITE)); expect(facts.pictures).toHaveLength(6); expect(facts.shareKeys).toHaveLength(3);
+  });
+  it('pageFacts, a budget that ends: it stops where it is, with what it has', async () => {
+    const pace = counting(6), facts = await pageFacts(READ, PAGE, SITE, pace); // over at the third mention
+    expect(pace.turns).toBe(6); expect(facts.pictures.map(p => p.url)).toEqual([O + '/m/a.jpg', O + '/m/b.jpg']); expect(facts.shareKeys).toEqual([]);
+    expect((await pageFacts(READ, PAGE, SITE, counting(2))).entityNames).toEqual([]); // over among the types: no entity is taken for specific on half its types
+  });
+  const page = (o: Partial<PageFacts>): PageFacts => ({ h1: '', entityNames: [], article: false, listing: false, pictures: [], offSite: [], shareKeys: [], ...o });
+  it('namesSubject: the names, up to the one that is the subject’s; none when the page has an h1', async () => {
+    const names = page({ entityNames: ['Wasl 610', 'Wasl 612', 'Wasl 611', 'Wasl 613'] });
+    let pace = counting(); expect(await namesSubject(names, 'Wasl 611', pace)).toBe(true); expect(pace.turns).toBe(3);
+    pace = counting(); expect(await namesSubject(names, 'Wasl 614', pace)).toBe(false); expect(pace.turns).toBe(4);
+    pace = counting(); expect(await namesSubject({ ...names, h1: 'Wasl 611' }, 'Wasl 611', pace)).toBe(true); expect(pace.turns).toBe(0);
+    pace = counting(3); expect(await namesSubject(names, 'Wasl 611', pace)).toBe(false); // the budget ended before the third name was looked at
+  });
+  it('subjectPictures: every picture of the page', async () => {
+    const facts = await pageFacts(READ, PAGE, SITE);
+    let pace = counting(); expect((await subjectPictures(facts, 'Wasl 611', pace)).map(p => p.url)).toEqual([O + '/m/a.jpg', O + '/m/b.jpg', O + '/m/c.jpg']); expect(pace.turns).toBe(6);
+    pace = counting(2); expect((await subjectPictures(facts, 'Wasl 611', pace)).map(p => p.url)).toEqual([O + '/m/a.jpg']); // the budget ended at the second
+  });
+  it('the automatic search: each crawled address is put into words, and each candidate address is asked of robots.txt, at that pace', async () => {
+    // Forty crawled pages named after the subject, every one of them forbidden by robots.txt, so all forty are asked
+    // about and none is read. The clock moves 10 ms each time it is looked at: every item of a paced loop is due a turn.
+    const N = 40;
+    H.rows = Array.from({ length: N }, (_, i) => ({ url: `${O}/places/wasl-611-${i}`, title: 'Wasl 611', h1: 'Wasl 611' }));
+    site.set(ROBOTS, text('User-agent: *\nDisallow: /places/\n'));
+    let at = 0; const clock = vi.spyOn(performance, 'now').mockImplementation(() => (at += TURN_MS)), turn = vi.spyOn(globalThis, 'setImmediate');
+    try {
+      expect(await find()).toEqual({ picture: null, searched: true });
+      expect(turn.mock.calls.length).toBe(2 * N); // forty addresses put into words, forty candidates asked about
+      expect(requested()).toEqual([ROBOTS]);
+    } finally { clock.mockRestore(); turn.mockRestore(); }
+  });
+  it('the owner’s path does not stop at its budget: with the budget over once the page has answered, its pictures are still listed, and the answer is "could not reach", not "no picture"', async () => {
+    good();
+    const budget = new AbortController(), timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(budget.signal), served = H.fetch.getMockImplementation()!;
+    H.fetch.mockImplementation(async (address: URL, o: any) => { const answer = await served(address, o); if (address.href === PAGE) budget.abort(); return answer; });
+    try {
+      const o = await watched(() => owner(PAGE));
+      expect(code(o)).toBe('unreachable'); expect(requested()).toEqual([PAGE, O + '/m/front.jpg']); // the picture was found on the page, and asked for too late
+    } finally { timeout.mockRestore(); }
   });
 });
 
