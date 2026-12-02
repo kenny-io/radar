@@ -1,0 +1,55 @@
+13:50  up 4 days,  8:41, 4 users, load averages: 40.16 161.46 223.79
+idle | control: nothing but a two-second wait | 2000 ms | late 8 ms (load 39) | no picture, searched: true | reader: read | next: ok in 173 ms
+autoSitemap | sitemap indexes /s, /a and /b, each naming itself 100,000 times (3 MB each) and the next one once | 907 ms | late 11 ms (load 39) | no picture, searched: true | reader: read | next: ok in 4 ms
+autoSitemap | sitemap index naming the same own-site child 55,000 times (3 MB) | 323 ms | late 11.5 ms (load 39) | no picture, searched: true | reader: read | next: ok in 4 ms
+autoSitemap | sitemap index naming 4 children, each naming the same child 55,000 times | 527 ms | late 11.2 ms (load 39) | no picture, searched: true | reader: read | next: ok in 4 ms
+owner | types: one entity whose @type is 700,000 one-letter strings (2.8 MB) | 638 ms | late 27.5 ms (load 39) | SitePictureError(unreachable): unreachable | reader: read | next: ok in 2 ms
+auto | types: one entity whose @type is 700,000 one-letter strings (2.8 MB) | 626 ms | late 29.4 ms (load 39) | no picture, searched: false | reader: read | next: ok in 3 ms
+autoSitemap | recheck: an index naming four different children 26,000 times each, each child the same index again | 1276 ms | late 15.2 ms (load 37) | no picture, searched: true | reader: read | next: ok in 32 ms
+autoSitemap | recheck: an index of 100,000 distinct children, each of which is the same index again | 1234 ms | late 16 ms (load 37) | no picture, searched: true | reader: read | next: ok in 4 ms
+autoSitemap | recheck: an index naming a sitemap on another host 60,000 times, then one of its own | 334 ms | late 9.9 ms (load 37) | no picture, searched: false | reader: read | next: ok in 2 ms
+autoSitemap | recheck: /sitemap.xml redirects to /r.xml, which names /sitemap.xml and /r.xml 50,000 times each | 626 ms | late 11.2 ms (load 35) | no picture, searched: true | reader: read | next: ok in 5 ms
+autoSitemap | recheck: robots.txt naming the same four sitemaps 9,000 times each (500 KB), each an index of the four 26,000 times | 1012 ms | late 11.7 ms (load 35) | no picture, searched: true | reader: read | next: ok in 19 ms
+autoSitemap | recheck: robots.txt naming 17,000 sitemaps on another host, then one on the site (500 KB) | 171 ms | late 2.2 ms (load 35) | no picture, searched: false | reader: read | next: ok in 2 ms
+autoSitemap | robots.txt of 45,000 Sitemap lines (500 KB), relative | 19 ms | late 6.7 ms (load 35) | no picture, searched: true | reader: read | next: ok in 187 ms
+autoSitemap | robots.txt of 250 Sitemap lines on IDN hosts of 1,990 characters (500 KB) | 14 ms | late 2.5 ms (load 33) | no picture, searched: true | reader: read | next: ok in 146 ms
+idle | control: nothing but a two-second wait | 2005 ms | late 8.4 ms (load 33) | no picture, searched: true | reader: read | next: ok in 358 ms
+autoSitemap | sitemap: 500 addresses whose path is 1,970 × U+FDFA (3 MB) | 4371 ms | late 78.1 ms | no picture, searched: true | reader: read | reader 100 MB, caller 284 MB, held -1.1 MB | next: ok in 5 ms
+autoSitemap | sitemap: 130,000 shortest relative addresses, sitemap answering from an address of 1,990 characters | 1817 ms | late 452.5 ms | no picture, searched: true | reader: read | reader 240 MB, caller 269 MB, held -2.1 MB | next: ok in 6 ms
+13:51  up 4 days,  8:42, 4 users, load averages: 56.72 151.27 217.51
+idle | control: nothing but a two-second wait | 2001 ms | late 12.8 ms (load 69) | no picture, searched: true | reader: read | next: ok in 177 ms
+autoSitemap | sitemap indexes /s, /a and /b, each naming itself 100,000 times (3 MB each) and the next one once | 2151 ms | late 42.1 ms (load 84) | no picture, searched: true | reader: read | next: ok in 15 ms
+autoSitemap | sitemap index naming the same own-site child 55,000 times (3 MB) | 735 ms | late 49.1 ms (load 84) | no picture, searched: true | reader: read | next: ok in 18 ms
+autoSitemap | sitemap index naming 4 children, each naming the same child 55,000 times | 1009 ms | late 9.5 ms (load 98) | no picture, searched: true | reader: read | next: ok in 40 ms
+owner | types: one entity whose @type is 700,000 one-letter strings (2.8 MB) | 1007 ms | late 38.2 ms (load 98) | SitePictureError(unreachable): unreachable | reader: read | next: ok in 18 ms
+auto | types: one entity whose @type is 700,000 one-letter strings (2.8 MB) | 950 ms | late 36.1 ms (load 105) | no picture, searched: false | reader: read | next: ok in 8 ms
+autoSitemap | recheck: an index naming four different children 26,000 times each, each child the same index again | 2032 ms | late 12.4 ms (load 106) | no picture, searched: true | reader: read | next: ok in 9 ms
+autoSitemap | recheck: an index of 100,000 distinct children, each of which is the same index again | 2609 ms | late 21.7 ms (load 106) | no picture, searched: true | reader: read | next: ok in 30 ms
+autoSitemap | recheck: an index naming a sitemap on another host 60,000 times, then one of its own | 1214 ms | late 25.4 ms (load 114) | no picture, searched: false | reader: read | next: ok in 6 ms
+autoSitemap | recheck: /sitemap.xml redirects to /r.xml, which names /sitemap.xml and /r.xml 50,000 times each | 2407 ms | late 40.2 ms (load 136) | no picture, searched: true | reader: read | next: ok in 12 ms
+autoSitemap | recheck: robots.txt naming the same four sitemaps 9,000 times each (500 KB), each an index of the four 26,000 times | 4299 ms | late 95.7 ms (load 157) | no picture, searched: true | reader: read | next: ok in 17 ms
+autoSitemap | recheck: robots.txt naming 17,000 sitemaps on another host, then one on the site (500 KB) | 660 ms | late 36.8 ms (load 176) | no picture, searched: false | reader: read | next: ok in 3 ms
+autoSitemap | robots.txt of 45,000 Sitemap lines (500 KB), relative | 206 ms | late 120.8 ms (load 195) | no picture, searched: true | reader: read | next: ok in 429 ms
+autoSitemap | robots.txt of 250 Sitemap lines on IDN hosts of 1,990 characters (500 KB) | 121 ms | late 36.1 ms (load 195) | no picture, searched: true | reader: read | next: ok in 377 ms
+idle | control: nothing but a two-second wait | 2004 ms | late 20 ms (load 211) | no picture, searched: true | reader: read | next: ok in 432 ms
+autoSitemap | sitemap: 500 addresses whose path is 1,970 × U+FDFA (3 MB) | 5080 ms | late 151 ms | no picture, searched: true | reader: read | reader 101 MB, caller 252 MB, held -1.1 MB | next: ok in 8 ms
+autoSitemap | sitemap: 130,000 shortest relative addresses, sitemap answering from an address of 1,990 characters | 1301 ms | late 151.5 ms | no picture, searched: true | reader: read | reader 224 MB, caller 291 MB, held -2.1 MB | next: ok in 7 ms
+13:52  up 4 days,  8:43, 4 users, load averages: 260.16 188.36 225.99
+idle | control: nothing but a two-second wait | 2000 ms | late 13.6 ms (load 260) | no picture, searched: true | reader: read | next: ok in 264 ms
+autoSitemap | sitemap indexes /s, /a and /b, each naming itself 100,000 times (3 MB each) and the next one once | 1964 ms | late 95.9 ms (load 267) | no picture, searched: true | reader: read | next: ok in 18 ms
+autoSitemap | sitemap index naming the same own-site child 55,000 times (3 MB) | 585 ms | late 25.2 ms (load 267) | no picture, searched: true | reader: read | next: ok in 7 ms
+autoSitemap | sitemap index naming 4 children, each naming the same child 55,000 times | 899 ms | late 23.6 ms (load 274) | no picture, searched: true | reader: read | next: ok in 6 ms
+owner | types: one entity whose @type is 700,000 one-letter strings (2.8 MB) | 859 ms | late 40.4 ms (load 274) | SitePictureError(unreachable): unreachable | reader: read | next: ok in 5 ms
+auto | types: one entity whose @type is 700,000 one-letter strings (2.8 MB) | 1229 ms | late 29.4 ms (load 283) | no picture, searched: false | reader: read | next: ok in 34 ms
+autoSitemap | recheck: an index naming four different children 26,000 times each, each child the same index again | 2491 ms | late 32.8 ms (load 289) | no picture, searched: true | reader: read | next: ok in 5 ms
+autoSitemap | recheck: an index of 100,000 distinct children, each of which is the same index again | 2732 ms | late 42.9 ms (load 295) | no picture, searched: true | reader: read | next: ok in 24 ms
+autoSitemap | recheck: an index naming a sitemap on another host 60,000 times, then one of its own | 577 ms | late 14.9 ms (load 295) | no picture, searched: false | reader: read | next: ok in 3 ms
+autoSitemap | recheck: /sitemap.xml redirects to /r.xml, which names /sitemap.xml and /r.xml 50,000 times each | 1207 ms | late 50.3 ms (load 301) | no picture, searched: true | reader: read | next: ok in 9 ms
+autoSitemap | recheck: robots.txt naming the same four sitemaps 9,000 times each (500 KB), each an index of the four 26,000 times | 2231 ms | late 16.7 ms (load 301) | no picture, searched: true | reader: read | next: ok in 7 ms
+autoSitemap | recheck: robots.txt naming 17,000 sitemaps on another host, then one on the site (500 KB) | 283 ms | late 24 ms (load 304) | no picture, searched: false | reader: read | next: ok in 5 ms
+autoSitemap | robots.txt of 45,000 Sitemap lines (500 KB), relative | 39 ms | late 16.1 ms (load 304) | no picture, searched: true | reader: read | next: ok in 187 ms
+autoSitemap | robots.txt of 250 Sitemap lines on IDN hosts of 1,990 characters (500 KB) | 16 ms | late 2.6 ms (load 304) | no picture, searched: true | reader: read | next: ok in 162 ms
+idle | control: nothing but a two-second wait | 2001 ms | late 11 ms (load 312) | no picture, searched: true | reader: read | next: ok in 172 ms
+autoSitemap | sitemap: 500 addresses whose path is 1,970 × U+FDFA (3 MB) | 2493 ms | late 101.1 ms | no picture, searched: true | reader: read | reader 98 MB, caller 250 MB, held -1.1 MB | next: ok in 4 ms
+autoSitemap | sitemap: 130,000 shortest relative addresses, sitemap answering from an address of 1,990 characters | 1310 ms | late 116.7 ms | no picture, searched: true | reader: read | reader 234 MB, caller 292 MB, held -2.1 MB | next: ok in 14 ms
+13:53  up 4 days,  8:44, 4 users, load averages: 314.06 212.65 233.00

@@ -11,8 +11,9 @@
 // long an address, and how long an h1, an entity's name (and all names together) and an alt text (the MAX_COVER_
 // constants of pageReader.ts). A text that reaches its bound was cut, and names nobody. How many types an entity has
 // is not bounded. Within those bounds one item can still cost a millisecond or two (an address on an internationalised
-// host, a name NFKD writes eighteen times as long) and there are up to 10,000 of them, so every loop over the answer
-// is paced by time (pacer): once TURN_MS of work have passed, the event loop gets a turn before the next item.
+// host, a name NFKD writes eighteen times as long) and there are up to 10,000 of them, so the loops that work on
+// each item of the answer are paced by time (pacer): once TURN_MS of work have passed, the event loop gets a turn
+// before the next item. A pass that only gathers items into a list or a set is not paced.
 import { ownSiteUrl } from '@/lib/ownSite';
 import { ARTICLE_PATH, LISTING_PATH } from '../analysis/crawl';
 import { MAX_COVER_ALT_CHARS, MAX_COVER_NAME_CHARS, readCoverPage, readShareAddresses, type CoverPageRead } from '../analysis/pageReader';

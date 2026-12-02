@@ -1,0 +1,11 @@
+{"page":"one type, not generic: Place","entityNames":["Acme Tower"],"pictures":["ld /m/a.jpg of Acme Tower"],"article":false,"listing":false,"automatic":"picture /m/a.jpg"}
+{"page":"one type, generic: Organization","entityNames":[],"pictures":[],"article":false,"listing":false,"automatic":"no picture, searched true"}
+{"page":"generic first: Organization, Place","entityNames":[],"pictures":[],"article":false,"listing":false,"automatic":"no picture, searched true"}
+{"page":"generic last: Place, Organization","entityNames":[],"pictures":[],"article":false,"listing":false,"automatic":"no picture, searched true"}
+{"page":"generic in the middle: Place, WebPage, TouristAttraction","entityNames":[],"pictures":[],"article":false,"listing":false,"automatic":"no picture, searched true"}
+{"page":"generic first of three: Person, Place, Product","entityNames":[],"pictures":[],"article":false,"listing":false,"automatic":"no picture, searched true"}
+{"page":"three types, none generic","entityNames":["Acme Tower"],"pictures":["ld /m/a.jpg of Acme Tower"],"article":false,"listing":false,"automatic":"picture /m/a.jpg"}
+{"page":"a generic entity, then the subject","entityNames":["Acme Tower"],"pictures":["ld /m/a.jpg of Acme Tower"],"article":false,"listing":false,"automatic":"picture /m/a.jpg"}
+{"page":"an article type first among a place's types: Article, Place","entityNames":["Acme Tower"],"pictures":["ld /m/a.jpg of Acme Tower"],"article":true,"listing":false,"automatic":"no picture, searched true"}
+{"page":"a listing type among them: Place, ItemList","entityNames":[],"pictures":[],"article":false,"listing":true,"automatic":"no picture, searched true"}
+{"page":"schema.org addresses as types: https://schema.org/Organization, http://schema.org/Place","entityNames":[],"pictures":[],"article":false,"listing":false,"automatic":"no picture, searched true"}

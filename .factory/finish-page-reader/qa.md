@@ -223,3 +223,99 @@ No timing test failed in any of these, on a machine more crowded than the one th
 - Mistakes of my own, corrected: a first version of the timing-race probe with a small document respawned readers for eight minutes and was stopped without a result (its 150-round form is the one recorded); copying `node_modules` for the mutation copies set Spotlight indexing off and raised the load to 180 for some minutes, during which the first run of my attack cases was taken (every case near a limit was run again); in the browser my "select all" in the title field did not select, so the article's title is the old one with "Living at Harbour House: what to expect" appended.
 - Left as found: `tsconfig.json` restored after `next dev` (`git checkout -- tsconfig.json`), `.next-qa` removed, my servers stopped, `.next` untouched, my uploads (`.data/qa-finish-uploads`), my three databases and the scratch copies of the revision removed. `git status` shows `.factory/finish-page-reader/qa.md` and `qa/` only. Nothing is committed.
 - `qa/cover/hostile.mjs`, `lib.mjs`, `same*.mjs` and `run-hostile.mjs` are round 1's files unchanged; `qa/crawl/` is the earlier agent's round-1 and unfinished round-2 probes unchanged; `qa/web/seed.mjs`, `pages-server.mjs` and `drive.mjs` are round 1's. Written for this round: `cover/attack.mjs`, `run-attack.mjs`, `decide.mjs`, `join/reads.mjs`, `join/callers.mjs`, `web/confirm-link.mjs`, `web/health.mjs`, `mutate.py`.
+
+## Recheck of `fa16f9d9`
+
+Revision: `fa16f9d9` (was `21df6169`), same worktree, same base (`main` `ddc4ccbf`). `git diff 21df6169..fa16f9d9` touches `analysis/pageReader.ts` (one statement of the reader and comments), `realCover/index.ts`, `realCover/page.ts`, `realCover/unreadable.test.ts`, `DIVERGENCES.md`, `docs/CONTRACTS.md`. A recheck of F1 to F4 and of what the change could have broken, not a new round. Date: 2026-12-02, 13:30 to 14:05. Probes added under `qa/`: `cover/sitemaps.mjs`, `cover/alt.mjs`, `cover/types.mjs`, `mutate-recheck.py`, six "recheck:" cases, a processor-time column and an idle control in `cover/attack.mjs`. Evidence: `qa/evidence/recheck/`.
+
+**Load.** The PM's full suite and other sessions had the machine at a one-minute load average of 250 to 480 for the first twenty minutes and 29 to 40 at the end. At a load of 300 and more a 10 ms timer says little: a process doing 60 ms of work is stretched to 100 to 170 ms, while one doing nothing is 6 to 21 ms late (the control). So each timing below is given at the load it was taken at, the quiet rounds are the ones to read, and processor time is given beside the timer where it settles the matter.
+
+### Recommendation
+
+**Ship.** F1 to F4 are fixed. Nothing the change touches is broken: which sitemaps are read and in what order is `main`'s, ordinary results are `main`'s, the differences from `main` are the decided ones. What is left is low: one step that is still in one piece and that the documents do not name (R1, not from this change), two statements a test does not hold (R2), three sentences (R3).
+
+### F1 (the queue of sitemaps): fixed
+
+| My reproductions (`cover/attack.mjs`) | `21df6169` | `fa16f9d9`, load 29 to 39 (three runs) | `fa16f9d9`, load 84 to 480 (five runs) |
+| --- | --- | --- | --- |
+| indexes `/s`, `/a`, `/b`, each naming itself 100,000 times | timer 23,571 ms late, call 40.5 s | **timer 9.8 to 11.1 ms late, call 0.85 to 0.91 s**, 123 ms of processor time in the one run that recorded it | 42 to 103 ms, call 2.0 to 4.4 s, 161 to 166 ms of processor time |
+| `/sitemap.xml` naming itself 55,000 times | 1,568 to 1,649 ms | 9.8 to 11.5 ms, call 0.3 s | 25 to 70 ms |
+| an index naming one child 55,000 times, the child naming itself | 6,338 to 7,005 ms | 10.0 to 11.2 ms, call 0.45 to 0.53 s | 9.5 to 103 ms |
+| the same harness doing nothing for two seconds (control) | | 8 to 19 ms | 6 to 21 ms |
+
+The search ends in under a second on a quiet machine and in at most 4.4 s on the most crowded one, against its 20 s. The timer is where an idle process's is. (`cover-attack-calm.jsonl`, `cover-attack-2.jsonl`, `cover-attack.jsonl`; the 103 ms rows are at load 473 to 477.)
+
+The new queue, attacked (same files; requests in each row's `asked`): an index naming four different children 26,000 times each, every child the same index again (reads `/sitemap.xml`, `/c0.xml`, `/c1.xml`, `/c2.xml`); an index of 100,000 distinct children (`/sitemap.xml` and the first three); an index naming a sitemap on another host 60,000 times and then one of its own (the one of its own is found and read, the other host is never asked); `/sitemap.xml` redirecting to `/r.xml`, which names both 50,000 times each; a robots.txt naming the same four sitemaps 9,000 times each, each an index of the four 26,000 times (the four, once each); a robots.txt naming 17,000 sitemaps on other hosts and then one on the site (found); 45,000 distinct `Sitemap:` lines (the first four). Timer 2.1 to 16 ms late at load 29 to 39 in three rounds; in three more rounds at load 106 to 488, 2 to 96 ms but for two rows (121 ms at load 195, on a call that took 25 ms of processor time, and 139 ms at load 477); longest call 4.3 s.
+
+**Which sitemaps are read, and in what order, is as on `main`** (`cover/sitemaps.mjs`, 26 sites of ordinary size on both checkouts, every request in order and the result: 26 of 26 identical; `cover-sitemaps-branch.jsonl`, `cover-sitemaps-main.jsonl`). Among them: five children (four sitemaps in all are read), an index naming itself and its children many times, children naming the index and each other, the same child written five ways, a query string, children on another host, a subdomain, over http, with a port, names that say posts or tags, children that are missing, down or not XML, three failures in a row, redirects to another sitemap, to each other and to another host, robots.txt naming six (some twice, some elsewhere), five, two indexes, post and tag sitemaps, only other hosts, a first sitemap of 20,000 pages, 500 distinct children, none at all. One thing "each once" does not mean, on `main` as here: a sitemap that another redirects to and that is also named is asked for by both addresses.
+
+### F2 (an over-long alt): fixed
+
+- The row of `cover/decide.mjs` that was a "yes" (the same picture twice, first 1,200 characters naming another place, then the subject alone): "no picture" again, as on `main` (`recheck/cover-decide-branch.jsonl` against `cover-decide-main.jsonl`). With 1,001 and with 1,000 characters in the first alt too (`cover/alt.mjs`).
+- The reader's answer stays bounded: an alt of 1,001, 1,002, 1,200 or 100,000 characters comes back as 1,001; of 1,000 as 1,000 (`cover-alt-branch.jsonl`, `readerGaveAltCharacters`).
+- Edges: an alt of exactly 1,000 characters that names the subject ties its picture, as on `main`; of 1,001 does not (decided). White space is counted after it is collapsed.
+- The owner's cover: over 21 pages the alt the cover would be stored with (`fit(alt, 200)`, the checkout's own) is identical on `main` and the branch, character for character, also where the cut falls inside an emoji. It is at most 200 characters, and 201 for a text without a space, which is `fit`'s doing on `main` as well. `pictureFromAddress` itself now returns at most 1,001 characters of an alt where `main` returns all of it.
+
+### F3 (wording, and the types): fixed, with three sentences to tighten (R3)
+
+Types are walked at the caller's pace. The 700,000-types page: **22.7 to 29.4 ms late in six runs at load 31 to 39** (36 to 45 ms at `21df6169`, 306 to 359 ms on `main`), 29 to 40 ms in four runs at load 98 to 283, and 64 to 172 ms in the six runs taken at load 413 to 479. What is left is receiving the answer, as the documents now say. An entity of several types is generic when any of them is, wherever it stands in the list, as on `main` (`cover/types.mjs`, 11 pages, identical on both checkouts).
+
+Read against the code and my measurements, the changed text is accurate on: the alt cut to 1,001 and what it does; four sitemaps, each once, in the order first named; types not bounded by the reader; loops that ask before each item, the automatic ones stopping at the budget and the owner's not; five seconds for a document and up to ten for one that ends its reader; "measured, not enforced"; the reader's header on writing a robots.txt (it gives both sets of figures with their load).
+
+### F4 (test gaps): fixed
+
+The six wrong statements that passed every test at `21df6169` are each noticed now, by the test written for it (`mutate-recheck.py`, in scratch copies; `recheck/mutants-a.jsonl`, `mutants-b.jsonl`):
+
+| Mutant | Fails |
+| --- | --- |
+| `isNamed` refuses 999 characters too | "a text one character short of the cut is whole: an h1 or a name of 999 characters that is the subject’s confirms it, one of 1,000 does not" |
+| share keys not paced | "pageFacts: the types of its entities, the pictures it mentions, its share keys" and "pageFacts, a budget that ends" |
+| `subjectPictures` not paced | "subjectPictures: every picture of the page" |
+| names not paced | "namesSubject: the names, up to the one that is the subject’s" |
+| candidates not paced | "the automatic search: each crawled address is put into words, and each candidate address is asked of robots.txt, at that pace" |
+| the owner's pacer given the budget | "the owner’s path does not stop at its budget" |
+
+Fifteen wrong versions of what T1d added: 12 noticed (a sitemap queued again; what robots.txt names twice kept twice; robots.txt's first four taken whether on the site or not; the queue read from its end; post and tag sitemaps queued; an alt of any length naming the subject; an alt of exactly 1,000 refused; the reader cutting to 1,000, emptying, or not cutting; types not paced; a budget that ends among the types leaving the entity in hand as specific). Of the three that pass, one changes nothing (the cap in `wait` is also kept by the two loops that feed it), and two are R2.
+
+**Not flaky under load:** the one file with the new tests, `realCover/unreadable.test.ts`, five times in the worktree: 106 of 106 each time, at load 299, 288, 249, 115 and 52 (`recheck/test-runs.txt`), and it passed or failed only as the mutant demanded in 21 more runs at load 42 to 330. **None passes by construction:** every new test is failed by at least one mutant above. The pace tests count turns with a pace of their own and the candidates test with a clock that moves 10 ms per reading, so no time is measured in them; the three sitemap tests also hold the tripwire of 500 ms.
+
+### Same as `main`
+
+- `sameAsBefore.test.ts`: 461 passed; record, fixtures and test file untouched by the diff.
+- My corpus (`cover/same.mjs`, both checkouts run again): 364 cases, 283,491 values, **322 differences in the same 17 cases as before, each difference identical to the one at `21df6169`**; dev stub site 1,115 cases, 0 differences (`recheck/cover-same-corpus.txt`, `cover-same-stubs.txt`).
+- Other cover tests in the worktree: `page.test.ts` 152, `index.test.ts` 124, `pageReader.reads.test.ts` 6, `devsite.test.ts` 24, all passed.
+- The join, because the reader's code changed by one statement: three scenarios of `join/reads.mjs` again, 970 reads, all right and in order (`recheck/join-reads.jsonl`). The crawl, the browser flow and `next start` are not touched by the diff and were not repeated.
+
+**Differences from `main`, all of them as I know them.** The engineer's five automatic differences are right, and each is a decided one. They are the text bounds; the count bounds decided earlier are still there, and one of the five has two shapes worth knowing:
+
+1. An `h1` of 1,000 characters or more that is exactly the subject's: the page no longer confirms (two rows, 1,000 and 1,001). Yes on `main`, no here.
+2. An entity's name of 1,000 characters or more that is exactly the subject's, on a page with no `h1`: the same.
+3. An entity named the subject after the page's first 100,000 characters of names: not seen.
+4. An alt over 1,000 characters that named the subject with generic words: ties nothing. Also in these two shapes: a picture whose first `<img>` has no alt and whose second names the subject in 1,200 characters; and a picture whose first alt names the subject in 1,200 characters and whose second is the subject alone (the first stays the picture's alt, and it names nobody). Both yes on `main`, no here; both on the safe side.
+5. The count bounds, as accepted in the cheerio brief (the 17 corpus cases, five of them automatic): past 5,000 entities a name, a picture and an article or listing type are not seen, so a page whose 5,001st entity is the subject gives no picture where `main` gives one, and a page whose 5,001st entity makes it an article gives a picture where `main` passes it over; past 200 share images; nested `loc` text past 3,145,728 characters (three cases that `main` cannot read at all and the branch reads).
+6. Not a result: `pictureFromAddress` returns at most 1,001 characters of an alt; what is stored is the same.
+
+No "no" on `main` that is a "yes" here by a cut text. Sitemaps: none.
+
+### What is left (all low)
+
+**R1. One step over a sitemap's answer is still in one piece, and no document names it (Low; not from this change: the statement is the same at `21df6169`, and `main` builds the same set).** `findSubjectPicture` builds `new Set([...rows.map(r => r.url), ...listed])` before the paced loop over it. With the 20,000 addresses the search keeps, each close to 2,000 characters, that is 40 MB of text to hash at once: **73 ms alone** (the statement by itself, 20,000 addresses of 1,983 characters, load 289). It is what my listed case "sitemap: 130,000 shortest relative addresses, sitemap answering from an address of 1,990 characters" has been showing all along: 65 to 73 ms at `21df6169`, **69 to 71 ms now at load 29 to 39**, 76 ms at load 285, **97 to 166 ms in three runs at load 320**, and 117 to 453 ms in three runs taken while the load climbed from 57 to 314 (a profile has 78 ms of the process's own time in `findSubjectPicture`). The other listed document near the line, 500 addresses whose path is 1,970 × U+FDFA, is where it was: 57 to 60 ms at load 29 to 39, 77 to 84 ms at load 320, 78 to 151 ms in those same three climbing runs; I did not find which step that one is. Under 100 ms on this machine unless it is very crowded; bounded by 20,000 addresses of 2,000 characters; on a slower processor I would expect it over. Reproduce: `node --expose-gc --import tsx .factory/finish-page-reader/qa/cover/hostile.mjs "autoSitemap | sitemap: 130,000 shortest relative addresses, sitemap answering from an address of 1,990 characters"`. If it is to be closed: keep the set inside the paced loop (add each address as it is come to).
+
+**R2. Two statements of T1d no test holds (Low).**
+- The turn in the loop over the sitemaps robots.txt names: taken out, every test passes. What it guards is small (500 KiB of robots.txt names 45,000 at most; with the turn in place my two robots.txt cases were 2 to 37 ms late, and I did not measure them without it).
+- `generic ||= GENERIC.has(t)` made `generic = GENERIC.has(t)`, so that an entity is generic by its last type only: every test passes, `sameAsBefore` included, because no fixture has an entity whose generic type is not its last. The code is right (`cover/types.mjs`: "Organization, Place", "Person, Place, Product" and "Place, WebPage, TouristAttraction" are generic on both checkouts); the statement was rewritten in this change and nothing would notice it going wrong.
+
+**R3. Three sentences that claim a little more than is held (Low).**
+- `docs/CONTRACTS.md` ("Outside those loops and not paced: parsing robots.txt and checking one address against it") and the header of `realCover/index.ts` ("Not paced: robots.txt is parsed here, and one address is checked against it"): read as the whole list, and R1 is not on it. Nor are the smaller single passes that only build lists (the mentions of a page, its entity names, the home page's 200 share keys, the sort of the slugs), none of which I could make cost more than about 20 ms.
+- Header of `realCover/page.ts`, "every loop over the answer is paced by time": every loop that does work per item is; the list-building passes above are not.
+- `DIVERGENCES.md` and `docs/CONTRACTS.md`, "the process's 10 ms timer was 1 to 70 ms late at a load average of 95 to 255": true of the load it names and a little low for my record (65 to 76 ms on the document of R1 at a load of 30 to 285), and at a load of 320 the same document was 97 to 166 ms. "Measured, not enforced" is the honest frame; the figure would be safer as "up to about 75 ms, and past 100 ms on a very crowded machine".
+
+### Not verified in this recheck
+- Typecheck, build and the full suite (the PM's).
+- The crawl, the browser flow, `next start`, the rest of the join: not touched by the diff.
+- Linux, a slower processor, a real site.
+- Timings on a quiet machine: the quietest rounds were at a load of 29 to 39.
+- The mutants are the ones I thought of; a statement none of them changes is not shown to be held.
+
+### Housekeeping
+Nothing committed, no source file changed, `tsconfig.json` as committed, nothing of mine left running, Postgres on 55470 untouched (not used in this recheck). The scratch copies for the mutants are removed. `git status`: `qa.md`, `qa/cover/attack.mjs` (modified), and the new files under `qa/`.

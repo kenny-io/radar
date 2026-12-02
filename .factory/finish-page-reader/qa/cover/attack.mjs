@@ -65,6 +65,23 @@ S('robots.txt of 250 Sitemap lines on IDN hosts of 1,990 characters (500 KB)', (
 S('sitemap: 20,000 addresses that all begin with the subject and are all articles by their path', () => `<urlset>${rep(20_000, i => `<url><loc>/blog/acme-tower-${i}</loc></url>`)}</urlset>`);
 S('sitemap: 1,500 addresses whose last segment is 1,970 × U+FDFA after the subject (3 MB)', () => `<urlset>${fill(MB3 - 200, i => `<url><loc>/acme-tower-${FDFA.repeat(640)}${i}</loc></url>`)}</urlset>`);
 
+// 5. Recheck of fa16f9d9: the queue of sitemaps holds each address once and never more than the four that are read.
+{
+  const idx = entries => `<sitemapindex>${entries}</sitemapindex>`;
+  const many = (bytes, f) => fill(bytes, i => `<sitemap><loc>${f(i)}</loc></sitemap>`);
+  const four = () => idx(many(MB3 - 200, i => `/c${i % 4}.xml`));
+  S('recheck: an index naming four different children 26,000 times each, each child the same index again', four, { site: { [O + '/c0.xml']: 'SITEMAP', [O + '/c1.xml']: 'SITEMAP', [O + '/c2.xml']: 'SITEMAP', [O + '/c3.xml']: 'SITEMAP' } });
+  S('recheck: an index of 100,000 distinct children, each of which is the same index again', () => idx(many(MB3 - 200, i => `/d${i}`)), { site: { [O + '/d0']: 'SITEMAP', [O + '/d1']: 'SITEMAP', [O + '/d2']: 'SITEMAP' } });
+  S('recheck: an index naming a sitemap on another host 60,000 times, then one of its own', () => idx(many(MB3 - 300, () => 'https://other.example/s.xml') + '<sitemap><loc>/own.xml</loc></sitemap>'), { site: { [O + '/own.xml']: xml(`<urlset><url><loc>/places/acme-tower</loc></url></urlset>`), [O + '/places/acme-tower']: html(doc('', H1 + '<img src="/m/a.jpg" alt="Acme Tower" width="1200" height="630">')) } });
+  S('recheck: /sitemap.xml redirects to /r.xml, which names /sitemap.xml and /r.xml 50,000 times each', () => '', { site: { [O + '/sitemap.xml']: { redirect: O + '/r.xml' }, [O + '/r.xml']: xml(idx(many(MB3 - 200, i => (i % 2 ? '/r.xml' : '/sitemap.xml')))) } });
+  S('recheck: robots.txt naming the same four sitemaps 9,000 times each (500 KB), each an index of the four 26,000 times', four, { site: { [O + '/robots.txt']: { type: 'text/plain', body: fill(500 * 1024 - 10, i => `Sitemap: /c${i % 4}.xml\n`) }, [O + '/c0.xml']: 'SITEMAP', [O + '/c1.xml']: 'SITEMAP', [O + '/c2.xml']: 'SITEMAP', [O + '/c3.xml']: 'SITEMAP' } });
+  S('recheck: robots.txt naming 17,000 sitemaps on another host, then one on the site (500 KB)', () => `<urlset><url><loc>/places/acme-tower</loc></url></urlset>`, { site: { [O + '/robots.txt']: { type: 'text/plain', body: fill(500 * 1024 - 60, i => `Sitemap: https://o${i}.other.example/s.xml\n`) + `Sitemap: ${O}/own.xml\n` }, [O + '/own.xml']: 'SITEMAP', [O + '/places/acme-tower']: html(doc('', H1 + '<img src="/m/a.jpg" alt="Acme Tower" width="1200" height="630">')) } });
+}
+
+// A control for a crowded machine: the same harness and timer with no work at all, so that what the load alone does to the timer can be read beside a case.
+callers.idle = async () => { await sleep(2000); return { picture: null, searched: true }; };
+add('control: nothing but a two-second wait', 'idle', () => '');
+
 // ---- Run one. ----
 const arg = process.argv[2];
 if (arg === '--list') { for (const c of cases) console.log(JSON.stringify({ name: c.name })); process.exit(0); }
@@ -77,11 +94,12 @@ const o = c.o || {};
 if (o.site) for (const [k, v] of Object.entries(o.site)) { if (v === 'SITEMAP') o.site[k] = xml(body); }
 const bytes = Buffer.byteLength(body), chars = body.length;
 globalThis.gc?.();
-const mem = watchMemory(); const mon = monitor();
+const mem = watchMemory(); const mon = monitor(); const cpu0 = process.cpuUsage();
 const r = await timed(() => callers[c.caller](body, o));
+const cpu = process.cpuUsage(cpu0); // recheck: this process's processor time over the call, which a crowded machine does not stretch as it stretches the timer
 await sleep(20);
 const late = mon.stop(); const peak = await mem.stop();
-const row = { case: c.name, root: path.basename(ROOT), load1: Math.round(os.loadavg()[0]), bytes, chars, ms: r.ms, ...late, outcome: outcome(r), reader: [...said], requests: asked.length, ...peak };
+const row = { case: c.name, root: path.basename(ROOT), load1: Math.round(os.loadavg()[0]), bytes, chars, ms: r.ms, cpuMs: Math.round((cpu.user + cpu.system) / 1000), ...late, outcome: outcome(r), reader: [...said], requests: asked.length, asked: asked.slice(0, 12).map(u => u.replace(O, '')), ...peak };
 said.length = 0;
 serve(() => html('<a href="https://partner.example/p7" rel="nofollow">Partner</a>'));
 const after = await timed(() => api.checkLink('https://host.example/post', 'https://partner.example/p7', '', 'present'));

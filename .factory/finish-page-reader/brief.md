@@ -39,3 +39,10 @@ QA's record is `qa.md`: no regression against `main` `ddc4ccbf`, ship on the con
 - **F3.** Types are walked at the caller's pace, not bounded in the reader: no page loses a type, so no result differs from `main` for any page. What pacing cannot shorten is receiving the answer (one message, at most 8 MB): 700,000 type strings still cost the caller 24 to 27 ms at a load average of 255, against 36 to 45 ms in one piece. A document that ends its reader is given to a second, so a document in the reader's line can take 10 s, not 5; the documents say so now.
 - **F4.** The pace of `pageFacts`, `namesSubject` and `subjectPictures` is tested with a pace of the test's own (always due, counting turns), and the candidates loop with a clock that moves 10 ms each time it is read: exact counts, no time measured, nothing that a crowded machine can change. No test was left out as flaky.
 
+
+## Decided after the recheck of `fa16f9d9` (2026-12-02)
+QA's recheck (`qa.md`, "Recheck of `fa16f9d9`") says ship: F1 to F4 are fixed. Three low leftovers, settled by the PM without another build round:
+
+- **R1, accepted and named.** The automatic search gathers the crawled and the listed addresses into one set before its paced loop: 73 ms for 20,000 addresses of 2,000 characters, the same on `main`. It is bounded (20,000 addresses of 2,000 characters at most) and well under what this work set out to remove (seconds). The documents now name it as not paced.
+- **R2, accepted.** Two statements no test holds: the turn in the loop over robots.txt's sitemaps, and `generic ||= GENERIC.has(t)`. The code is right by QA's reading and by its comparison with `main` on 11 pages of several types; no test is added.
+- **R3, fixed.** The three sentences are corrected in `docs/CONTRACTS.md`, `DIVERGENCES.md` and the headers of `realCover/index.ts` and `realCover/page.ts`: the measurement is given with QA's quiet and loaded figures, and gathering passes are listed as not paced. Comments and documents only.
