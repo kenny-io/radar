@@ -1,0 +1,12 @@
+next dev pid 38769 (RADAR_DEV_STUBS=1), reader children of it after the browser actions:
+  pid 42295 ppid 38769 rss 76368 KB  /Users/ekene/.nvm/versions/node/v22.18.0/bin/node --max-old-space-size=384   cwd=…/vigorous-bun-88cc86
+act requests in the dev server log:
+ POST /api/b/<bid>/act 422 in 26ms
+ POST /api/b/<bid>/act 200 in 260ms
+ POST /api/b/<bid>/act 200 in 20ms
+ POST /api/b/<bid>/act 200 in 68ms
+ POST /api/b/<bid>/act 200 in 29ms
+ POST /api/b/<bid>/act 200 in 32ms
+article cover in the database:
+owner|https://harbourstays.test/places/harbour-house|https://harbourstays.test/media/harbour-house.png
+worker log (cover search during the draft):

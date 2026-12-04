@@ -1,0 +1,23 @@
+{"page":"h1: the subject, then dots to 999 characters","automatic":"picture /m/a.jpg, alt \"Acme Tower\"","owner":"picture /m/a.jpg, alt \"Acme Tower\""}
+{"page":"h1: the subject, then dots to 1,000 characters","automatic":"no picture, searched true","owner":"picture /m/a.jpg, alt \"Acme Tower\""}
+{"page":"h1: the subject, then dots to 1,001 characters","automatic":"no picture, searched true","owner":"picture /m/a.jpg, alt \"Acme Tower\""}
+{"page":"h1: the subject, dots to 1,000 characters, then \"Annex\" (another place)","automatic":"no picture, searched true","owner":"picture /m/a.jpg, alt \"Acme Tower\""}
+{"page":"h1: the subject, dots to 995 characters, then \"Annex\" across the cut","automatic":"no picture, searched true","owner":"picture /m/a.jpg, alt \"Acme Tower\""}
+{"page":"h1: the subject, 990 spaces and line ends, then \"Annex\" (white space is not counted)","automatic":"no picture, searched true","owner":"picture /m/a.jpg, alt \"Acme Tower\""}
+{"page":"h1: an empty h1, then the subject","automatic":"picture /m/a.jpg, alt \"Acme Tower\"","owner":"picture /m/a.jpg, alt \"Acme Tower\""}
+{"page":"h1: another place in 1,200 characters, and an entity named the subject (the h1 decides)","automatic":"no picture, searched true","owner":"picture /m/a.jpg, alt \"\""}
+{"page":"name: the subject, then dots to 999 characters","automatic":"picture /m/a.jpg, alt \"\"","owner":"picture /m/a.jpg, alt \"\""}
+{"page":"name: the subject, then dots to 1,000 characters","automatic":"no picture, searched true","owner":"picture /m/a.jpg, alt \"\""}
+{"page":"name: the subject, dots to 1,000 characters, then \"Annex\"","automatic":"no picture, searched true","owner":"picture /m/a.jpg, alt \"\""}
+{"page":"names: 100 names of 1,000 characters, then an entity named the subject (past the 100,000)","automatic":"no picture, searched true","owner":"picture /m/a.jpg, alt \"\""}
+{"page":"names: 99 names of 1,000 characters and one of 990, then an entity named the subject (exactly 100,000 with it)","automatic":"picture /m/a.jpg, alt \"\"","owner":"picture /m/a.jpg, alt \"\""}
+{"page":"names: the same picture under a name of 1,200 characters first, then under the subject","automatic":"no picture, searched true","owner":"picture /m/a.jpg, alt \"\""}
+{"page":"names: the same picture under an entity past the 100,000 first (no name), then under the subject (no name either)","automatic":"no picture, searched true","owner":"picture /m/a.jpg, alt \"\""}
+{"page":"alt: the subject and \"photo\" to exactly 1,000 characters","automatic":"picture /m/a.jpg, alt \"Acme Tower photo photo photo photo photo\"…(1000)","owner":"picture /m/a.jpg, alt \"Acme Tower photo photo photo photo photo\"…(1000)"}
+{"page":"alt: the subject and \"photo\" to 1,001 characters","automatic":"no picture, searched true","owner":"picture /m/a.jpg, alt \"\""}
+{"page":"alt: 1,200 characters that name another place","automatic":"no picture, searched true","owner":"picture /m/a.jpg, alt \"\""}
+{"page":"alt: the same picture twice, first with 1,200 characters that name another place, then with the subject alone","automatic":"picture /m/a.jpg, alt \"Acme Tower\"","owner":"picture /m/a.jpg, alt \"Acme Tower\""}
+{"page":"alt: the same picture twice, first with 900 characters that name another place, then with the subject alone","automatic":"no picture, searched true","owner":"picture /m/a.jpg, alt \"Acme Tower Annex seen from the car park \"…(900)"}
+{"page":"alt: a structured-data picture of another entity, and the same address as an <img> whose alt is 1,200 characters","automatic":"no picture, searched true","owner":"picture /m/a.jpg, alt \"\""}
+{"page":"ordinary: h1 the subject, one picture whose alt names it","automatic":"picture /m/a.jpg, alt \"Exterior of Acme Tower · photo 1\"","owner":"picture /m/a.jpg, alt \"Exterior of Acme Tower · photo 1\""}
+{"page":"ordinary: h1 the subject, entity named the subject with a picture","automatic":"picture /m/a.jpg, alt \"\"","owner":"picture /m/a.jpg, alt \"\""}

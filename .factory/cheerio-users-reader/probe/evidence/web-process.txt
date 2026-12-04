@@ -1,0 +1,44 @@
+The page reader inside the web process, at acf4f100 (macOS arm64, Node 22.18), against a throwaway Postgres.
+Scripts: probe/web/. Run from the repository root with DATABASE_URL set and migrated (npm run db:migrate).
+
+1. `next start` (the build of `npm run build`), link verification through the action a person uses ("Re-check").
+
+   Under `next start` dev stubs are off whatever is set: Next sets NODE_ENV to "production"
+   (node_modules/next/dist/server/lib/router-server.js:103) and env.devStubs needs it not to be. So the owner's
+   "picture from your site" action cannot be run against the stub site there (it answers "Radar couldn't reach that
+   address": the stub domain does not resolve). Link verification fetches without a private-address guard, so its
+   page can be served locally and the reader exercised in the production build:
+
+   node --import tsx .factory/cheerio-users-reader/probe/web/seed.mjs "$PWD" > seed.json          (owner, session, business, article)
+   node --import tsx .factory/cheerio-users-reader/probe/web/seed-links.mjs "$PWD" seed.json pages > links.json
+   (cd pages && python3 -m http.server 3492 --bind 127.0.0.1) &                                    (good.html, stall.html, oom.html)
+   STORAGE_DIR=... npx next start -p 3491 &
+   python3 .factory/cheerio-users-reader/probe/web/recheck-links.py .                              (expects seed.json and links.json in the directory given)
+
+   web server pid(s): ['7138'] | NODE_ENV forced to production by next start; dev stubs are off
+   local page server answers: 200
+   health once, ms: 8.0 2.9
+   readers that are children of the web server, before: []
+   recheck of the link on good.html: (200, 0.23, '{"ok": true, "data": {"status": "live"}}') | slowest of 9 health requests meanwhile: 8 ms | reader children of the web server now: ['7518']
+   recheck of the link on stall.html: (200, 5.04, '{"ok": true, "data": {"status": "live"}}') | slowest of 178 health requests meanwhile: 7 ms | reader children of the web server now: []
+   recheck of the link on oom.html: (200, 2.72, '{"ok": true, "data": {"status": "live"}}') | slowest of 94 health requests meanwhile: 5 ms | reader children of the web server now: []
+   recheck of the link on good.html: (200, 0.15, '{"ok": true, "data": {"status": "live"}}') | slowest of 7 health requests meanwhile: 4 ms | reader children of the web server now: ['7627']
+   server still answers: 2.1 ms
+   server log: [backlinks] link check failed http://127.0.0.1:3492/stall.html The document could not be read: timed_out
+               [backlinks] link check failed http://127.0.0.1:3492/oom.html The document could not be read: crashed (SIGABRT)
+
+   good.html carries the link: its row was "lost" and became "live". stall.html is 64,000 nested <div> (24.8 s in the
+   calling process before): the check failed after 5.04 s, the link stayed "live", and GET /api/health answered in at
+   most 7 ms throughout. oom.html is the 173 KB page that ended the calling process before: the web server is still
+   there, and the next check is read by a new reader.
+
+2. `next dev` with RADAR_DEV_STUBS=1 (NEXT_DIST_DIR set aside; it rewrites tsconfig.json, restored afterwards), the
+   owner's action article.useSitePicture over HTTP with the seeded session, against the stub site:
+
+   a page of the stub site (first request compiles the route): (200, 4.5, {"ok": true, "data": {"url": "/api/files/<bid>/hero/<file>.png", "page": "https://<domain>/places/harbour-house", "src": "https://<domain>/media/harbour-house.png"}})
+   reader children of the dev server, after: [('7771', '7734')]
+   a page with no picture of its own: (422, 0.04, {"ok": false, "error": "Radar couldn’t find a picture it can use on that page. Try the address of the picture itself.", "code": "no_picture"})
+   the home page: (422, 0.02, {"ok": false, ... "code": "no_picture"})
+   a picture address: (200, 0.24, {"ok": true, "data": {"url": "/api/files/<bid>/hero/<file>.png", "page": null, "src": "https://<domain>/media/harbour-house.png"}})
+
+   Not done here: the same action in a browser.

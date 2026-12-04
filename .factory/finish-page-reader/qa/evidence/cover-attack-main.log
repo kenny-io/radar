@@ -1,0 +1,16 @@
+owner | share: 200 share images on IDN hosts of 1,990 characters, the home page carries the same 200 | 437 ms | late 257.8 ms (load 181) | SitePictureError(unreachable): unreachable | reader: read | next: ok in 1 ms
+auto | share: 200 share images on IDN hosts of 1,990 characters, the home page carries the same 200 | 416 ms | late 260.9 ms (load 181) | no picture, searched: true | reader: read | next: ok in 1 ms
+autoSitemap | sitemap index naming the same own-site child 55,000 times (3 MB) | 1741 ms | late 1731.6 ms (load 181) | no picture, searched: true | reader: read | next: ok in 3 ms
+autoSitemap | sitemap index naming 4 children, each naming the same child 55,000 times | 6597 ms | late 6226.7 ms (load 181) | no picture, searched: true | reader: read | next: ok in 3 ms
+autoSitemap | robots.txt of 45,000 Sitemap lines (500 KB), relative | 82 ms | late 70.7 ms (load 181) | no picture, searched: true | reader: read | next: ok in 5 ms
+autoSitemap | robots.txt of 250 Sitemap lines on IDN hosts of 1,990 characters (500 KB) | 74 ms | late 62 ms (load 181) | no picture, searched: true | reader: read | next: ok in 4 ms
+owner | types: one entity whose @type is 700,000 one-letter strings (2.8 MB) | 369 ms | late 359.1 ms (load 181) | SitePictureError(unreachable): unreachable | reader: read | next: ok in 2 ms
+auto | types: one entity whose @type is 700,000 one-letter strings (2.8 MB) | 321 ms | late 310.5 ms (load 178) | no picture, searched: false | reader: read | next: ok in 2 ms
+owner | share: 200 share images on IDN hosts of 1,990 characters, the home page carries the same 200 | 434 ms | late 258.2 ms (load 178) | SitePictureError(unreachable): unreachable | reader: read | next: ok in 1 ms
+auto | share: 200 share images on IDN hosts of 1,990 characters, the home page carries the same 200 | 413 ms | late 259.2 ms (load 178) | no picture, searched: true | reader: read | next: ok in 1 ms
+autoSitemap | sitemap index naming the same own-site child 55,000 times (3 MB) | 1737 ms | late 1727.4 ms (load 175) | no picture, searched: true | reader: read | next: ok in 3 ms
+autoSitemap | sitemap index naming 4 children, each naming the same child 55,000 times | 6486 ms | late 6255 ms (load 168) | no picture, searched: true | reader: read | next: ok in 3 ms
+autoSitemap | robots.txt of 45,000 Sitemap lines (500 KB), relative | 83 ms | late 71.7 ms (load 168) | no picture, searched: true | reader: read | next: ok in 4 ms
+autoSitemap | robots.txt of 250 Sitemap lines on IDN hosts of 1,990 characters (500 KB) | 73 ms | late 61.2 ms (load 169) | no picture, searched: true | reader: read | next: ok in 4 ms
+owner | types: one entity whose @type is 700,000 one-letter strings (2.8 MB) | 317 ms | late 306.4 ms (load 169) | SitePictureError(unreachable): unreachable | reader: read | next: ok in 2 ms
+auto | types: one entity whose @type is 700,000 one-letter strings (2.8 MB) | 319 ms | late 308.7 ms (load 169) | no picture, searched: false | reader: read | next: ok in 2 ms

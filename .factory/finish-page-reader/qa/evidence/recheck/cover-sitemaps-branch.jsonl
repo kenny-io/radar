@@ -1,0 +1,26 @@
+{"site":"one sitemap that lists the page","asked":["/robots.txt","/sitemap.xml","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"an index of five children, the page in the third","asked":["/robots.txt","/sitemap.xml","/a.xml","/b.xml","/c.xml","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"an index of five children, the page in the fourth (never read: four sitemaps in all)","asked":["/robots.txt","/sitemap.xml","/a.xml","/b.xml","/c.xml"],"gave":"no picture, searched true"}
+{"site":"an index that names itself 50 times, then four children 50 times each","asked":["/robots.txt","/sitemap.xml","/c0.xml","/c1.xml","/c2.xml","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"an index that names four children in turn, 30 times round","asked":["/robots.txt","/sitemap.xml","/c0.xml","/c1.xml","/c2.xml","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"children that name the index and each other","asked":["/robots.txt","/sitemap.xml","/a.xml","/b.xml","/c.xml","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"the same child written five ways (relative, absolute, upper case, with a fragment, with a dot segment), then two more","asked":["/robots.txt","/sitemap.xml","/a.xml","/b.xml","/c.xml","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"a child with a query string is another sitemap","asked":["/robots.txt","/sitemap.xml","/a.xml","/a.xml?page=2","/a.xml?page=3","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"children on another host, on a subdomain, over http, with a port, then one of its own","asked":["/robots.txt","/sitemap.xml","https://cdn.acme.example/s.xml","/h.xml","/own.xml","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"children whose names say posts, tags or media are passed over","asked":["/robots.txt","/sitemap.xml","/a.xml","/b.xml","/c.xml","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"a child that is not there, one that does not answer, one that is not XML, then the page","asked":["/robots.txt","/sitemap.xml","/gone.xml","/down.xml","/c.xml","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"three children fail, a fourth is never asked","asked":["/robots.txt","/sitemap.xml","/gone1.xml","/gone2.xml","/gone3.xml"],"gave":"no picture, searched true"}
+{"site":"/sitemap.xml redirects to /real.xml, which names both and three more","asked":["/robots.txt","/sitemap.xml","/real.xml","/real.xml","/a.xml","/b.xml","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"two sitemaps that redirect to each other","asked":["/robots.txt","/sitemap.xml","/s2.xml","/sitemap.xml","/s2.xml"],"gave":"no picture, searched true"}
+{"site":"a child that redirects to another host","asked":["/robots.txt","/sitemap.xml","/away.xml","/c.xml","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"a child that redirects to a sitemap also named","asked":["/robots.txt","/sitemap.xml","/old.xml","/c.xml","/c.xml","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"robots.txt names six, some twice, some on other hosts, one relative","asked":["/robots.txt","/s1.xml","/s2.xml","/s3.xml","/s4.xml","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"robots.txt names five, the page in the fifth (never read)","asked":["/robots.txt","/s1.xml","/s2.xml","/s3.xml","/s4.xml"],"gave":"no picture, searched true"}
+{"site":"robots.txt names two indexes of three children each","asked":["/robots.txt","/i1.xml","/i2.xml","/a.xml","/b.xml","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"robots.txt names sitemaps whose names say posts and tags (what robots.txt names is not passed over)","asked":["/robots.txt","/post-sitemap.xml","/tag.xml","/a.xml","/b.xml","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"robots.txt names only sitemaps on other hosts: /sitemap.xml is asked","asked":["/robots.txt","/sitemap.xml","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"robots.txt forbids the page the sitemap lists","asked":["/robots.txt","/s1.xml"],"gave":"no picture, searched true"}
+{"site":"the first sitemap lists 20,000 pages: the second is not read","asked":["/robots.txt","/sitemap.xml","/big.xml"],"gave":"no picture, searched true"}
+{"site":"one document that is an index and a list at once","asked":["/robots.txt","/sitemap.xml","/a.xml","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"an index of 500 distinct children","asked":["/robots.txt","/sitemap.xml","/n0.xml","/n1.xml","/n2.xml","/places/acme-tower","/m/tower.png"],"gave":"picture /m/tower.png, searched true"}
+{"site":"no sitemap at all","asked":["/robots.txt","/sitemap.xml"],"gave":"no picture, searched true"}

@@ -1,14 +1,21 @@
 // What a pack is about: reads an article URL (server-side fetch, SSRF-guarded) or a Radar article to ground the posts.
+// The page behind a URL is anyone's, and it is not parsed in the process that asks: its title, description and text
+// are read in the page reader's child process (../analysis/pageReader.ts), which gives a document five seconds and a
+// memory cap. Who asks (readUrl): the worker, for a pack (the social.generate job, automatic packs) and for a media
+// plan (the social.media job); and the web process, when media is generated for a pack whose source is a link
+// (social.mediaGenerate reads the source again to see whether it changed: media/index.ts). The text is 3,500
+// characters at most; the title and the description are as long as the page wrote them. A page the reader cannot read
+// is a page Radar couldn't read: URL_READ_ERROR, as for one that does not answer.
 import http from 'node:http';
 import https from 'node:https';
 import dns from 'node:dns';
 import net from 'node:net';
-import * as cheerio from 'cheerio';
 import { and, eq } from 'drizzle-orm';
 import { db, schema } from '../../db';
 import { env } from '../../env';
 import { RadarError } from '../../errors';
 import { shortHead } from '@/lib/format';
+import { PageUnreadable, readSocialPage } from '../analysis/pageReader';
 import type { Article, Block } from '@/lib/types';
 
 export interface Grounding { headline: string; brief: string; link: string | null }
@@ -71,16 +78,11 @@ function get(url: URL, hops = 0): Promise<{ status: number; type: string; body: 
 }
 
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
-/** Extract the readable gist of an HTML page: title, description and body text (≤ 3,500 chars). */
-export function extractPage(html: string): { title: string; description: string; text: string } {
-  const $ = cheerio.load(html);
-  const title = clean($('meta[property="og:title"]').attr('content') || $('title').first().text() || $('h1').first().text() || '');
-  const description = clean($('meta[name="description"]').attr('content') || $('meta[property="og:description"]').attr('content') || '');
-  $('script,style,noscript,svg,iframe,nav,footer,header,form,aside').remove();
-  const root = $('article').first().length ? $('article').first() : $('main').first().length ? $('main').first() : $('body');
-  const parts: string[] = [];
-  root.find('h1,h2,h3,p,li,blockquote').each((_, el) => { const t = clean($(el).text()); if (t.length > 2) parts.push(/^h\d$/.test((el as any).tagName || '') ? `## ${t}` : t); });
-  return { title, description, text: parts.join('\n').slice(0, 3500) };
+/** Extract the readable gist of an HTML page: title, description and body text (≤ 3,500 chars). The page is read in
+ *  the page reader: this rejects with PageUnreadable when it cannot be read, and with a plain Error when the reader
+ *  could not run. */
+export async function extractPage(html: string): Promise<{ title: string; description: string; text: string }> {
+  return readSocialPage(html);
 }
 
 /** Read an article URL to ground a pack. Dev stub never touches the network. */
@@ -94,7 +96,9 @@ export async function readUrl(raw: string): Promise<Grounding> {
   try { r = await get(u); } catch (e: any) { console.error('[social] url read failed', u.hostname, e?.message); throw new RadarError(URL_READ_ERROR); }
   if (r.status >= 400 || !/html|text\/plain/i.test(r.type)) throw new RadarError(URL_READ_ERROR);
   const html = r.body.toString('utf8');
-  const p = /html/i.test(r.type) ? extractPage(html) : { title: '', description: '', text: clean(html).slice(0, 3500) };
+  let p: { title: string; description: string; text: string };
+  try { p = /html/i.test(r.type) ? await extractPage(html) : { title: '', description: '', text: clean(html).slice(0, 3500) }; }
+  catch (e) { if (!(e instanceof PageUnreadable)) throw e; console.error('[social] url read failed', u.hostname, e.message); throw new RadarError(URL_READ_ERROR); }
   if (!p.title && p.text.length < 120) throw new RadarError(URL_READ_ERROR);
   return { headline: p.title || shortHead(u.toString(), 90), brief: [`Page title: ${p.title}`, p.description && `Description: ${p.description}`, `Content:\n${p.text}`].filter(Boolean).join('\n'), link: r.url };
 }

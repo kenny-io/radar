@@ -1,0 +1,8 @@
+{"case":"1 agent, 100,000 rules","kb":1711,"rulesKept":200000,"parseMs":74,"oneCheckMs":4.11,"allowed":true,"timerLateMs":77,"rssMb":128}
+{"case":"50 agents, 10,000 rules","kb":166,"rulesKept":510000,"parseMs":124,"oneCheckMs":1.97,"allowed":true,"timerLateMs":123,"rssMb":120}
+{"case":"150 agents, 8,000 rules","kb":134,"rulesKept":1208000,"parseMs":295,"oneCheckMs":1.66,"allowed":true,"timerLateMs":294,"rssMb":188}
+{"case":"200 agents, 10,000 rules","kb":168,"rulesKept":2010000,"parseMs":468,"oneCheckMs":2,"allowed":true,"timerLateMs":470,"rssMb":249}
+{"case":"400 agents, 10,000 rules","kb":172,"rulesKept":4010000,"parseMs":911,"oneCheckMs":2.15,"allowed":true,"timerLateMs":910,"rssMb":426}
+{"case":"1,000 agents, 10,000 rules","kb":182,"rulesKept":10010000,"parseMs":2630,"oneCheckMs":2.9,"allowed":true,"timerLateMs":2630,"rssMb":916}
+{"case":"3,000 agents, 60,000 rules (1 MB)","heapCapMb":1536,"ended":"exit 134 (out of memory) after 13 s without having parsed it"}
+{"case":"15,000 agents, 15,000 rules (under 500 KB, the cap of the real-cover search)","heapCapMb":1536,"ended":"exit 134 (out of memory) after 21 s without having parsed it"}

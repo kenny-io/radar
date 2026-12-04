@@ -1,0 +1,10 @@
+src/server/services/sameAsBefore.test.ts | exit 0 |  Tests 461 passed (461) |  Duration 25.83s (transform 309ms, setup | load 311.35 309.61 270.75
+src/server/services/realCover/unreadable.test.ts | exit 0 |  Tests 106 passed (106) |  Duration 94.54s (transform 308ms, setup | load 299.19 314.17 277.20
+src/server/services/realCover/unreadable.test.ts | exit 0 |  Tests 106 passed (106) |  Duration 100.44s (transform 392ms, setu | load 288.27 309.52 279.69
+src/server/services/realCover/unreadable.test.ts | exit 0 |  Tests 106 passed (106) |  Duration 92.75s (transform 419ms, setup | load 249.36 298.62 279.15
+src/server/services/realCover/unreadable.test.ts | exit 0 |  Tests 106 passed (106) |  Duration 73.25s (transform 199ms, setup | load 114.88 248.46 261.90
+src/server/services/realCover/unreadable.test.ts | exit 0 |  Tests 106 passed (106) |  Duration 72.65s (transform 205ms, setup | load 51.51 198.46 241.73
+src/server/services/realCover/page.test.ts | exit 0 |  Tests 152 passed (152) |  Duration 750ms (transform 109ms, setup  | load 51.51 198.46 241.73
+src/server/services/realCover/index.test.ts | exit 0 |  Tests 124 passed (124) |  Duration 11.00s (transform 166ms, setup | load 55.03 194.34 239.76
+src/server/services/analysis/pageReader.reads.test.ts | exit 0 |  Tests 6 passed (6) |  Duration 1.13s (transform 58ms, setup 0 | load 58.07 192.66 238.90
+src/server/services/analysis/devsite.test.ts | exit 0 |  Tests 24 passed (24) |  Duration 4.79s (transform 129ms, setup  | load 55.42 189.87 237.64

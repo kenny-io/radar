@@ -1,9 +1,41 @@
 // Reads one page of the business's own site for real covers: what the page calls its subject, and which pictures on
 // it are on the business's own site. No request is made here and nothing is site-specific: only signals any website
 // has (h1, share tags, image alt text, structured data).
-import * as cheerio from 'cheerio';
+// The page is not parsed in this process: a page can keep a parser busy for tens of seconds or end the process (see
+// ../analysis/pageReader.ts), and the owner's action runs in the web process. The page reader's child process gives
+// what the page says: its structured-data entities, its first h1, its og:type, its first <img> and its share images.
+// Everything that is decided is decided here, on that answer: which addresses are the business's own, which files are
+// not pictures of anything, what kind of page it is, whether it is the subject's. A page the reader cannot read
+// rejects with its PageUnreadable, and each caller in ./index.ts says what that means there.
+// What the answer holds is bounded where the work here grows with it: how many entities, images and share images, how
+// long an address, and how long an h1, an entity's name (and all names together) and an alt text (the MAX_COVER_
+// constants of pageReader.ts). A text that reaches its bound was cut, and names nobody. How many types an entity has
+// is not bounded. Within those bounds one item can still cost a millisecond or two (an address on an internationalised
+// host, a name NFKD writes eighteen times as long) and there are up to 10,000 of them, so the loops that work on
+// each item of the answer are paced by time (pacer): once TURN_MS of work have passed, the event loop gets a turn
+// before the next item. A pass that only gathers items into a list or a set is not paced.
 import { ownSiteUrl } from '@/lib/ownSite';
 import { ARTICLE_PATH, LISTING_PATH } from '../analysis/crawl';
+import { MAX_COVER_ALT_CHARS, MAX_COVER_NAME_CHARS, readCoverPage, readShareAddresses, type CoverPageRead } from '../analysis/pageReader';
+
+/** How long this process works on a reader's answer before the event loop gets a turn. */
+export const TURN_MS = 10;
+/** The pace of the loops over a reader's answer, here and in ./index.ts. A loop asks before each item:
+ *  `if (pace.due() && !(await pace.turn())) break;`. `due`: TURN_MS have passed since the last turn, or the budget is
+ *  over. `turn`: the event loop gets a turn; false when the budget is over, and the loop stops with what it has. */
+export interface Pace { due(): boolean; turn(): Promise<boolean> }
+/** By time and not by count: what one item costs is the site's to choose, so no count is small enough. `budget`: the
+ *  signal that ends a search (the automatic one's); without it the loops run to their end. */
+export function pacer(budget?: AbortSignal): Pace {
+  let since = performance.now();
+  return {
+    due: () => !!budget?.aborted || performance.now() - since >= TURN_MS,
+    turn: async () => {
+      if (!budget?.aborted) { await new Promise<void>(resolve => { setImmediate(resolve); }); since = performance.now(); }
+      return !budget?.aborted;
+    },
+  };
+}
 
 /** Lower-cased words of a name: NFKD, combining marks removed, '&' read as 'and', split on anything that is not a
  *  letter or digit. No stemming, no stop words: "611" and "61" are different words. */
@@ -11,6 +43,9 @@ export function nameTokens(s: string): string[] {
   return String(s ?? '').normalize('NFKD').replace(/\p{M}+/gu, '').replace(/&/g, ' and ').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 }
 export const sameTokens = (a: string[], b: string[]) => a.length === b.length && a.every((t, i) => t === b[i]);
+/** An h1 or an entity's name is the subject's name, word for word. One as long as the reader gives at most may have
+ *  been cut there, and what was cut may have been more words: it is nobody's name. */
+const isNamed = (text: string, subject: string[]) => text.length < MAX_COVER_NAME_CHARS && sameTokens(nameTokens(text), subject);
 const startsWith = (list: string[], head: string[]) => head.length > 0 && list.length >= head.length && head.every((t, i) => t === list[i]);
 
 const LEAD_ENDS = [' — ', ' – ', ' - ', ' | ', ' · ', ' • ', ': ', ', '];
@@ -74,66 +109,6 @@ const SKIP_EXT = /\.(svg|gif|ico|avif)$/i;
 const SKIP_WORDS = new Set(['logo', 'favicon', 'icon', 'sprite', 'placeholder', 'avatar', 'default']);
 // A share card by its address, wherever in the path the word is: /og.png, /api/og, /places/x/opengraph-image, /social-card.png.
 const CARD_WORDS = new Set(['opengraph', 'og', 'twitter', 'social', 'share']);
-const SOURCE_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
-const MAX_IMGS = 40;
-
-interface Entity { types: string[]; name: string; images: string[] }
-const text = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
-const typesOf = (v: any): string[] => [v?.['@type']].flat().filter((t): t is string => typeof t === 'string').map(t => t.replace(/^https?:\/\/schema\.org\//i, ''));
-/** `image` as a string, an array, or an object with `url` or `contentUrl`. */
-const imagesOf = (v: unknown): string[] => (Array.isArray(v) ? v.flatMap(imagesOf) : typeof v === 'string' ? [v] : v && typeof v === 'object' ? [text((v as any).url) || text((v as any).contentUrl)] : []).filter(Boolean);
-/** Every entity in the page's JSON-LD blocks, `@graph` included. A block that does not parse is ignored. */
-function entities($: cheerio.CheerioAPI): Entity[] {
-  const out: Entity[] = [];
-  const take = (v: any, depth: number) => {
-    if (!v || typeof v !== 'object' || depth > 3) return;
-    if (Array.isArray(v)) { v.forEach(x => take(x, depth + 1)); return; }
-    if (Array.isArray(v['@graph'])) take(v['@graph'], depth + 1);
-    const types = typesOf(v);
-    if (types.length) out.push({ types, name: text(v.name), images: imagesOf(v.image) });
-  };
-  $('script[type="application/ld+json"]').each((_, el) => { try { take(JSON.parse($(el).text()), 0); } catch { /* not JSON */ } });
-  return out;
-}
-
-type Candidate = { url: string; w: number | null };
-/** `srcset` as its addresses with their width descriptors (null when the candidate has none). */
-function srcset(value: string | undefined): Candidate[] {
-  // An address may contain commas, so it is read up to the next white space; a comma ends a candidate only at the end
-  // of the address or after its descriptor.
-  const s = String(value || '').trim(); const out: Candidate[] = [];
-  for (let i = 0; i < s.length;) {
-    while (i < s.length && /[\s,]/.test(s[i])) i++;
-    let j = i; while (j < s.length && !/\s/.test(s[j])) j++;
-    let url = s.slice(i, j), descriptor = '';
-    if (url.endsWith(',')) { url = url.replace(/,+$/, ''); i = j; }
-    else { const comma = s.indexOf(',', j); const end = comma < 0 ? s.length : comma; descriptor = s.slice(j, end).trim(); i = end + 1; }
-    const m = /^(\d+)w$/.exec(descriptor);
-    if (url) out.push({ url, w: m ? Number(m[1]) : null });
-  }
-  return out;
-}
-/** The address to use for one <img>: from the width-described candidates, the smallest at least 1200 wide, else the
- *  largest; with none, `src`; when `src` is empty or inline data, the lazy-loading attributes. */
-function imgAddress($: cheerio.CheerioAPI, el: any): string {
-  const img = $(el);
-  const sources = img.parent('picture').children('source').toArray().filter(s => { const type = ($(s).attr('type') || '').trim().toLowerCase(); return !type || SOURCE_TYPES.has(type); });
-  const sets = [img.attr('srcset'), img.attr('data-srcset'), ...sources.flatMap(s => [$(s).attr('srcset'), $(s).attr('data-srcset')])].flatMap(srcset);
-  const sized = sets.filter((c): c is { url: string; w: number } => c.w !== null).sort((a, b) => a.w - b.w);
-  if (sized.length) return (sized.find(c => c.w >= 1200) || sized[sized.length - 1]).url;
-  const usable = (v: string | undefined) => { const s = (v || '').trim(); return s && !/^data:/i.test(s) ? s : ''; };
-  return usable(img.attr('src')) || usable(img.attr('data-src')) || usable(img.attr('data-lazy-src')) || usable(img.attr('data-original')) || sets[0]?.url || '';
-}
-
-function shareAddresses($: cheerio.CheerioAPI): string[] {
-  const out: string[] = [];
-  for (const key of ['og:image', 'og:image:secure_url', 'twitter:image', 'twitter:image:src']) {
-    $('meta').each((_, el) => { const m = $(el); if ((m.attr('property') || m.attr('name') || '').trim().toLowerCase() === key) out.push((m.attr('content') || '').trim()); });
-  }
-  $('link[rel]').each((_, el) => { if (($(el).attr('rel') || '').trim().toLowerCase() === 'image_src') out.push(($(el).attr('href') || '').trim()); });
-  return out.filter(Boolean);
-}
-
 /** A file that is not a picture of anything: a format Radar refuses, a logo, icon or stand-in by its file name, or a
  *  share card by any part of its path. */
 function skippedByName(raw: string, pageUrl: string): boolean {
@@ -145,52 +120,65 @@ function skippedByName(raw: string, pageUrl: string): boolean {
   return words(segments[segments.length - 1] || '').some(word => SKIP_WORDS.has(word)) || segments.some(segment => words(segment).some(word => CARD_WORDS.has(word)));
 }
 
-export function readPage(html: string, pageUrl: string, domain: string): PageFacts {
-  const $ = cheerio.load(html);
-  const found = entities($);
-  const specific = found.filter(e => !e.types.some(t => GENERIC.has(t)));
+/** What a page is for real covers, from what the page reader read of it. No parsing and no request. A search whose
+ *  budget ends meanwhile gets the pictures listed so far, and takes nothing after that. */
+export async function pageFacts(read: CoverPageRead, pageUrl: string, domain: string, pace: Pace = pacer()): Promise<PageFacts> {
   let path = '/'; try { path = new URL(pageUrl).pathname || '/'; } catch { /* keep '/' */ }
-  const meta = (key: string) => { let v = ''; $('meta').each((_, el) => { const m = $(el); if (!v && (m.attr('property') || m.attr('name') || '').trim().toLowerCase() === key) v = (m.attr('content') || '').trim(); }); return v; };
-  const types = new Set(found.flatMap(e => e.types));
+  // The reader gives every type an entity has, however many: a page's 3 MB hold 700,000 of them. They are walked at
+  // the pace of everything else here (in one piece they held this process 36 to 45 ms).
+  const specific: CoverPageRead['entities'] = []; const types = new Set<string>();
+  walk: for (const e of read.entities) {
+    let generic = false;
+    for (const t of e.types) { if (pace.due() && !(await pace.turn())) break walk; types.add(t); generic ||= GENERIC.has(t); }
+    if (!generic) specific.push(e);
+  }
 
-  const h1 = $('h1').toArray().map(el => text($(el).text())).find(Boolean) || '';
-  const pictures: PagePicture[] = []; const offSite: string[] = []; const seen = new Set<string>();
+  // The reader gives up to 10,000 structured-data images. Each is looked up, never searched for in the lists: with
+  // `offSite.includes` and `pictures.find`, as this was written when a page had been parsed here anyway, 10,000
+  // images on as many hosts held this process for 0.9 s, and 5,000 given twice each for 0.2 s.
+  const pictures: PagePicture[] = []; const offSite: string[] = []; const hosts = new Set<string>(); const listed = new Map<string, PagePicture>();
   const add = (raw: string, from: PagePicture['from'], alt: string, of?: string) => {
     if (!raw || skippedByName(raw, pageUrl)) return;
     const own = ownSiteUrl(raw, domain, pageUrl);
-    if (!own.ok) { if (own.why === 'off_site' && own.host && !offSite.includes(own.host)) offSite.push(own.host); return; }
+    if (!own.ok) { if (own.why === 'off_site' && own.host && !hosts.has(own.host)) { hosts.add(own.host); offSite.push(own.host); } return; }
     const key = from + ' ' + own.url.href;
     // The same picture again: listed once, with the first alt text any mention of it has.
-    if (seen.has(key)) { const first = pictures.find(p => p.from === from && p.url === own.url.href); if (first && !first.alt && alt) first.alt = alt; return; }
-    seen.add(key); pictures.push({ url: own.url.href, alt, from, ...(of ? { of } : {}) });
+    const first = listed.get(key);
+    if (first) { if (!first.alt && alt) first.alt = alt; return; }
+    const picture: PagePicture = { url: own.url.href, alt, from, ...(of ? { of } : {}) };
+    listed.set(key, picture); pictures.push(picture);
   };
 
-  for (const e of specific) for (const image of e.images.slice(0, 2)) add(image, 'ld', '', e.name || undefined);
-  $('img').slice(0, MAX_IMGS).each((_, el) => {
-    const img = $(el);
-    if (img.closest('header, nav, footer, aside').length) return;
-    if ((img.attr('aria-hidden') || '').trim().toLowerCase() === 'true' || (img.attr('role') || '').trim().toLowerCase() === 'presentation') return;
-    const declared = (v: string | undefined) => (/^\d+(\.\d+)?(px)?$/i.test((v || '').trim()) ? parseFloat(v!) : null);
-    const w = declared(img.attr('width')), h = declared(img.attr('height'));
-    if ((w !== null && w < 200) || (h !== null && h < 200)) return;
-    add(imgAddress($, el), 'img', text(img.attr('alt')));
-  });
-  for (const raw of shareAddresses($)) add(raw, 'share', '');
+  const mentions: Parameters<typeof add>[] = [
+    ...specific.flatMap(e => e.images.map((image): Parameters<typeof add> => [image, 'ld', '', e.name || undefined])),
+    ...read.imgs.map((img): Parameters<typeof add> => [img.address, 'img', img.alt]),
+    ...read.share.map((raw): Parameters<typeof add> => [raw, 'share', '']),
+  ];
+  for (const mention of mentions) { if (pace.due() && !(await pace.turn())) break; add(...mention); }
+  const shareKeys = new Set<string>();
+  for (const raw of read.share) { if (pace.due() && !(await pace.turn())) break; const own = ownSiteUrl(raw, domain, pageUrl); if (own.ok) shareKeys.add(shareKey(own.url.href)); }
 
   return {
-    h1, entityNames: [...new Set(specific.map(e => e.name).filter(Boolean))],
-    article: meta('og:type').toLowerCase() === 'article' || ARTICLE_TYPES.some(t => types.has(t)) || ARTICLE_PATH.test(path),
+    h1: read.h1, entityNames: [...new Set(specific.map(e => e.name).filter(Boolean))],
+    article: read.ogType.toLowerCase() === 'article' || ARTICLE_TYPES.some(t => types.has(t)) || ARTICLE_PATH.test(path),
     listing: listingPath(path) || LISTING_TYPES.some(t => types.has(t)),
-    pictures, offSite,
-    shareKeys: [...new Set(shareAddresses($).flatMap(raw => { const own = ownSiteUrl(raw, domain, pageUrl); return own.ok ? [shareKey(own.url.href)] : []; }))],
+    pictures, offSite, shareKeys: [...shareKeys],
   };
 }
 
+/** Reads a page, in the page reader. Rejects with PageUnreadable when the page cannot be read, and with a plain Error
+ *  when the reader could not run. */
+export async function readPage(html: string, pageUrl: string, domain: string, pace?: Pace): Promise<PageFacts> {
+  return pageFacts(await readCoverPage(html), pageUrl, domain, pace);
+}
+
 /** The own-site share images of a page (owner action only): a share image the home page also carries is the site's
- *  default card, not a picture of anything. */
-export function shareImages(html: string, pageUrl: string, domain: string): string[] {
-  const $ = cheerio.load(html);
-  return [...new Set(shareAddresses($).flatMap(raw => { const own = ownSiteUrl(raw, domain, pageUrl); return own.ok ? [own.url.href] : []; }))];
+ *  default card, not a picture of anything. Read in the page reader, as readPage is. */
+export async function shareImages(html: string, pageUrl: string, domain: string, pace?: Pace): Promise<string[]> {
+  const shared = await readShareAddresses(html); const out = new Set<string>();
+  pace ??= pacer();
+  for (const raw of shared) { if (pace.due() && !(await pace.turn())) break; const own = ownSiteUrl(raw, domain, pageUrl); if (own.ok) out.add(own.url.href); }
+  return [...out];
 }
 /** What two share images are compared by: the host without `www.` and the path. The query string is left out, so a
  *  cache-buster (`/og.png?v=2`) does not make the site's default card look like a page's own. */
@@ -201,26 +189,33 @@ export function shareKey(address: string): string {
 /** The page is the subject's own page: its h1 has the subject's words and no others ("Wasl 611 Tower B" is not the
  *  page for "Wasl 611"). Only a page with no h1 at all may be confirmed by structured data instead, when an entity
  *  that is not generic carries exactly the subject's name. The title never confirms a page. */
-export function namesSubject(page: Pick<PageFacts, 'h1' | 'entityNames'>, subject: string): boolean {
+export async function namesSubject(page: Pick<PageFacts, 'h1' | 'entityNames'>, subject: string, pace: Pace = pacer()): Promise<boolean> {
   const st = nameTokens(subject);
   if (!st.length) return false;
-  if (page.h1) return sameTokens(nameTokens(page.h1), st);
-  return page.entityNames.some(name => sameTokens(nameTokens(name), st));
+  if (page.h1) return isNamed(page.h1, st);
+  for (const name of page.entityNames) { if (pace.due() && !(await pace.turn())) break; if (isNamed(name, st)) return true; }
+  return false;
 }
 
 /** The alt text names the subject and nothing else: the subject's words as a run, and every other word a generic
  *  picture word, or a numeral straight after "photo", "image", "picture" or "pic". "Harbour House Annex · photo 1" is
  *  not a picture of "Harbour House"; nor is "Harbour House Building 2", "Marina Gate 2" for "Marina Gate" or
  *  "1 Hyde Park" for "Hyde Park". An alt that begins "Illustration" is a cover Radar generated and the site
- *  published, not a picture of the subject. */
+ *  published, not a picture of the subject. An alt longer than the reader gives whole was cut there, and what was cut
+ *  may have been more words: it names nobody. It stays the picture's alt all the same, so that a later mention of the
+ *  same picture cannot name it instead. */
 export function altNamesSubject(alt: string, subject: string[]): boolean {
+  if (alt.length > MAX_COVER_ALT_CHARS) return false;
   const words = nameTokens(alt);
   if (!subject.length || words[0] === 'illustration') return false;
   const numeral = (w: string) => /^\p{N}+$/u.test(w);
-  const generic = (i: number) => GENERIC_PICTURE_WORDS.has(words[i]) || (numeral(words[i]) && i > 0 && COUNTED_WORDS.has(words[i - 1]));
-  for (let at = 0; at + subject.length <= words.length; at++) {
-    if (!startsWith(words.slice(at), subject)) continue;
-    if (words.every((_, i) => (i >= at && i < at + subject.length) || generic(i))) return true;
+  const generic = words.map((w, i) => GENERIC_PICTURE_WORDS.has(w) || (numeral(w) && i > 0 && COUNTED_WORDS.has(words[i - 1])));
+  // The run has to cover every word that is not generic, from the first of them to the last, so it can begin in few
+  // places: each word of the alt is looked at once, and the subject's words once for each of those places.
+  let first = generic.indexOf(false), last = generic.lastIndexOf(false);
+  if (first < 0) { first = words.length; last = -1; }
+  for (let at = Math.max(0, last - subject.length + 1); at <= Math.min(first, words.length - subject.length); at++) {
+    if (subject.every((t, i) => t === words[at + i])) return true;
   }
   return false;
 }
@@ -229,22 +224,26 @@ export function altNamesSubject(alt: string, subject: string[]): boolean {
  *  names it and nothing else. Never a share image: nothing ties one to the subject, and a card generated for each
  *  page from its title is common. A tied picture that is also one of the page's share images (`shareKeys`) is listed;
  *  the automatic search takes it only after the home page shows it is not the site's default card. */
-export function subjectPictures(page: PageFacts, subject: string): PagePicture[] {
+export async function subjectPictures(page: PageFacts, subject: string, pace: Pace = pacer()): Promise<PagePicture[]> {
   const st = nameTokens(subject);
   if (!st.length) return [];
-  const ld = page.pictures.filter(p => p.from === 'ld' && !!p.of && sameTokens(nameTokens(p.of), st));
-  const img = page.pictures.filter(p => p.from === 'img' && altNamesSubject(p.alt, st));
+  const ld: PagePicture[] = [], img: PagePicture[] = []; const named = new Map<string, boolean>(); // an entity's name is put into words once, however many pictures it has
+  for (const p of page.pictures) {
+    if (pace.due() && !(await pace.turn())) break;
+    if (p.from === 'ld' && p.of) { let is = named.get(p.of); if (is === undefined) named.set(p.of, is = isNamed(p.of, st)); if (is) ld.push(p); }
+    else if (p.from === 'img' && altNamesSubject(p.alt, st)) img.push(p);
+  }
   return unique([...ld, ...img]);
 }
 
 /** What the owner action tries on a page, best first: the subject's pictures, then every structured-data picture,
  *  then share images (the caller compares those with the home page's before using one), then every <img>. A picture
  *  with no alt text of its own takes the alt of the <img> on the page with the same address. */
-export function ownerPictures(page: PageFacts, subject: string | null): PagePicture[] {
+export async function ownerPictures(page: PageFacts, subject: string | null, pace?: Pace): Promise<PagePicture[]> {
   const from = (kind: PagePicture['from']) => page.pictures.filter(p => p.from === kind);
   const alts = new Map<string, string>();
   for (const p of from('img')) if (p.alt && !alts.has(p.url)) alts.set(p.url, p.alt);
-  return unique([...(subject ? subjectPictures(page, subject) : []), ...from('ld'), ...from('share'), ...from('img')]).map(p => (p.alt ? p : { ...p, alt: alts.get(p.url) || '' }));
+  return unique([...(subject ? await subjectPictures(page, subject, pace) : []), ...from('ld'), ...from('share'), ...from('img')]).map(p => (p.alt ? p : { ...p, alt: alts.get(p.url) || '' }));
 }
 
 /** No address twice; the first mention keeps its place. */

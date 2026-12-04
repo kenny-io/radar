@@ -1,0 +1,324 @@
+base: /private/tmp/claude-501/-Users-ekene-Downloads-design-handoff-radar-radar-push--claude-worktrees-vigorous-bun-88cc86/74348391-9366-4fc3-9e2f-a9f6b1969046/scratchpad/qa2/qa-base
+branch: /Users/ekene/Downloads/design_handoff_radar/radar-push/.claude/worktrees/vigorous-bun-88cc86
+cases: 364 (page 44, owner 26, auto 37, social 24, url 22, link 211)
+values compared: 283489
+differences: 319 in 17 cases
+{"case":"page :: bound: 5,001 entities, the last an article","at":".facts.entityNames.5000","base":"\"Last\""}
+{"case":"page :: bound: 5,001 entities, the last an article","at":".facts.article","base":"true","branch":"false"}
+{"case":"page :: bound: 5,001 entities, the last an article","at":".facts.pictures.10000","base":"{\"url\":\"https://acme.example/m/last.jpg\",\"alt\":\"\",\"from\":\"ld\",\"of\":\"Last\"}"}
+{"case":"page :: bound: 5,001 entities, the last the subject with its picture","at":".facts.entityNames.5000","base":"\"Acme Tower\""}
+{"case":"page :: bound: 5,001 entities, the last the subject with its picture","at":".facts.pictures.10000","base":"{\"url\":\"https://acme.example/m/acme-tower.jpg\",\"alt\":\"\",\"from\":\"ld\",\"of\":\"Acme Tower\"}"}
+{"case":"page :: bound: 5,001 entities, the last a listing type","at":".facts.entityNames.5000","base":"\"All\""}
+{"case":"page :: bound: 5,001 entities, the last a listing type","at":".facts.listing","base":"true","branch":"false"}
+{"case":"page :: bound: 5,002 blocks of one entity","at":".facts.entityNames.5000","base":"\"Block 5000\""}
+{"case":"page :: bound: 5,002 blocks of one entity","at":".facts.entityNames.5001","base":"\"Block 5001\""}
+{"case":"page :: bound: 5,002 blocks of one entity","at":".facts.pictures.5000","base":"{\"url\":\"https://acme.example/m/b-5000.jpg\",\"alt\":\"\",\"from\":\"ld\",\"of\":\"Block 5000\"}"}
+{"case":"page :: bound: 5,002 blocks of one entity","at":".facts.pictures.5001","base":"{\"url\":\"https://acme.example/m/b-5001.jpg\",\"alt\":\"\",\"from\":\"ld\",\"of\":\"Block 5001\"}"}
+{"case":"page :: bound: 200 share images on other hosts, then one on the site","at":".facts.pictures.0","base":"{\"url\":\"https://acme.example/cards/own.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 200 share images on other hosts, then one on the site","at":".facts.shareKeys.0","base":"\"acme.example/cards/own.jpg\""}
+{"case":"page :: bound: 200 share images on other hosts, then one on the site","at":".share.0","base":"\"https://acme.example/cards/own.jpg\""}
+{"case":"page :: bound: 200 share images on other hosts, then one on the site as twitter:image","at":".facts.pictures.0","base":"{\"url\":\"https://acme.example/cards/own.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 200 share images on other hosts, then one on the site as twitter:image","at":".facts.shareKeys.0","base":"\"acme.example/cards/own.jpg\""}
+{"case":"page :: bound: 200 share images on other hosts, then one on the site as twitter:image","at":".share.0","base":"\"https://acme.example/cards/own.jpg\""}
+{"case":"page :: bound: 201 own share images","at":".facts.pictures.200","base":"{\"url\":\"https://acme.example/cards/200.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 201 own share images","at":".facts.shareKeys.200","base":"\"acme.example/cards/200.jpg\""}
+{"case":"page :: bound: 201 own share images","at":".share.200","base":"\"https://acme.example/cards/200.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.200","base":"{\"url\":\"https://acme.example/cards/200.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.201","base":"{\"url\":\"https://acme.example/cards/201.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.202","base":"{\"url\":\"https://acme.example/cards/202.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.203","base":"{\"url\":\"https://acme.example/cards/203.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.204","base":"{\"url\":\"https://acme.example/cards/204.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.205","base":"{\"url\":\"https://acme.example/cards/205.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.206","base":"{\"url\":\"https://acme.example/cards/206.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.207","base":"{\"url\":\"https://acme.example/cards/207.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.208","base":"{\"url\":\"https://acme.example/cards/208.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.209","base":"{\"url\":\"https://acme.example/cards/209.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.210","base":"{\"url\":\"https://acme.example/cards/210.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.211","base":"{\"url\":\"https://acme.example/cards/211.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.212","base":"{\"url\":\"https://acme.example/cards/212.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.213","base":"{\"url\":\"https://acme.example/cards/213.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.214","base":"{\"url\":\"https://acme.example/cards/214.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.215","base":"{\"url\":\"https://acme.example/cards/215.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.216","base":"{\"url\":\"https://acme.example/cards/216.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.217","base":"{\"url\":\"https://acme.example/cards/217.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.218","base":"{\"url\":\"https://acme.example/cards/218.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.219","base":"{\"url\":\"https://acme.example/cards/219.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.220","base":"{\"url\":\"https://acme.example/cards/220.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.221","base":"{\"url\":\"https://acme.example/cards/221.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.222","base":"{\"url\":\"https://acme.example/cards/222.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.223","base":"{\"url\":\"https://acme.example/cards/223.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.224","base":"{\"url\":\"https://acme.example/cards/224.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.225","base":"{\"url\":\"https://acme.example/cards/225.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.226","base":"{\"url\":\"https://acme.example/cards/226.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.227","base":"{\"url\":\"https://acme.example/cards/227.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.228","base":"{\"url\":\"https://acme.example/cards/228.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.229","base":"{\"url\":\"https://acme.example/cards/229.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.230","base":"{\"url\":\"https://acme.example/cards/230.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.231","base":"{\"url\":\"https://acme.example/cards/231.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.232","base":"{\"url\":\"https://acme.example/cards/232.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.233","base":"{\"url\":\"https://acme.example/cards/233.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.234","base":"{\"url\":\"https://acme.example/cards/234.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.235","base":"{\"url\":\"https://acme.example/cards/235.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.236","base":"{\"url\":\"https://acme.example/cards/236.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.237","base":"{\"url\":\"https://acme.example/cards/237.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.238","base":"{\"url\":\"https://acme.example/cards/238.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.239","base":"{\"url\":\"https://acme.example/cards/239.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.240","base":"{\"url\":\"https://acme.example/cards/240.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.241","base":"{\"url\":\"https://acme.example/cards/241.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.242","base":"{\"url\":\"https://acme.example/cards/242.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.243","base":"{\"url\":\"https://acme.example/cards/243.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.244","base":"{\"url\":\"https://acme.example/cards/244.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.245","base":"{\"url\":\"https://acme.example/cards/245.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.246","base":"{\"url\":\"https://acme.example/cards/246.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.247","base":"{\"url\":\"https://acme.example/cards/247.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.248","base":"{\"url\":\"https://acme.example/cards/248.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.249","base":"{\"url\":\"https://acme.example/cards/249.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.250","base":"{\"url\":\"https://acme.example/cards/250.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.251","base":"{\"url\":\"https://acme.example/cards/251.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.252","base":"{\"url\":\"https://acme.example/cards/252.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.253","base":"{\"url\":\"https://acme.example/cards/253.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.254","base":"{\"url\":\"https://acme.example/cards/254.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.255","base":"{\"url\":\"https://acme.example/cards/255.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.256","base":"{\"url\":\"https://acme.example/cards/256.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.257","base":"{\"url\":\"https://acme.example/cards/257.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.258","base":"{\"url\":\"https://acme.example/cards/258.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.pictures.259","base":"{\"url\":\"https://acme.example/cards/259.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.200","base":"\"acme.example/cards/200.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.201","base":"\"acme.example/cards/201.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.202","base":"\"acme.example/cards/202.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.203","base":"\"acme.example/cards/203.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.204","base":"\"acme.example/cards/204.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.205","base":"\"acme.example/cards/205.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.206","base":"\"acme.example/cards/206.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.207","base":"\"acme.example/cards/207.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.208","base":"\"acme.example/cards/208.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.209","base":"\"acme.example/cards/209.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.210","base":"\"acme.example/cards/210.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.211","base":"\"acme.example/cards/211.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.212","base":"\"acme.example/cards/212.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.213","base":"\"acme.example/cards/213.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.214","base":"\"acme.example/cards/214.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.215","base":"\"acme.example/cards/215.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.216","base":"\"acme.example/cards/216.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.217","base":"\"acme.example/cards/217.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.218","base":"\"acme.example/cards/218.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.219","base":"\"acme.example/cards/219.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.220","base":"\"acme.example/cards/220.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.221","base":"\"acme.example/cards/221.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.222","base":"\"acme.example/cards/222.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.223","base":"\"acme.example/cards/223.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.224","base":"\"acme.example/cards/224.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.225","base":"\"acme.example/cards/225.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.226","base":"\"acme.example/cards/226.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.227","base":"\"acme.example/cards/227.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.228","base":"\"acme.example/cards/228.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.229","base":"\"acme.example/cards/229.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.230","base":"\"acme.example/cards/230.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.231","base":"\"acme.example/cards/231.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.232","base":"\"acme.example/cards/232.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.233","base":"\"acme.example/cards/233.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.234","base":"\"acme.example/cards/234.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.235","base":"\"acme.example/cards/235.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.236","base":"\"acme.example/cards/236.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.237","base":"\"acme.example/cards/237.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.238","base":"\"acme.example/cards/238.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.239","base":"\"acme.example/cards/239.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.240","base":"\"acme.example/cards/240.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.241","base":"\"acme.example/cards/241.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.242","base":"\"acme.example/cards/242.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.243","base":"\"acme.example/cards/243.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.244","base":"\"acme.example/cards/244.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.245","base":"\"acme.example/cards/245.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.246","base":"\"acme.example/cards/246.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.247","base":"\"acme.example/cards/247.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.248","base":"\"acme.example/cards/248.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.249","base":"\"acme.example/cards/249.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.250","base":"\"acme.example/cards/250.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.251","base":"\"acme.example/cards/251.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.252","base":"\"acme.example/cards/252.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.253","base":"\"acme.example/cards/253.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.254","base":"\"acme.example/cards/254.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.255","base":"\"acme.example/cards/255.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.256","base":"\"acme.example/cards/256.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.257","base":"\"acme.example/cards/257.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.258","base":"\"acme.example/cards/258.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".facts.shareKeys.259","base":"\"acme.example/cards/259.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.200","base":"\"https://acme.example/cards/200.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.201","base":"\"https://acme.example/cards/201.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.202","base":"\"https://acme.example/cards/202.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.203","base":"\"https://acme.example/cards/203.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.204","base":"\"https://acme.example/cards/204.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.205","base":"\"https://acme.example/cards/205.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.206","base":"\"https://acme.example/cards/206.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.207","base":"\"https://acme.example/cards/207.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.208","base":"\"https://acme.example/cards/208.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.209","base":"\"https://acme.example/cards/209.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.210","base":"\"https://acme.example/cards/210.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.211","base":"\"https://acme.example/cards/211.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.212","base":"\"https://acme.example/cards/212.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.213","base":"\"https://acme.example/cards/213.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.214","base":"\"https://acme.example/cards/214.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.215","base":"\"https://acme.example/cards/215.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.216","base":"\"https://acme.example/cards/216.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.217","base":"\"https://acme.example/cards/217.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.218","base":"\"https://acme.example/cards/218.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.219","base":"\"https://acme.example/cards/219.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.220","base":"\"https://acme.example/cards/220.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.221","base":"\"https://acme.example/cards/221.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.222","base":"\"https://acme.example/cards/222.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.223","base":"\"https://acme.example/cards/223.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.224","base":"\"https://acme.example/cards/224.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.225","base":"\"https://acme.example/cards/225.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.226","base":"\"https://acme.example/cards/226.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.227","base":"\"https://acme.example/cards/227.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.228","base":"\"https://acme.example/cards/228.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.229","base":"\"https://acme.example/cards/229.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.230","base":"\"https://acme.example/cards/230.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.231","base":"\"https://acme.example/cards/231.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.232","base":"\"https://acme.example/cards/232.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.233","base":"\"https://acme.example/cards/233.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.234","base":"\"https://acme.example/cards/234.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.235","base":"\"https://acme.example/cards/235.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.236","base":"\"https://acme.example/cards/236.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.237","base":"\"https://acme.example/cards/237.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.238","base":"\"https://acme.example/cards/238.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.239","base":"\"https://acme.example/cards/239.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.240","base":"\"https://acme.example/cards/240.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.241","base":"\"https://acme.example/cards/241.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.242","base":"\"https://acme.example/cards/242.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.243","base":"\"https://acme.example/cards/243.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.244","base":"\"https://acme.example/cards/244.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.245","base":"\"https://acme.example/cards/245.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.246","base":"\"https://acme.example/cards/246.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.247","base":"\"https://acme.example/cards/247.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.248","base":"\"https://acme.example/cards/248.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.249","base":"\"https://acme.example/cards/249.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.250","base":"\"https://acme.example/cards/250.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.251","base":"\"https://acme.example/cards/251.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.252","base":"\"https://acme.example/cards/252.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.253","base":"\"https://acme.example/cards/253.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.254","base":"\"https://acme.example/cards/254.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.255","base":"\"https://acme.example/cards/255.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.256","base":"\"https://acme.example/cards/256.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.257","base":"\"https://acme.example/cards/257.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.258","base":"\"https://acme.example/cards/258.jpg\""}
+{"case":"page :: bound: 260 own share images","at":".share.259","base":"\"https://acme.example/cards/259.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.100","base":"{\"url\":\"https://acme.example/cards/100.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.101","base":"{\"url\":\"https://acme.example/cards/101.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.102","base":"{\"url\":\"https://acme.example/cards/102.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.103","base":"{\"url\":\"https://acme.example/cards/103.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.104","base":"{\"url\":\"https://acme.example/cards/104.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.105","base":"{\"url\":\"https://acme.example/cards/105.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.106","base":"{\"url\":\"https://acme.example/cards/106.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.107","base":"{\"url\":\"https://acme.example/cards/107.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.108","base":"{\"url\":\"https://acme.example/cards/108.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.109","base":"{\"url\":\"https://acme.example/cards/109.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.110","base":"{\"url\":\"https://acme.example/cards/110.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.111","base":"{\"url\":\"https://acme.example/cards/111.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.112","base":"{\"url\":\"https://acme.example/cards/112.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.113","base":"{\"url\":\"https://acme.example/cards/113.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.114","base":"{\"url\":\"https://acme.example/cards/114.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.115","base":"{\"url\":\"https://acme.example/cards/115.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.116","base":"{\"url\":\"https://acme.example/cards/116.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.117","base":"{\"url\":\"https://acme.example/cards/117.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.118","base":"{\"url\":\"https://acme.example/cards/118.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.119","base":"{\"url\":\"https://acme.example/cards/119.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.120","base":"{\"url\":\"https://acme.example/cards/120.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.121","base":"{\"url\":\"https://acme.example/cards/121.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.122","base":"{\"url\":\"https://acme.example/cards/122.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.123","base":"{\"url\":\"https://acme.example/cards/123.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.pictures.124","base":"{\"url\":\"https://acme.example/cards/124.jpg\",\"alt\":\"\",\"from\":\"share\"}"}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.100","base":"\"acme.example/cards/100.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.101","base":"\"acme.example/cards/101.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.102","base":"\"acme.example/cards/102.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.103","base":"\"acme.example/cards/103.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.104","base":"\"acme.example/cards/104.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.105","base":"\"acme.example/cards/105.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.106","base":"\"acme.example/cards/106.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.107","base":"\"acme.example/cards/107.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.108","base":"\"acme.example/cards/108.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.109","base":"\"acme.example/cards/109.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.110","base":"\"acme.example/cards/110.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.111","base":"\"acme.example/cards/111.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.112","base":"\"acme.example/cards/112.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.113","base":"\"acme.example/cards/113.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.114","base":"\"acme.example/cards/114.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.115","base":"\"acme.example/cards/115.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.116","base":"\"acme.example/cards/116.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.117","base":"\"acme.example/cards/117.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.118","base":"\"acme.example/cards/118.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.119","base":"\"acme.example/cards/119.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.120","base":"\"acme.example/cards/120.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.121","base":"\"acme.example/cards/121.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.122","base":"\"acme.example/cards/122.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.123","base":"\"acme.example/cards/123.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".facts.shareKeys.124","base":"\"acme.example/cards/124.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.100","base":"\"https://acme.example/cards/100.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.101","base":"\"https://acme.example/cards/101.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.102","base":"\"https://acme.example/cards/102.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.103","base":"\"https://acme.example/cards/103.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.104","base":"\"https://acme.example/cards/104.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.105","base":"\"https://acme.example/cards/105.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.106","base":"\"https://acme.example/cards/106.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.107","base":"\"https://acme.example/cards/107.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.108","base":"\"https://acme.example/cards/108.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.109","base":"\"https://acme.example/cards/109.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.110","base":"\"https://acme.example/cards/110.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.111","base":"\"https://acme.example/cards/111.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.112","base":"\"https://acme.example/cards/112.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.113","base":"\"https://acme.example/cards/113.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.114","base":"\"https://acme.example/cards/114.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.115","base":"\"https://acme.example/cards/115.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.116","base":"\"https://acme.example/cards/116.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.117","base":"\"https://acme.example/cards/117.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.118","base":"\"https://acme.example/cards/118.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.119","base":"\"https://acme.example/cards/119.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.120","base":"\"https://acme.example/cards/120.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.121","base":"\"https://acme.example/cards/121.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.122","base":"\"https://acme.example/cards/122.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.123","base":"\"https://acme.example/cards/123.jpg\""}
+{"case":"page :: bound: 250 share tags that are 150 addresses written two ways","at":".share.124","base":"\"https://acme.example/cards/124.jpg\""}
+{"case":"owner :: a page with 5,001 entities, the subject’s picture last","at":".result.src","base":"\"https://acme.example/m/acme-tower.jpg\"","branch":"\"https://acme.example/m/e-0.jpg\""}
+{"case":"owner :: a page with 5,001 entities, the subject’s picture last","at":".result.w","base":"1200","branch":"1300"}
+{"case":"owner :: a page with 5,001 entities, the subject’s picture last","at":".result.h","base":"630","branch":"700"}
+{"case":"owner :: a page with 5,001 entities, the subject’s picture last","at":".result.png","base":"\"caa86075830615fc\"","branch":"\"d6f5c8de434e188a\""}
+{"case":"owner :: a page with 5,001 entities, the subject’s picture last","at":".asked.1","base":"\"https://acme.example/m/acme-tower.jpg\"","branch":"\"https://acme.example/m/e-0.jpg\""}
+{"case":"owner :: a page with 200 share images elsewhere and its own after them","at":".result.page","base":"\"https://acme.example/places/acme-tower\""}
+{"case":"owner :: a page with 200 share images elsewhere and its own after them","at":".result.src","base":"\"https://acme.example/cards/own.jpg\""}
+{"case":"owner :: a page with 200 share images elsewhere and its own after them","at":".result.w","base":"1200"}
+{"case":"owner :: a page with 200 share images elsewhere and its own after them","at":".result.h","base":"630"}
+{"case":"owner :: a page with 200 share images elsewhere and its own after them","at":".result.fit","base":"\"crop\""}
+{"case":"owner :: a page with 200 share images elsewhere and its own after them","at":".result.alt","base":"\"\""}
+{"case":"owner :: a page with 200 share images elsewhere and its own after them","at":".result.png","base":"\"caa86075830615fc\""}
+{"case":"owner :: a page with 200 share images elsewhere and its own after them","at":".result.threw","branch":"\"SitePictureError\""}
+{"case":"owner :: a page with 200 share images elsewhere and its own after them","at":".result.code","branch":"\"off_site_picture\""}
+{"case":"owner :: a page with 200 share images elsewhere and its own after them","at":".result.host","branch":"\"cdn0.other.example\""}
+{"case":"owner :: a page with 200 share images elsewhere and its own after them","at":".result.status","branch":"null"}
+{"case":"owner :: a page with 200 share images elsewhere and its own after them","at":".result.reason","branch":"null"}
+{"case":"owner :: a page with 200 share images elsewhere and its own after them","at":".result.message","branch":"\"off_site_picture\""}
+{"case":"owner :: a page with 200 share images elsewhere and its own after them","at":".asked.1","base":"\"https://acme.example/\""}
+{"case":"owner :: a page with 200 share images elsewhere and its own after them","at":".asked.2","base":"\"https://acme.example/cards/own.jpg\""}
+{"case":"owner :: a share image the home page carries as its 201st","at":".result.threw","base":"\"SitePictureError\""}
+{"case":"owner :: a share image the home page carries as its 201st","at":".result.code","base":"\"no_picture\""}
+{"case":"owner :: a share image the home page carries as its 201st","at":".result.host","base":"null"}
+{"case":"owner :: a share image the home page carries as its 201st","at":".result.status","base":"null"}
+{"case":"owner :: a share image the home page carries as its 201st","at":".result.reason","base":"null"}
+{"case":"owner :: a share image the home page carries as its 201st","at":".result.message","base":"\"no_picture\""}
+{"case":"owner :: a share image the home page carries as its 201st","at":".result.page","branch":"\"https://acme.example/places/acme-tower\""}
+{"case":"owner :: a share image the home page carries as its 201st","at":".result.src","branch":"\"https://acme.example/cards/200.jpg\""}
+{"case":"owner :: a share image the home page carries as its 201st","at":".result.w","branch":"1200"}
+{"case":"owner :: a share image the home page carries as its 201st","at":".result.h","branch":"630"}
+{"case":"owner :: a share image the home page carries as its 201st","at":".result.fit","branch":"\"crop\""}
+{"case":"owner :: a share image the home page carries as its 201st","at":".result.alt","branch":"\"\""}
+{"case":"owner :: a share image the home page carries as its 201st","at":".result.png","branch":"\"caa86075830615fc\""}
+{"case":"owner :: a share image the home page carries as its 201st","at":".asked.2","branch":"\"https://acme.example/cards/200.jpg\""}
+{"case":"auto :: bound: nested locs come to 3,145,728 characters less the page’s own, then the page","at":".result.picture","base":"null","branch":"{\"page\":\"https://acme.example/places/acme-tower\",\"src\":\"https://acme.example/media/acme-tower/hero.jpg\",\"w\":1600,\"h\":900,\"fit\":\"crop\",\"alt\":\"\",\"png\":\"94314b5ed2cadbca\"}"}
+{"case":"auto :: bound: nested locs come to 3,145,728 characters less the page’s own, then the page","at":".result.searched","base":"false","branch":"true"}
+{"case":"auto :: bound: nested locs come to 3,145,728 characters less the page’s own, then the page","at":".asked.2","branch":"\"https://acme.example/places/acme-tower\""}
+{"case":"auto :: bound: nested locs come to 3,145,728 characters less the page’s own, then the page","at":".asked.3","branch":"\"https://acme.example/media/acme-tower/hero.jpg\""}
+{"case":"auto :: bound: nested locs come to one character more, then the page","at":".result.searched","base":"false","branch":"true"}
+{"case":"auto :: bound: nested locs come to 2,000,000 characters, then the page","at":".result.searched","base":"false","branch":"true"}
+{"case":"auto :: candidate: 5,001 entities, the subject’s last, no h1","at":".result.picture","base":"{\"page\":\"https://acme.example/places/acme-tower\",\"src\":\"https://acme.example/m/acme-tower.jpg\",\"w\":1200,\"h\":630,\"fit\":\"crop\",\"alt\":\"\",\"png\":\"caa86075830615fc\"}","branch":"null"}
+{"case":"auto :: candidate: 5,001 entities, the subject’s last, no h1","at":".asked.2","base":"\"https://acme.example/m/acme-tower.jpg\""}
+{"case":"auto :: candidate: 5,001 entities, the last makes it an article","at":".result.picture","base":"null","branch":"{\"page\":\"https://acme.example/places/acme-tower\",\"src\":\"https://acme.example/m/tied.jpg\",\"w\":1200,\"h\":630,\"fit\":\"crop\",\"alt\":\"Acme Tower\",\"png\":\"caa86075830615fc\"}"}
+{"case":"auto :: candidate: 5,001 entities, the last makes it an article","at":".asked.2","branch":"\"https://acme.example/m/tied.jpg\""}

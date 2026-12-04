@@ -32,7 +32,7 @@ describe('the stub site’s places', () => {
       expect(home).not.toContain('/places/');
       const r = await devFetch(`https://${domain}/places/${place.slug}`);
       expect(r).toMatchObject({ status: 200, type: 'text/html; charset=utf-8' });
-      const page = readPage(r.body.toString(), `https://${domain}/places/${place.slug}`, domain);
+      const page = await readPage(r.body.toString(), `https://${domain}/places/${place.slug}`, domain);
       expect(page).toMatchObject({ h1: place.name, entityNames: place.picture ? [place.name] : [] });
       expect(page).toMatchObject({ article: false, listing: false, offSite: [] });
       const picture = `https://${domain}/media/${place.slug}.png`;
@@ -101,10 +101,10 @@ describe('real covers against the stub site, offline', () => {
     expect((await owner(at('/media/harbour-house.png'))).alt).toBe(''); // a picture address has no page to take an alt from
   });
   it('automatic: on the Annex page nothing is tied to "Harbour House", by its name or by its photo’s alt text', async () => {
-    const annex = readPage((await devFetch(at('/places/harbour-house-annex'))).body.toString(), at('/places/harbour-house-annex'), DOMAIN);
-    expect(namesSubject(annex, 'Harbour House')).toBe(false);
-    expect(subjectPictures(annex, 'Harbour House')).toEqual([]);
-    expect(subjectPictures(annex, 'Harbour House Annex').map(p => p.url)).toEqual([at('/media/harbour-house-annex.png')]); // tied twice over, listed once
+    const annex = await readPage((await devFetch(at('/places/harbour-house-annex'))).body.toString(), at('/places/harbour-house-annex'), DOMAIN);
+    expect(await namesSubject(annex, 'Harbour House')).toBe(false);
+    expect(await subjectPictures(annex, 'Harbour House')).toEqual([]);
+    expect((await subjectPictures(annex, 'Harbour House Annex')).map(p => p.url)).toEqual([at('/media/harbour-house-annex.png')]); // tied twice over, listed once
   });
   it('automatic: a place the site has no page for, and a site that cannot be reached', async () => {
     expect(await auto('Harbour Lodge')).toEqual({ picture: null, searched: true });

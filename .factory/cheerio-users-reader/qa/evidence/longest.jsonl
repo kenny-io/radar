@@ -1,0 +1,5 @@
+{"case":"automatic: four sitemaps that stall","ms":20688,"outcome":"no picture, searched: false","reader":["timed_out","timed_out","timed_out","timed_out"],"lateMs":15.8,"loopMaxMs":25.8}
+{"case":"automatic: two candidate pages that stall","ms":10330,"outcome":"no picture, searched: true","reader":["timed_out","timed_out"],"lateMs":2.9,"loopMaxMs":12.9}
+{"case":"automatic: home page stalls, then the second candidate stalls","ms":10316,"outcome":"no picture, searched: false","reader":["timed_out","timed_out"],"lateMs":2.6,"loopMaxMs":12.6}
+{"case":"owner: the home page stalls","ms":5161,"outcome":"SitePictureError(no_picture): no_picture","reader":["timed_out"],"lateMs":10.3,"loopMaxMs":20.3}
+{"case":"owner: the page ends two readers","ms":4409,"outcome":"SitePictureError(no_picture): no_picture","reader":["crashed"],"lateMs":9.7,"loopMaxMs":19.7}
