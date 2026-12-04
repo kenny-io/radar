@@ -1,16 +1,18 @@
 // Actions for the Content Calendar (01-screens.md §5, 02-system.md §6).
 import { defaultArticleImageStyle } from '@/server/services/images';
 import { z } from 'zod';
-import { and, eq, inArray, ne } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, ne } from 'drizzle-orm';
 import { action, type ActionMap } from './define';
 import { db, schema } from '../db';
 import { enqueue } from '../jobs/queue';
 import { RadarError, notFound } from '../errors';
-import { calendarSettingsOf, entryFromRow, laterV } from '../workspace';
+import { bizToday, calendarSettingsOf, entryFromRow, laterV } from '../workspace';
 import { alternativesFor } from '../services/calendar/alternatives';
+import { rollForward } from '../services/calendar/rollForward';
+import { OVERDUE } from '@/features/calendar/month';
 import { ENTRY_TYPES } from '@/lib/constants';
 import { kwIntentHeuristic } from '@/lib/constants';
-import { slugify } from '@/lib/format';
+import { addDays, slugify } from '@/lib/format';
 import type { Keyword, Profile } from '@/lib/types';
 import { resolveCalendarForEntries } from '../services/lifecycle/engagement';
 
@@ -26,8 +28,10 @@ async function entryRow(bid: string, id: string) {
 }
 
 export const actions: ActionMap = {
-  /** Save the settings for this calendar and start research (job `calendar.generate`, ref = businessId). */
-  'calendar.generate': action({ input: z.object({ settings: Settings, keep: z.boolean().optional() }), run: async (ctx, { settings, keep }) => {
+  /** Save the settings for this calendar and start research (job `calendar.generate`, ref = businessId). A start date
+   *  before tomorrow (workspace timezone) becomes tomorrow, so a calendar never schedules into the past (CM-9). */
+  'calendar.generate': action({ input: z.object({ settings: Settings, keep: z.boolean().optional() }), run: async (ctx, { settings: asked, keep }) => {
+    const tomorrow = addDays(bizToday(ctx.biz), 1); const settings = asked.start < tomorrow ? { ...asked, start: tomorrow } : asked;
     await db.update(schema.businesses).set({ calendarSettings: settings }).where(eq(schema.businesses.id, ctx.bid));
     const jobId = await enqueue('calendar.generate', { settings, keep: !!keep }, { businessId: ctx.bid, ref: ctx.bid, singletonKey: 'cal-gen:' + ctx.bid, maxAttempts: 2 });
     return { jobId };
@@ -42,14 +46,32 @@ export const actions: ActionMap = {
     return { ok: true };
   } }),
 
+  /** Proposed topics dated today or later (CM-10); past ones are left for "Move to <Month>". */
   'calendar.approveAll': action({ input: z.object({}).optional(), run: async (ctx) => {
+    const today = bizToday(ctx.biz);
     const r = await db.transaction(async tx => {
-      const rows = await tx.update(E).set({ status: 'approved', autopilotActivationId: null }).where(and(eq(E.businessId, ctx.bid), eq(E.status, 'proposed'))).returning({ id: E.id });
+      const rows = await tx.update(E).set({ status: 'approved', autopilotActivationId: null }).where(and(eq(E.businessId, ctx.bid), eq(E.status, 'proposed'), gte(E.date, today))).returning({ id: E.id });
       await resolveCalendarForEntries(tx, ctx.bid, rows.map(r => r.id));
       return rows;
     });
 
     return { count: r.length };
+  } }),
+
+  /** "Move to <Month>" (CM-8): unpublished articles on dates before today take the next open cadence slots from tomorrow,
+   *  oldest first. Every row of the business is locked so the occupied dates can't change underneath; drafting, scheduled,
+   *  publishing and published rows never move. Status, article and activation are unchanged. */
+  'calendar.rollForward': action({ input: z.object({}).optional(), run: async (ctx) => {
+    const today = bizToday(ctx.biz);
+    const moves = await db.transaction(async tx => {
+      const rows = await tx.select({ id: E.id, date: E.date, status: E.status }).from(E).where(eq(E.businessId, ctx.bid)).orderBy(asc(E.date), asc(E.id)).for('update');
+      const overdue = rows.filter(r => String(r.date) < today && (OVERDUE as readonly string[]).includes(r.status)).map(r => ({ id: r.id, date: String(r.date) }));
+      const ids = new Set(overdue.map(o => o.id));
+      const ms = rollForward(overdue, rows.filter(r => !ids.has(r.id)).map(r => String(r.date)), calendarSettingsOf(ctx.biz), addDays(today, 1));
+      for (const m of ms) await tx.update(E).set({ date: m.to }).where(and(eq(E.id, m.id), eq(E.businessId, ctx.bid)));
+      return ms;
+    });
+    return { moves };
   } }),
 
   /** approved ("Scheduled") → proposed */
