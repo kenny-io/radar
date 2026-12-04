@@ -8,9 +8,9 @@ Repository: worktree `.claude/worktrees/post-image-download-size-5ca656`, branch
 | ENG-1 backend | factory-engineer | PM-1 | `src/server/**`, `src/lib/publishingFailure.ts`, `drizzle/**`, `DIVERGENCES.md` | verified by PM rerun (`2a16ea03`) | PR-1 to PR-6, PR-8 to PR-11 |
 | ENG-2 UI | factory-engineer | PM-1 | `src/features/**` | verified by PM rerun (`2a16ea03`) | PR-3, PR-4, PR-7 |
 | QA-1 independent verification, including a real browser | factory-qa | integrated `2a16ea03` | `.factory/github-pr-merge-state/qa/` only | done on `8f368a3a`: no blocker or major; minor D1–D4 (`qa/qa-1.md`) | all |
-| PM-3 fix D1 (failed Check now read as success) and D2 (double toast); D3 accepted (matches the existing failed item); D4 intended | PM | QA-1 | `actions/publishing.ts`, `PullRequest.tsx` and tests | review | PR-5, PR-7 |
-| QA-2 recheck D1, D2 in a real browser | factory-qa | PM-3 | `qa/` only | active | PR-5, PR-7 |
-| PM-2 PR | PM | QA-1 | | planned | |
+| PM-3 fix D1 (failed Check now read as success) and D2 (double toast); D3 accepted (matches the existing failed item); D4 intended | PM | QA-1 | `actions/publishing.ts`, `PullRequest.tsx` and tests | verified (`9c2609aa`) | PR-5, PR-7 |
+| QA-2 recheck D1, D2 in a real browser | factory-qa | PM-3 | `qa/` only | pass on `9c2609aa` | PR-5, PR-7 |
+| PM-2 PR kenny-io/radar#77 | PM | QA-2 | | ready for review; release-ready on `9c2609aa`; merge by the parent session | |
 
 ## Decisions made during build (accepted by the PM)
 
@@ -34,4 +34,4 @@ Repository: worktree `.claude/worktrees/post-image-download-size-5ca656`, branch
 - Publish again against real GitHub (new PR on a branch whose PR was closed) is unverified; only mocks and the stub were used.
 - Each check job bumps the business rev and writes an automatic `job.publish.checkReview` event. That is acceptable at current volume (two GitHub businesses); worth trimming if GitHub publishing grows.
 
-Next action: QA-2 recheck, then mark PR #77 ready for review. The merge is done by the parent session on the owner's direct instruction.
+Next action: the parent session merges #77 on the owner's direct instruction and checks the Railway web and worker deploys.

@@ -123,3 +123,35 @@ None are blockers.
 ## Recommendation
 
 No blocker was found. Every live-tested criterion passed; PR-8 and PR-10 pass on DB tests only. D1 is a small, fixable feedback bug on the error path. D2 and D3 are cosmetic or consistent with existing behavior. D4 needs a PM ruling between the recorded decision and the code. Whether to ship now or fix D1 (and possibly D4) first is the PM's call. Passing these checks does not prove behavior against real GitHub.
+
+## QA-2 recheck (D1, D2)
+
+- **Tested commit:** `9c2609aa`, "Say when Check now could not read the pull request…", confirmed with `git log -1`.
+- **Fix diff:** `publish.checkReview` now returns `{ status, changed, checkError }`; `checkOutcome` and `checkReviewNow` changed in `PullRequest.tsx`.
+- **Environment:** same as QA-1 (radar_dev, port 3471, dev stubs, built-in browser at 1280x860, owner account).
+- **Toast counting:** a MutationObserver in the page recorded every `.toast` that appeared after the click, so the count doesn't depend on screenshot timing.
+- **Accepted by the PM:** D3 as is. D4 is intended (a later merge or close of a backfilled PR notifies, but writes no event).
+
+### Checks
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Pass (exit 0) |
+| `npx vitest run src/features/publishing src/lib` | Pass: 22 files, 291 tests |
+| `review.db.test.ts` with DATABASE_URL=radar_test | Pass: 11/11 |
+
+### Browser results
+| Item | Result | Evidence |
+| --- | --- | --- |
+| D1: failed Check now (stub 401 via "fail" in a connection field) on pr_open `e_X7AVfcka` | **Pass** | Toast: "Radar couldn't check the pull request. Radar can't read this pull request because the GitHub connection needs reconnecting. Reconnect GitHub in Settings → Publishing." Its dot computes to `--warn` (`oklch(0.6 0.14 70)`), not `--bad`. Status stayed `pr_open`, checkError set, next check +1 h, connection `error` / 401. The notice shows "Last check failed". Screenshot `qa2-01-d1-check-failed-warn-toast.jpg`. |
+| D2: still open | **Pass** | One toast: "Still waiting for the pull request on … to be merged." After this successful check the "Last check failed" line cleared and the notice read "Last checked just now." |
+| D2: merge found by Check now (`e_X7AVfcka`) | **Pass** | Exactly one toast, "Published to qa-github-blog.example.com · Open" (the live notification). Screenshot `qa2-02-d2-merge-single-toast.jpg`. |
+| D2: close found by Check now (`e_LWuvGUi2`) | **Pass** | Exactly one toast, "Pull request closed without merging: … Nothing was published. · Open" (the live notification). Screenshot `qa2-03-d2-close-single-toast.jpg`. |
+| PR-2 regression | **Pass** | Check now merge on `e_X7AVfcka`: notifications 21 → 22, `article.published` for the entry = 1. The watcher also merged `e_jXgrZsDL` on its own cadence about 5 s before my click: 1 toast, notifications 20 → 21, 1 event for that entry. |
+| PR-3 regression | **Pass** | Closed notifications 3 → 4 for one close. |
+| PR-4 regression: Publish again and Reopen | **Pass** | Publish again from `pr_closed` opened new PR #96421431 and ended `pr_open` (third `article.pr_opened`). After the close, Reopen moved it back to `pr_open` with the toast "Pull request reopened on … The post goes live when it's merged." |
+
+### Test-data notes
+- To stop the watcher racing the click, I pushed `publish_review.nextCheckAt` one day ahead by SQL on `e_X7AVfcka` and `e_LWuvGUi2` before setting the stub mark.
+- `e_LWuvGUi2` is left `pr_open` (#96421431) with the next check one day out.
+
+**QA-2 verdict: pass.** D1 and D2 are fixed, and there are no regressions in PR-2, PR-3 or PR-4.
