@@ -1,4 +1,4 @@
-// RL-2: the calendar's view, filter and open entry are the URL.
+// RL-2 / CM-3: the calendar's view, filter, month and open entry are the URL.
 import { describe, expect, it } from 'vitest';
 import { CAL_FILTERS, calendarParams, calendarState, calendarUrl, type CalState } from './calendarUrl';
 
@@ -31,5 +31,30 @@ describe('calendar URL state', () => {
   it('ignores values it does not know', () => {
     expect(fromUrl('/calendar?view=grid&filter=everything')).toEqual({ view: 'calendar', filter: 'all', open: null });
     expect(fromUrl('/calendar?view=LIST&filter=Review&open=')).toEqual({ view: 'calendar', filter: 'all', open: null });
+  });
+  describe('month (CM-3)', () => {
+    it('a month other than the current one is written between filter and open; the current month is left out', () => {
+      expect(calendarUrl({ month: '2026-11' }, '2026-12-05')).toBe('/calendar?month=2026-11');
+      expect(calendarUrl({ month: '2026-12' }, '2026-12-05')).toBe('/calendar');
+      expect(calendarUrl({ month: '2026-12' }, '2026-12')).toBe('/calendar');
+      expect(calendarUrl({ open: 'e_1', month: '2027-01', filter: 'review', view: 'list' }, '2026-12-05')).toBe('/calendar?view=list&filter=review&month=2027-01&open=e_1');
+      expect(calendarParams({ view: 'calendar', filter: 'all', open: null, month: '2026-12' }, '2026-12-31')).toEqual({});
+      // Without a current month to compare with, the month is always written.
+      expect(calendarUrl({ month: '2026-12' })).toBe('/calendar?month=2026-12');
+    });
+    it('reads valid months and ignores anything else, which means the current month', () => {
+      expect(fromUrl('/calendar?month=2026-11')).toEqual({ view: 'calendar', filter: 'all', open: null, month: '2026-11' });
+      expect(calendarState({ month: '2027-01', view: 'list' })).toEqual({ view: 'list', filter: 'all', open: null, month: '2027-01' });
+      for (const bad of ['2026-13', '2026-1', '2026-11-01', 'nov', '', '1']) expect(fromUrl('/calendar?month=' + bad).month).toBeUndefined();
+      expect(calendarState({ month: true }).month).toBeUndefined();
+      expect(calendarUrl({ month: 'nonsense' }, '2026-12-05')).toBe('/calendar');
+    });
+    it('every month survives the round trip, including across a year boundary', () => {
+      for (const month of ['2026-11', '2027-01', '2025-12']) for (const view of ['calendar', 'list'] as const) {
+        const s: CalState = { view, filter: 'review', open: 'e_1', month };
+        expect(fromUrl(calendarUrl(s, '2026-12-05'))).toEqual(s);
+      }
+      expect(fromUrl(calendarUrl({ view: 'list', month: '2026-12' }, '2026-12-05'))).toEqual({ view: 'list', filter: 'all', open: null });
+    });
   });
 });
