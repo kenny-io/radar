@@ -153,6 +153,9 @@ export const calendarEntries = pgTable('calendar_entries', {
   publishAttempts: integer('publish_attempts').notNull().default(0),
   /** publishing area: the remote draft created for this entry ({ connId, id, url }) so retries reuse it instead of duplicating */
   publishRemote: jsonb('publish_remote').$type<any>(),
+  /** publishing area: the GitHub pull request a `nextjs` publish opened (publishing/review.ts `ServerReview`). Null for every
+   *  other platform. Polled until merged (→ `published`) or closed (→ `pr_closed`). */
+  publishReview: jsonb('publish_review').$type<any>(),
   createdAt: created(),
 }, t => [index('cal_biz_date').on(t.businessId, t.date), index('cal_status').on(t.status, t.date)]);
 

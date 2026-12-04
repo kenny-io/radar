@@ -31,9 +31,11 @@ async function hostPagesOf(b: BizRow): Promise<HostPage[]> {
   // Articles Radar published (their live URL) — the next publish can carry an approved outbound link.
   const pub = await db.select({ e: schema.calendarEntries, a: schema.articles }).from(schema.calendarEntries)
     .innerJoin(schema.articles, eq(schema.articles.entryId, schema.calendarEntries.id))
-    .where(and(eq(schema.calendarEntries.businessId, b.id), or(isNotNull(schema.calendarEntries.publishedUrl), isNotNull(schema.calendarEntries.url))));
+    .where(and(eq(schema.calendarEntries.businessId, b.id), or(and(eq(schema.calendarEntries.status, 'published'), isNotNull(schema.calendarEntries.publishedUrl)), isNotNull(schema.calendarEntries.url))));
   for (const { e, a } of pub) {
-    const url = displayUrl(e.publishedUrl || e.url || '');
+    // publishedUrl counts only once the entry is live: a GitHub entry waiting in `pr_open` or closed in `pr_closed`
+    // carries its pull request URL, which is not a page.
+    const url = displayUrl((e.status === 'published' ? e.publishedUrl : null) || e.url || '');
     if (!url || pages.some(p => p.url === url)) continue;
     pages.push({ url, title: e.title, text: blocksText((a.data as any)?.body), links: [] });
   }
@@ -44,7 +46,7 @@ async function targetPagesOf(b: BizRow): Promise<TargetPage[]> {
   const p = b.profile as Profile;
   const crawl = await db.select({ url: schema.crawlPages.url, title: schema.crawlPages.title, h1: schema.crawlPages.h1, description: schema.crawlPages.description }).from(schema.crawlPages).where(eq(schema.crawlPages.businessId, b.id)).limit(200);
   const out: TargetPage[] = crawl.map(c => ({ url: displayUrl(c.url), title: c.title || c.h1, about: [c.h1, c.description].filter(Boolean).join(' — ') }));
-  const pub = await db.select({ title: schema.calendarEntries.title, url: schema.calendarEntries.publishedUrl, kw: schema.calendarEntries.kw }).from(schema.calendarEntries).where(and(eq(schema.calendarEntries.businessId, b.id), isNotNull(schema.calendarEntries.publishedUrl)));
+  const pub = await db.select({ title: schema.calendarEntries.title, url: schema.calendarEntries.publishedUrl, kw: schema.calendarEntries.kw }).from(schema.calendarEntries).where(and(eq(schema.calendarEntries.businessId, b.id), eq(schema.calendarEntries.status, 'published'), isNotNull(schema.calendarEntries.publishedUrl)));
   for (const e of pub) if (e.url && !out.some(o => o.url === displayUrl(e.url!))) out.push({ url: displayUrl(e.url), title: e.title, about: e.kw });
   if (!out.some(o => o.url === b.domain)) out.push({ url: b.domain, title: p?.business?.name || b.domain, about: [p?.business?.description, ...(p?.business?.offerings || [])].filter(Boolean).join(' · ') });
   if (env.devStubs && out.length < 3) out.push(...stubTargetPages(b).filter(s => !out.some(o => o.url === s.url)));

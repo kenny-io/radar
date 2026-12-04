@@ -130,6 +130,28 @@ describe.skipIf(!process.env.DATABASE_URL)('Autopilot program (database)', () =>
     expect(mailJobs).toHaveLength(1); expect(await rows('autopilot.handoff')).toHaveLength(1);
     await db.delete(S.outboxEmails).where(like(S.outboxEmails.subject, '%Autopilot tests%'));
   });
+  it('names its own open and closed GitHub pull requests once each in the daily handoff email (PR-8)', async () => {
+    await setAutopilot(await context(), true); const a = autopilotOf(await getBiz(bid));
+    await db.insert(S.briefDays).values({ businessId: bid, date, scannedAt: '08:00', items: [] });
+    const pr = 'https://github.com/fieldnote/site/pull/12';
+    await db.insert(S.calendarEntries).values([
+      { ...topic('pr-open-1', addDays(date, -1)), status: 'pr_open', publishedUrl: pr, autopilotActivationId: a.activationId },
+      { ...topic('pr-closed-1', addDays(date, -2)), status: 'pr_closed', publishedUrl: 'https://github.com/fieldnote/site/pull/11', autopilotActivationId: a.activationId },
+      { ...topic('pr-open-other', addDays(date, -3)), status: 'pr_open', publishedUrl: pr, autopilotActivationId: null },   // not this program's
+    ]);
+    await runAutopilot(runCtx(a.activationId!)); await runAutopilot(runCtx(a.activationId!));
+    const items = (await rows('autopilot.handoff')).flatMap(j => (j.payload as any).items as any[]);
+    expect(items.filter(i => i.key.startsWith('pr-')).sort((x, y) => (x.key < y.key ? 1 : -1))).toEqual([
+      expect.objectContaining({ key: 'pr-open:pr-open-1', title: 'Merge the pull request to publish “Saved title pr-open-1”', sourceUrl: pr, sourceLabel: 'View pull request', href: businessHref(bid, '/article/pr-open-1') }),
+      expect.objectContaining({ key: 'pr-closed:pr-closed-1', title: '“Saved title pr-closed-1” was not published', reason: expect.stringContaining('reopen the pull request or publish it again') }),
+    ]);
+    const [mail] = await rows('autopilot.handoff');
+    await deliverHandoff({ ...runCtx(a.activationId!), job: mail, payload: mail.payload, attempt: 1 });
+    const outbox = await db.select().from(S.outboxEmails).where(like(S.outboxEmails.subject, '%Autopilot tests%'));
+    expect(outbox.filter(m => m.text.includes(`View pull request: ${pr}`))).toHaveLength(1);
+    expect(outbox.some(m => m.text.includes('Open conversation: https://github.com'))).toBe(false);
+    await db.delete(S.outboxEmails).where(like(S.outboxEmails.subject, '%Autopilot tests%'));
+  });
   it('owner email jobs persist exact payloads and explicit retry revives terminal failure with same job id', async () => {
     await setAutopilot(await context(), true); const a = autopilotOf(await getBiz(bid));
     expect(await enqueueHandoff(bid, a.activationId!, { date, ready: true, items: [{ key: 'one', title: 'Manual action', reason: 'Needs owner', href: businessHref(bid, '/brief') }] })).toBe(1);

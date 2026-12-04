@@ -18,7 +18,8 @@ import { resolveCalendarForEntries } from '../services/lifecycle/engagement';
 
 const E = schema.calendarEntries;
 const ISO = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const LOCKED = ['scheduled', 'published', 'publishing'];
+/** `pr_open` (a GitHub pull request waiting for merge) is locked like `published`; `pr_closed` is editable like `failed`. */
+const LOCKED = ['scheduled', 'published', 'publishing', 'pr_open'];
 const Settings = z.object({ market: z.string().min(1).max(80), language: z.string().min(1).max(80), start: ISO, cadence: z.enum(['daily', 'weekdays', 'custom']), perWeek: z.number().int().min(1).max(7) });
 
 async function entryRow(bid: string, id: string) {
@@ -85,7 +86,7 @@ export const actions: ActionMap = {
     const r = await entryRow(ctx.bid, entryId);
     // Date and type lock once queued; the title stays editable from the article until it's publishing/published.
     if ((patch.date || patch.type) && LOCKED.includes(r.status)) throw new RadarError('This article is locked while it’s queued or published.');
-    if (patch.title != null && (r.status === 'published' || r.status === 'publishing')) throw new RadarError('This article is locked while it’s queued or published.');
+    if (patch.title != null && ['published', 'publishing', 'pr_open'].includes(r.status)) throw new RadarError('This article is locked while it’s queued or published.');
     const set: any = {};
     if (patch.title != null) set.title = patch.title.replace(/\s+/g, ' ').trim() || r.title;
     if (patch.date) set.date = patch.date;

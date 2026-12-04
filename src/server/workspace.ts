@@ -1,6 +1,7 @@
 import { legacyVideoStyle } from '@/lib/videoStyles';
 import { youtubeDefaultsState } from '@/lib/youtubeAutomation';
 import { publicPublishError, publicPublishingJob } from '@/lib/publishingFailure';
+import { clientReview } from './services/publishing/reviewState';
 import { env } from './env';
 import { autopilotPublic } from './services/autopilot/policy';
 import { and, desc, eq, gte, inArray, or, sql } from 'drizzle-orm';
@@ -87,7 +88,7 @@ export function defaultProfile(domain: string): Profile {
 }
 
 export function entryFromRow(r: typeof schema.calendarEntries.$inferSelect): CalendarEntry {
-  return { id: r.id, title: r.title, kw: r.kw, type: r.type as any, vol: r.vol, kd: r.kd, date: String(r.date), mode: r.mode, url: r.url, measured: r.measured || null, audience: r.audience, relevance: r.relevance, dest: r.dest, status: r.status as any, publishError: publicPublishError(r.publishError), publishedUrl: r.publishedUrl };
+  return { id: r.id, title: r.title, kw: r.kw, type: r.type as any, vol: r.vol, kd: r.kd, date: String(r.date), mode: r.mode, url: r.url, measured: r.measured || null, audience: r.audience, relevance: r.relevance, dest: r.dest, status: r.status as any, publishError: publicPublishError(r.publishError), publishedUrl: r.publishedUrl, publishReview: clientReview(r.publishReview, r.createdAt ? new Date(r.createdAt).toISOString() : '') };
 }
 /** Webhook signing secret display form "whsec_7Kq2…f91A" (publishing area). The full secret never reaches the client. */
 function webhookSecretHint(enc: string): string { try { const s = decrypt<string>(enc) || ''; return s.length > 16 ? `whsec_${s.slice(6, 10)}…${s.slice(-4)}` : 'whsec_…'; } catch { return 'whsec_…'; } }

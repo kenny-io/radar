@@ -49,8 +49,8 @@ describe.skipIf(!ON)('content calendar: current month (database)', () => {
 
   it('moves overdue unpublished rows, oldest first, onto free daily slots from tomorrow; nothing else changes', async () => {
     const d = (k: number) => addDays(today, k);
-    const overdue = { proposed: await entry(d(-40), 'proposed'), approved: await entry(d(-30), 'approved'), draft: await entry(d(-20), 'draft'), review: await entry(d(-10), 'review'), failed: await entry(d(-1), 'failed') };
-    const locked = { drafting: await entry(d(-15), 'drafting'), scheduled: await entry(d(-14), 'scheduled'), publishing: await entry(d(-13), 'publishing'), published: await entry(d(-12), 'published') };
+    const overdue = { proposed: await entry(d(-40), 'proposed'), approved: await entry(d(-30), 'approved'), draft: await entry(d(-20), 'draft'), review: await entry(d(-10), 'review'), prClosed: await entry(d(-2), 'pr_closed'), failed: await entry(d(-1), 'failed') };
+    const locked = { drafting: await entry(d(-15), 'drafting'), scheduled: await entry(d(-14), 'scheduled'), publishing: await entry(d(-13), 'publishing'), published: await entry(d(-12), 'published'), prOpen: await entry(d(-11), 'pr_open') };
     // Occupied from tomorrow on: day +1 (proposed), +3 (published), +4 (scheduled). Today's own entry isn't overdue.
     const future = { a: await entry(d(1), 'proposed'), b: await entry(d(3), 'published'), c: await entry(d(4), 'scheduled'), today: await entry(today, 'proposed') };
     await db.update(E).set({ autopilotActivationId: 'act-1' }).where(eq(E.id, overdue.proposed));
@@ -60,7 +60,7 @@ describe.skipIf(!ON)('content calendar: current month (database)', () => {
     const r = await act('calendar.rollForward', {}, editor) as { moves: { id: string; from: string; to: string }[] };
     expect(r.moves).toEqual([
       { id: overdue.proposed, from: d(-40), to: d(2) }, { id: overdue.approved, from: d(-30), to: d(5) }, { id: overdue.draft, from: d(-20), to: d(6) },
-      { id: overdue.review, from: d(-10), to: d(7) }, { id: overdue.failed, from: d(-1), to: d(8) },
+      { id: overdue.review, from: d(-10), to: d(7) }, { id: overdue.prClosed, from: d(-2), to: d(8) }, { id: overdue.failed, from: d(-1), to: d(9) },
     ]);
     const after = await rows();
     for (const m of r.moves) expect(after[m.id]).toEqual({ ...before[m.id], date: m.to }); // status and activation unchanged

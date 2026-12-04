@@ -19,6 +19,8 @@ describe('public publication failure projection', () => {
   });
   it('preserves successful publication URLs and leaves other job contracts intact', () => {
     expect(publicPublishingJob({ kind: 'publish.entry', status: 'done', result: { status: 'published', url: 'https://example.test/post', private: 'drop' } })).toMatchObject({ result: { status: 'published', url: 'https://example.test/post' } });
+    // A GitHub publish that opened a pull request (not yet published) keeps its PR URL, and only that.
+    expect(publicPublishingJob({ kind: 'publish.entry', status: 'done', result: { status: 'pr_open', url: 'https://github.com/o/r/pull/3', private: 'drop' } }).result).toEqual({ status: 'pr_open', url: 'https://github.com/o/r/pull/3' });
     const job = { kind: 'article.draft', status: 'failed', error: 'Existing draft message', result: { detail: 'Existing detail' } };
     expect(publicPublishingJob(job)).toBe(job);
   });

@@ -1,6 +1,6 @@
 // Actions for the Article workspace (01-screens.md §6, 02-system.md §7, CONTRACTS.md content area).
 import { z } from 'zod';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, notInArray } from 'drizzle-orm';
 import { action, type ActionMap } from './define';
 import { db, schema } from '../db';
 import { RadarError, notFound } from '../errors';
@@ -42,7 +42,7 @@ async function load(bid: string, entryId: string) {
 async function save(bid: string, entryId: string, change: (latest: Article) => Article, media = false) {
   return db.transaction(async tx => {
     const row = await lockArticle(tx, bid, entryId);
-    if (row.status === 'published' || row.status === 'publishing') throw new RadarError('This article is locked while it’s queued or published.');
+    if (['published', 'publishing', 'pr_open'].includes(row.status)) throw new RadarError('This article is locked while it’s queued or published.');
     if (media) { assertArticleEditable(row.status, row.publishRemote); await assertNoArticleWork(tx, bid, entryId); }
     else await assertNoDraftWork(tx, bid, entryId);
     const current = (await tx.select().from(schema.articles).where(and(eq(schema.articles.entryId, entryId), eq(schema.articles.businessId, bid))).limit(1))[0];
@@ -109,7 +109,7 @@ export const actions: ActionMap = {
   /** Autosave: brief, SEO, image fields, videos, edited blocks. */
   'article.save': action({ input: z.object({ entryId: z.string(), patch: Patch }), run: async (ctx, { entryId, patch }) => {
     const { e, a, row } = await load(ctx.bid, entryId);
-    if (row.status === 'published' || row.status === 'publishing') throw new RadarError('This article is locked while it’s queued or published.');
+    if (['published', 'publishing', 'pr_open'].includes(row.status)) throw new RadarError('This article is locked while it’s queued or published.');
     if (patch.img) await checkMedia(ctx.bid, entryId);
     const next: Article = { ...a, ...(patch.body ? { body: patch.body as any } : {}), brief: { ...a.brief, ...(patch.brief || {}) }, seo: { ...a.seo, ...(patch.seo || {}) }, img: patchedCover(a.img, patch.img, e.kw), ...(patch.videos ? { videos: patch.videos } : {}) };
     if (patch.seo?.slug != null) next.seo.slug = patch.seo.slug.toLowerCase().replace(/[^a-z0-9-]/g, '-');
@@ -223,7 +223,7 @@ export const actions: ActionMap = {
   /** "Draft now" (calendar sheet + article) and "Rewrite from brief" → job `article.draft` (ref = entryId). */
   'article.draft': action({ input: z.object({ entryId: z.string() }), run: async (ctx, { entryId }) => {
     const { row } = await load(ctx.bid, entryId);
-    if (['published', 'publishing'].includes(row.status)) throw new RadarError('This article is already published.');
+    if (['published', 'publishing', 'pr_open'].includes(row.status)) throw new RadarError(row.status === 'pr_open' ? 'This article’s pull request is waiting for a merge.' : 'This article is already published.');
     const jobId = await startDraft(ctx.bid, entryId, 'user');
     return { jobId };
   } }),
@@ -263,7 +263,13 @@ export const actions: ActionMap = {
   'article.dest': action({ input: z.object({ entryId: z.string(), dest: z.string().uuid() }), run: async (ctx, { entryId, dest }) => {
     const c = (await db.select({ id: schema.connections.id }).from(schema.connections).where(and(eq(schema.connections.id, dest), eq(schema.connections.businessId, ctx.bid))).limit(1))[0];
     if (!c) throw notFound('That connection');
-    await db.update(E).set({ dest }).where(and(eq(E.id, entryId), eq(E.businessId, ctx.bid)));
+    // The destination is fixed once publishing started (the UI hides the select then too).
+    const moved = await db.update(E).set({ dest }).where(and(eq(E.id, entryId), eq(E.businessId, ctx.bid), notInArray(E.status, ['publishing', 'pr_open', 'published']))).returning({ id: E.id });
+    if (!moved.length) {
+      const exists = (await db.select({ id: E.id }).from(E).where(and(eq(E.id, entryId), eq(E.businessId, ctx.bid))).limit(1))[0];
+      if (!exists) throw notFound('That article');
+      throw new RadarError('This article is locked while it’s queued or published.');
+    }
     return { ok: true };
   } }),
 

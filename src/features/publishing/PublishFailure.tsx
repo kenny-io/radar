@@ -28,8 +28,11 @@ export function ReportPublishIssue({ entryId }: { entryId: string }) {
   return <Btn kind="primary" size="sm" loading={state === 'sending'} disabled={state === 'reported'} onClick={report} aria-live="polite">{state === 'sending' ? 'Sending…' : state === 'reported' ? 'Issue reported' : REPORT_ISSUE_LABEL}</Btn>;
 }
 
+/** The full-width bar under the article's top bar that publishing states use (this failure, and the pull request lines). */
+export const PUBLISH_BANNER: React.CSSProperties = { padding: '14px clamp(16px,3vw,32px)', borderBottom: '1px solid var(--line)', gap: 14, flexWrap: 'wrap' };
+
 export function PublishFailure({ entryId, onRetry }: { entryId: string; onRetry?: () => void }) {
-  return <div className="row enter" role="group" aria-label="Publishing failed" style={{ padding: '14px clamp(16px,3vw,32px)', borderBottom: '1px solid var(--line)', gap: 14, flexWrap: 'wrap' }}>
+  return <div className="row enter" role="group" aria-label="Publishing failed" style={PUBLISH_BANNER}>
     <Status tone="bad">Publishing failed</Status>
     <span className="small grow" style={{ minWidth: 220 }}>{PUBLISH_FAILURE_MESSAGE}</span>
     <ReportPublishIssue key={entryId} entryId={entryId} />

@@ -1,0 +1,1 @@
+ALTER TABLE "calendar_entries" ADD COLUMN "publish_review" jsonb;

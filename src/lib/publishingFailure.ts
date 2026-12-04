@@ -19,7 +19,7 @@ export function publicPublishingJob<T extends { kind: string; status: string; er
     error: job.error || failed ? PUBLISH_FAILURE_MESSAGE : null,
     ...(job.progress === undefined ? {} : { progress: null }),
     ...(job.result === undefined ? {} : { result: failed ? { status: 'failed', error: publicPublishError(true) }
-      : result?.status === 'published' ? { status: 'published', url: result.url }
+      : result?.status === 'published' || result?.status === 'pr_open' ? { status: result.status, url: result.url }
         : result?.status === 'retry' || result?.status === 'skipped' ? { status: result.status } : null }),
   };
 }

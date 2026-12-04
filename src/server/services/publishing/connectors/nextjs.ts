@@ -3,7 +3,9 @@
 // One of two engines prepares that commit, chosen once per attempt by sandboxPublisher(businessId) (sandbox/config.ts):
 // the planner (nextjs-agent.ts, the default) or the sandbox publisher (sandbox/run.ts). The GitHub token never leaves
 // this file: the sandbox engine receives closures that fetch the pinned archive and blobs, not the credentials.
-// "Published" = the pull request is opened (DIVERGENCES #10); publishedUrl is the PR.
+// Opening the pull request is not publishing (DIVERGENCES #10): publish() returns the PR as `review`, the entry waits in
+// `pr_open`, and publishing/review.ts polls the PR until it is merged (→ `published`) or closed (→ `pr_closed`).
+// publishedUrl stays the PR URL.
 // Contract (docs.github.com/en/rest, API version 2022-11-28):
 //  - GET  /repos/{repo}: default_branch, permissions.push; a private repo the token can't see is a 404, not a 403
 //  - GET  /repos/{repo}/git/ref/heads/<branch name> (the branch's slashes stay in the path); 404 = no such ref, 409 = empty repo
@@ -16,6 +18,8 @@
 //    404 when the two commits share no history
 //  - POST /repos/{repo}/pulls { title, head, base, body, draft: true } (422 = validation, e.g. that head has a PR);
 //    GET /repos/{repo}/pulls?head=owner:branch&state=open
+//  - GET  /repos/{repo}/pulls/{number} → { number, state: "open" | "closed", merged, merged_at, closed_at, created_at, html_url }
+//  - PATCH /repos/{repo}/pulls/{number} { state: "open" } reopens a closed PR (422 when it can't be: e.g. its branch is gone)
 //  - GET  /user/repos?affiliation=owner,collaborator,organization_member&sort=pushed&per_page=100&page=N → [{ full_name, html_url, permissions.push }]
 //    (repos of an org that restricts OAuth apps are left out of the list, not an error)
 //  - 401 = bad credentials; rate limits are 403 or 429 ("API rate limit exceeded" / "secondary rate limit");
@@ -24,7 +28,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { env } from '@/server/env';
 import { reportFailure } from '@/server/observability/failures';
-import type { Connector, ConnCtx, PublishPayload, RemoteDraft, Target } from '../types';
+import type { Connector, ConnCtx, PublishPayload, RemoteDraft, ReviewRef, ReviewState, Target } from '../types';
 import { jsonBody, PublishError, req, reqJson, publishingTimeRemaining, repositoryPublishingError } from '../http';
 import { planRepositoryPost, safeRepositoryPath, RepositorySourceTooLargeError, SOURCE_FILE_BYTES, type RepoEntry, type RepositoryPostPlan } from './nextjs-agent';
 import { sandboxPublisher } from '../sandbox/config';
@@ -68,6 +72,28 @@ async function gh<T = any>(c: ConnCtx, url: string, init: RequestInit & { timeou
     throw githubFailure(e);
   }
 }
+/** owner/repo and number from a pull request URL (https://github.com/owner/repo/pull/12). */
+export function pullRef(url: string | null | undefined): ReviewRef | null {
+  const m = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/pull\/(\d+)(?:[/?#].*)?$/.exec((url || '').trim());
+  if (!m || /^\.+$/.test(m[1]) || /^\.+$/.test(m[2])) return null;
+  const number = Number(m[3]);
+  return Number.isSafeInteger(number) && number > 0 ? { repo: `${m[1]}/${m[2]}`, number } : null;
+}
+type Pull = { number?: number; state?: string; merged?: boolean; merged_at?: string | null; closed_at?: string | null; created_at?: string | null; html_url: string };
+const reviewOf = (pr: Pull, repo: string): ReviewRef | undefined => {
+  const n = Number.isSafeInteger(pr.number) && pr.number! > 0 ? pr.number! : pullRef(pr.html_url)?.number;
+  return n ? { repo, number: n } : undefined;
+};
+const stateOf = (pr: Pull): ReviewState => ({
+  state: pr.merged || pr.merged_at ? 'merged' : pr.state === 'closed' ? 'closed' : 'open',
+  url: pr.html_url, openedAt: pr.created_at || null, mergedAt: pr.merged_at || null, closedAt: pr.closed_at || null,
+});
+const pullPath = (ref: ReviewRef) => {
+  const r = parseRepo(ref.repo);
+  if (!r || !Number.isSafeInteger(ref.number) || ref.number <= 0) throw new PublishError(404, 'Invalid pull request', 'github.com', 'config');
+  return `${API}/repos/${r.owner}/${r.repo}/pulls/${ref.number}`;
+};
+
 async function getRef(c: ConnCtx, repo: string, branch: string): Promise<{ object: { sha: string } } | null> {
   try { return await gh(c, `${API}/repos/${repo}/git/ref/heads/${encPath(branch)}`, { headers: h(c) }); }
   catch (e) {
@@ -513,15 +539,26 @@ export const nextjs: Connector = {
     }
     const body = sandboxDraft ? sandboxPullRequestBody(p, d.extra) : pullRequestBody(p, d.extra);
     try {
-      const pr = await gh<{ html_url: string }>(c, `${API}/repos/${repo}/pulls`, { method: 'POST', ...jsonBody({ title: p.title, head: d.id, base: d.extra?.base, body, draft: true }, h(c)) });
-      return { url: pr.html_url };
+      const pr = await gh<Pull>(c, `${API}/repos/${repo}/pulls`, { method: 'POST', ...jsonBody({ title: p.title, head: d.id, base: d.extra?.base, body, draft: true }, h(c)) });
+      return { url: pr.html_url, review: reviewOf(pr, repo) };
     } catch (e: any) {
       // A PR for this branch already exists (a retry after a timeout): reuse it. Any other 422 stands (not retried).
       if (e instanceof PublishError && e.http === 422) {
         const owner = repo.split('/')[0];
-        const open = await gh<{ html_url: string }[]>(c, `${API}/repos/${repo}/pulls?head=${encodeURIComponent(owner + ':' + d.id)}&state=open`, { headers: h(c) });
-        if (open[0]) return { url: open[0].html_url };
+        const open = await gh<Pull[]>(c, `${API}/repos/${repo}/pulls?head=${encodeURIComponent(owner + ':' + d.id)}&state=open`, { headers: h(c) });
+        if (open[0]) return { url: open[0].html_url, review: reviewOf(open[0], repo) };
       }
+      throw e;
+    }
+  },
+  /** One request. Merged wins over closed: GitHub reports a merged PR as state "closed" with merged true. */
+  async checkReview(c, ref) {
+    return stateOf(await gh<Pull>(c, pullPath(ref), { headers: h(c), timeoutMs: 20_000 }));
+  },
+  async reopenReview(c, ref) {
+    try { return stateOf(await gh<Pull>(c, pullPath(ref), { method: 'PATCH', ...jsonBody({ state: 'open' }, h(c)), timeoutMs: 20_000 })); }
+    catch (e) {
+      if (e instanceof PublishError && e.http === 422) throw new PublishError(422, 'GitHub couldn’t reopen this pull request. Its branch may have been deleted. Use Publish again to open a new one.', e.host, 'config');
       throw e;
     }
   },

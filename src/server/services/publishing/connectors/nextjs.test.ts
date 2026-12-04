@@ -209,6 +209,8 @@ describe('repository-aware article transport', () => {
     expect(pr.body).toContain('separate source-based route/listing review');
     expect(pr.body).not.toContain('Merge to publish');
     expect(result.url).toBe('https://github.com/fieldnote/site/pull/1');
+    // Opening the PR is not publishing: the publisher gets the PR to watch (number read from html_url when absent).
+    expect(result.review).toEqual({ repo: 'fieldnote/site', number: 1 });
   });
   it('an incomplete or rejected plan fails before Git mutations, with no file-only fallback', async () => {
     plan.mockRejectedValue(new PublishError(422, 'Cannot establish a listing consumer', 'api.github.com', 'config'));
@@ -241,6 +243,7 @@ describe('repository-aware article transport', () => {
     const first = await nextjs.publish(C, P(), draft);
     const again = await nextjs.publish(C, P(), draft);
     expect(again.url).toBe(first.url); expect(prs).toHaveLength(1); expect(prs[0].draft).toBe(true);
+    expect(again.review).toEqual(first.review); expect(first.review).toEqual({ repo: 'fieldnote/site', number: 1 });
   });
   it('a failed commit leaves no incomplete article branch or PR and can retry', async () => {
     let fail = true;

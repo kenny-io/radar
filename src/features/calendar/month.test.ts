@@ -52,9 +52,14 @@ describe('overdue articles', () => {
     const today = '2026-12-05';
     const all = [e('2026-11-20', 'approved'), e('2026-10-21', 'proposed'), e('2026-11-01', 'draft'), e('2026-11-02', 'review'), e('2026-11-03', 'failed'),
       e('2026-11-04', 'drafting'), e('2026-11-05', 'scheduled'), e('2026-11-06', 'publishing'), e('2026-11-07', 'published'),
-      e('2026-12-05', 'proposed'), e('2026-12-06', 'approved')];
-    expect(overdueOf(all, today).map(x => x.date)).toEqual(['2026-10-21', '2026-11-01', '2026-11-02', '2026-11-03', '2026-11-20']);
+      e('2026-11-08', 'pr_open'), e('2026-11-09', 'pr_closed'), e('2026-12-05', 'proposed'), e('2026-12-06', 'approved'), e('2026-12-07', 'pr_closed')];
+    expect(overdueOf(all, today).map(x => x.date)).toEqual(['2026-10-21', '2026-11-01', '2026-11-02', '2026-11-03', '2026-11-09', '2026-11-20']);
     expect(overdueOf([e('2026-12-05', 'proposed')], today)).toEqual([]);
+  });
+  it('carry a closed pull request (nothing went live) but not an open one (it is waiting to be merged)', () => {
+    const today = '2026-12-05';
+    expect(overdueOf([e('2026-11-10', 'pr_closed')], today).map(x => x.status)).toEqual(['pr_closed']);
+    expect(overdueOf([e('2026-11-10', 'pr_open')], today)).toEqual([]);
   });
 });
 

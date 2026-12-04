@@ -38,7 +38,7 @@ export async function startBodyImages(bid: string, entryId: string): Promise<str
     assertArticleEditable(row.status, row.publishRemote);
     const existing = (await tx.select({ id: schema.jobs.id }).from(schema.jobs).where(and(eq(schema.jobs.businessId, bid), eq(schema.jobs.ref, entryId), eq(schema.jobs.kind, 'article.bodyImages'), inArray(schema.jobs.status, ['queued', 'running']))).limit(1))[0];
     if (existing) return existing.id;
-    if (!['draft', 'review', 'approved', 'failed'].includes(row.status)) throw new RadarError('Finish drafting this article before generating body images.', 409, 'article_busy');
+    if (!['draft', 'review', 'approved', 'failed', 'pr_closed'].includes(row.status)) throw new RadarError('Finish drafting this article before generating body images.', 409, 'article_busy');
     await assertNoArticleWork(tx, bid, entryId);
     const a = (await tx.select().from(schema.articles).where(and(eq(schema.articles.entryId, entryId), eq(schema.articles.businessId, bid))).limit(1))[0]?.data as Article | undefined;
     if (!a?.generated || !a.body?.length) throw new RadarError('Draft this article before adding body images.', 400, 'not_generated');

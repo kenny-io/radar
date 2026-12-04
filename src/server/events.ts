@@ -23,6 +23,7 @@ export const IMPACT = {
   'article.drafted': 'Articles drafted',
   'article.approved': 'Articles approved',
   'article.published': 'Articles published',
+  'article.pr_opened': 'Site pull requests opened for articles',
   'social.pack_generated': 'Social packs generated',
   'social.copied': 'Social posts copied',
   'visibility.checked': 'AI answers checked',

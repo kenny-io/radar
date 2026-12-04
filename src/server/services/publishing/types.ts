@@ -60,9 +60,19 @@ export interface Connector {
   test: (c: ConnCtx) => Promise<void>;
   /** Create (or update, for refresh entries) a draft on the platform. */
   createDraft: (c: ConnCtx, p: PublishPayload) => Promise<RemoteDraft>;
-  /** Make the draft live. Returns the public URL. */
-  publish: (c: ConnCtx, p: PublishPayload, d: RemoteDraft) => Promise<{ url: string }>;
+  /** Make the draft live. Returns the public URL. A platform that publishes through a review (GitHub: a pull request
+   *  that someone must merge) also returns `review`, and the entry waits in `pr_open` instead of becoming `published`. */
+  publish: (c: ConnCtx, p: PublishPayload, d: RemoteDraft) => Promise<{ url: string; review?: ReviewRef }>;
+  /** Read the review's current state (one request). Throws PublishError. Only `nextjs` implements it. */
+  checkReview?: (c: ConnCtx, ref: ReviewRef) => Promise<ReviewState>;
+  /** Reopen a closed, unmerged review. Throws PublishError (422 with a plain sentence when the platform refuses). */
+  reopenReview?: (c: ConnCtx, ref: ReviewRef) => Promise<ReviewState>;
 }
+
+/** The pull request a publish opened: `repo` is owner/repo, recorded when it opened (never re-derived from the connection). */
+export interface ReviewRef { repo: string; number: number }
+/** `openedAt` is when the platform created it (lets a backfilled entry's check cadence follow the PR's real age). */
+export interface ReviewState { state: 'open' | 'merged' | 'closed'; url: string; openedAt?: string | null; mergedAt?: string | null; closedAt?: string | null }
 
 export const TEST_TITLE = 'Radar connection test';
 export const TEST_HTML = '<p>Radar created this draft to test the connection. It is deleted right away.</p>';
