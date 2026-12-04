@@ -17,6 +17,7 @@ import { normFolder, parseRepo, unsafeFolder } from '../services/publishing/conn
 import { shopDomain } from '../services/publishing/connectors/shopify';
 import { retimePubs } from '../services/social/publish/pubs';
 import { assertNoArticleWork, lockArticle } from '../services/drafting/guard';
+import { checkEntryReview, reopenEntryReview } from '../services/publishing/review';
 import { bizInfo, connCreds, connRow, connSecret, ctxOf, deletePending, readPending, savePending, splitFields } from '../services/publishing/store';
 
 const TYPES = ['wordpress', 'ghost', 'webflow', 'notion', 'wix', 'shopify', 'wpcom', 'webhook', 'framer', 'nextjs'] as const;
@@ -221,11 +222,25 @@ export const actions: ActionMap = {
     return startPublish(ctx, entryId);
   } }),
 
-  /** Retry a failed publish. */
+  /** Retry a failed publish, or "Publish again" after its GitHub pull request was closed without merging (a new attempt
+   *  and a new pull request). */
   'publish.retry': action({ input: z.object({ entryId: z.string().min(1).max(100) }), run: async (ctx, { entryId }) => {
     const e = await entryFor(ctx, entryId);
-    if (e.status !== 'failed') throw new RadarError('This article isn’t waiting for a retry.', 400, 'not_failed');
+    if (e.status !== 'failed' && e.status !== 'pr_closed') throw new RadarError('This article isn’t waiting for a retry.', 400, 'not_failed');
     return startPublish(ctx, entryId);
+  } }),
+
+  /** "Reopen pull request": GitHub reopens the closed pull request, then the entry is `pr_open` again. */
+  'publish.reopen': action({ input: z.object({ entryId: z.string().min(1).max(100) }), run: async (ctx, { entryId }) => reopenEntryReview(ctx.bid, entryId) }),
+
+  /** "Check now": read the entry's pull request on GitHub and return the entry's status afterwards. A failed read leaves
+   *  the status as it was and records the reason on `publishReview.checkError`. */
+  'publish.checkReview': action({ input: z.object({ entryId: z.string().min(1).max(100) }), run: async (ctx, { entryId }) => {
+    const e = await entryFor(ctx, entryId);
+    if (e.status !== 'pr_open' && e.status !== 'pr_closed') throw new RadarError('This article isn’t waiting for a pull request.', 400, 'not_pr');
+    const r = await checkEntryReview(entryId, { bid: ctx.bid });
+    // `changed` and `checkError` let "Check now" say what happened: a failed read never changes the status.
+    return { status: r.status || e.status, changed: !!r.changed, checkError: r.checkError || null };
   } }),
 };
 
@@ -240,8 +255,11 @@ async function startPublish(ctx: ActCtx, entryId: string) {
   return db.transaction(async tx => {
     const row = await lockArticle(tx, ctx.bid, entryId);
     await assertNoArticleWork(tx, ctx.bid, entryId);
-    if (!['scheduled', 'failed'].includes(row.status)) throw new RadarError('Approve the article before publishing it.', 400, 'not_scheduled');
-    await tx.update(schema.calendarEntries).set({ status: 'publishing', publishError: null, autopilotActivationId: null }).where(and(eq(schema.calendarEntries.id, entryId), eq(schema.calendarEntries.businessId, ctx.bid)));
+    if (!['scheduled', 'failed', 'pr_closed'].includes(row.status)) throw new RadarError('Approve the article before publishing it.', 400, 'not_scheduled');
+    // Publish again after a closed pull request: the closed PR is forgotten as the new attempt starts, so a failed attempt
+    // never shows a stale PR link, and an in-flight check of the old PR fails its compare-and-set (review.ts).
+    const fresh = row.status === 'pr_closed' ? { publishReview: null, publishedUrl: null } : {};
+    await tx.update(schema.calendarEntries).set({ status: 'publishing', publishError: null, autopilotActivationId: null, ...fresh }).where(and(eq(schema.calendarEntries.id, entryId), eq(schema.calendarEntries.businessId, ctx.bid)));
     const [job] = await tx.insert(schema.jobs).values({ kind: 'publish.entry', payload: { entryId, manual: true }, businessId: ctx.bid, ref: entryId, singletonKey: 'publish:' + entryId, maxAttempts: 4 }).returning({ id: schema.jobs.id });
     return { jobId: job.id };
   });

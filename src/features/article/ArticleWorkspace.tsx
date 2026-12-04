@@ -15,6 +15,7 @@ import { FailedLine, KwMembership } from '@/features/calendar/ContentCalendar';
 import { failedNow } from '@/features/shell/activity';
 import { platLabel, tzShort } from '@/lib/constants';
 import { PublishFailure } from '@/features/publishing/PublishFailure';
+import { CheckNow, PrClosedBanner, PrOpenNotice, PrOpenStatus, prUrl, viewLabel } from '@/features/publishing/PullRequest';
 import { addDays, fmtDW, fmtTime } from '@/lib/format';
 import { parseBlocks } from './blocks';
 import { REVIEW_LIST_URL, afterApprove, reviewList, reviewPos, safeBack } from './review';
@@ -119,11 +120,12 @@ export function ArticleWorkspace() {
   const placeholder = heroUrl && !real ? A.img.placeholder || null : null;
   const removedSrc = new Set(A.sources.map((s, i) => (s.removed ? i : -1)).filter(i => i >= 0));
   const flagged = (bi: number) => A.claims.filter(c => c.block === bi && removedSrc.has(c.source)).map(c => c.text);
-  const statusLine = st === 'scheduled' ? <Status tone={blog.paused ? 'warn' : 'ok'}>{blog.paused ? 'Paused · ' : 'Publishes '}{fmtDW(e.date)} · {fmtTime(blog.time)} {tzShort(blog.tz)}</Status> : st === 'publishing' ? <Status tone="signal" pulse>Publishing…</Status> : <EntryStatus s={st} />;
+  const statusLine = st === 'scheduled' ? <Status tone={blog.paused ? 'warn' : 'ok'}>{blog.paused ? 'Paused · ' : 'Publishes '}{fmtDW(e.date)} · {fmtTime(blog.time)} {tzShort(blog.tz)}</Status> : st === 'publishing' ? <Status tone="signal" pulse>Publishing…</Status> : st === 'pr_open' ? <PrOpenStatus e={e} /> : <EntryStatus s={st} />;
   const rewrite = async (m: string, selection: string, before: string, after: string) => (await app.act<{ text: string }>('article.rewrite', { entryId: id, mode: m, selection, before, after })).text;
   const embedded = (A.videoMeta || []).filter(v => A.videos.includes(v.id));
   const bodyImages = A.bodyImages || [];
-  const mediaLocked = ['scheduled', 'publishing', 'published'].includes(st);
+  // An open site pull request is locked like a published post (D7); a closed one is editable like a failed publish.
+  const mediaLocked = ['scheduled', 'publishing', 'pr_open', 'published'].includes(st);
   const canEdit = !mediaLocked && !genActive && !bodyBusy && B.role !== 'Viewer';
   const generateCover = async (custom = false) => {
     setImgBusy(true); setImageError('');
@@ -154,8 +156,8 @@ export function ArticleWorkspace() {
   return <div className="art-wrap" style={{ margin: '-44px clamp(-56px,-4vw,-20px) 0' }}>
     <div className="row art-bar" style={{ position: 'sticky', top: 0, zIndex: 20, padding: '12px clamp(16px,3vw,32px)', background: 'color-mix(in oklch,var(--paper) 88%,transparent)', backdropFilter: 'blur(14px)', borderBottom: '1px solid var(--line)', gap: 14, flexWrap: 'wrap' }}>
       <Btn kind="ghost" size="sm" icon="back" onClick={back}>{backUrl.startsWith('/dashboard') ? 'Dashboard' : 'Calendar'}</Btn>
-      <span className="grow row" style={{ gap: 14, minWidth: 'min(220px,40vw)' }}><span className="trunc hide-sm" style={{ fontWeight: 500, minWidth: 0 }}>{e.title}</span><span style={{ flex: 'none' }}>{statusLine}</span></span>
-      {conns.length > 1 && !['published', 'publishing'].includes(st) && <select className="input hide-sm" aria-label="Publish to" style={{ width: 'auto', height: 34, fontSize: 13, paddingLeft: 12 }} value={e.dest || blog.defaultId || ''} onChange={ev => { const v = ev.target.value; app.act('article.dest', { entryId: id, dest: v }, { optimistic: patchEntry(id, { dest: v }) }).catch(() => {}); }}>{conns.map(c => <option key={c.id} value={c.id}>To {platLabel(c.type)}{c.id === blog.defaultId ? ' (default)' : ''}</option>)}</select>}
+      <span className="grow row" style={{ gap: 14, minWidth: 'min(220px,40vw)' }}><span className="trunc hide-sm" style={{ fontWeight: 500, minWidth: 0 }}>{e.title}</span><span style={st === 'pr_open' ? { flex: '0 1 auto', minWidth: 0, display: 'inline-flex' } : { flex: 'none' }}>{statusLine}</span></span>
+      {conns.length > 1 && !['published', 'publishing', 'pr_open'].includes(st) && <select className="input hide-sm" aria-label="Publish to" style={{ width: 'auto', height: 34, fontSize: 13, paddingLeft: 12 }} value={e.dest || blog.defaultId || ''} onChange={ev => { const v = ev.target.value; app.act('article.dest', { entryId: id, dest: v }, { optimistic: patchEntry(id, { dest: v }) }).catch(() => {}); }}>{conns.map(c => <option key={c.id} value={c.id}>To {platLabel(c.type)}{c.id === blog.defaultId ? ' (default)' : ''}</option>)}</select>}
       {pos && <nav className="art-pager" aria-label="Articles awaiting review">
         <Btn kind="ghost" size="sm" icon="chevL" disabled={!pos.prev} onClick={() => pos.prev && openReview(pos.prev)} aria-label="Previous article awaiting review" />
         <span className="art-pager-n num">{pos.index + 1} of {pos.total}<span className="sr"> awaiting review</span></span>
@@ -163,10 +165,14 @@ export function ArticleWorkspace() {
       </nav>}
       {A.generated && !gen && ['review', 'draft', 'approved'].includes(st) && <Btn kind="primary" icon="check" disabled={bodyBusy} onClick={approve}>{pos && pos.total > 1 ? 'Approve and next' : 'Approve article'}</Btn>}
       {st === 'scheduled' && <div style={{ position: 'relative' }} ref={menuRef}><Btn kind="secondary" iconR="chevD" onClick={() => setMenu(!menu)}>Queued</Btn><Popover anchor={menuRef} open={menu} onClose={() => setMenu(false)} align="right"><button className="pop-i" onClick={() => publishNow()}><Icon n="send" s={16} />Publish now</button><button className="pop-i" onClick={() => { setMenu(false); app.act('article.unschedule', { entryId: id }, { optimistic: patchEntry(id, { status: 'review' }) }).catch(() => {}); toast('Unscheduled. The draft is kept.'); }}><Icon n="undo" s={16} />Unschedule</button></Popover></div>}
-      {st === 'published' && <Btn kind="secondary" iconR="ext" onClick={() => window.open(e.publishedUrl || `https://${B.profile.domain}`, '_blank', 'noopener')}>View post</Btn>}
+      {st === 'published' && <Btn kind="secondary" iconR="ext" onClick={() => window.open((e.publishReview ? prUrl(e) : e.publishedUrl) || `https://${B.profile.domain}`, '_blank', 'noopener')}>{viewLabel(e)}</Btn>}
+      {st === 'pr_open' && B.role !== 'Viewer' && <CheckNow key={id} entryId={id} e={e} />}
+      {st === 'pr_open' && prUrl(e) && <Btn kind="secondary" iconR="ext" onClick={() => window.open(prUrl(e)!, '_blank', 'noopener')}>View pull request</Btn>}
     </div>
     {draftFail && <FailedLine flush label="Draft failed" what={`drafting “${e.title}”`} onRetry={B.role !== 'Viewer' ? draftNow : undefined}>Radar couldn’t draft “{e.title}”.{A.generated ? ' The draft you have is kept.' : ''}</FailedLine>}
     {st === 'failed' && <PublishFailure entryId={id} onRetry={B.role !== 'Viewer' ? () => publishNow(true) : undefined} />}
+    {st === 'pr_open' && <PrOpenNotice e={e} />}
+    {st === 'pr_closed' && <PrClosedBanner key={id} entryId={id} e={e} onPublishAgain={B.role !== 'Viewer' ? () => publishNow(true) : undefined} />}
     <div className="art-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 360px', minHeight: 'calc(100vh - 62px)' }}>
       <style>{`@media(max-width:1100px){.art-grid{grid-template-columns:minmax(0,1fr)!important}.art-side{border-left:0!important;border-top:1px solid var(--line)}}@media(max-width:900px){.art-wrap{margin-top:-28px!important}.art-bar{top:61px!important;gap:10px!important}}@media(max-width:640px){.art-wrap{margin-left:-16px!important;margin-right:-16px!important}.art-h1{font-size:30px!important}.art-side{padding:20px 20px 60px!important}}`}</style>
       <div className="art-main" style={{ padding: '48px clamp(20px,5vw,72px) 120px' }}>

@@ -68,7 +68,7 @@ export async function runAutopilot(ctx: JobCtx<RunPayload>) {
   const b = await getBiz(bid); const now = new Date(); const date = todayIn(b.timezone, now);
   const link = (path: string) => businessHref(bid, path);
   const handoffs: Handoff[] = []; const summary: string[] = []; const failures: string[] = [];
-  const issue = (key: string, title: string, reason: string, href: string, text?: string, sourceUrl?: string) => { if (!handoffs.some(h => h.key === key)) handoffs.push({ key, title, reason, href: link(href), ...(text ? { text } : {}), ...(sourceUrl ? { sourceUrl } : {}) }); };
+  const issue = (key: string, title: string, reason: string, href: string, text?: string, sourceUrl?: string, sourceLabel?: string) => { if (!handoffs.some(h => h.key === key)) handoffs.push({ key, title, reason, href: link(href), ...(text ? { text } : {}), ...(sourceUrl ? { sourceUrl, ...(sourceLabel ? { sourceLabel } : {}) } : {}) }); };
   // A standing problem has no day in its key: it is told once per occurrence, and only a run that checks it and finds
   // it resolved clears it. `old` are the keys the per-day scheme used for the same problem (rollout only).
   const clear: string[] = []; const legacy: Record<string, string[]> = {}; const yesterday = addDays(date, -1);
@@ -187,14 +187,20 @@ export async function runAutopilot(ctx: JobCtx<RunPayload>) {
   await stage('Publishing follow-up', async () => {
     const [posts, entries, jobs] = await Promise.all([
       db.select().from(S.socialPubs).where(and(eq(S.socialPubs.businessId, bid), eq(S.socialPubs.autopilotActivationId, activationId), eq(S.socialPubs.status, 'failed'))),
-      db.select().from(S.calendarEntries).where(and(eq(S.calendarEntries.businessId, bid), eq(S.calendarEntries.autopilotActivationId, activationId), eq(S.calendarEntries.status, 'failed'))),
+      db.select().from(S.calendarEntries).where(and(eq(S.calendarEntries.businessId, bid), eq(S.calendarEntries.autopilotActivationId, activationId), inArray(S.calendarEntries.status, ['failed', 'pr_open', 'pr_closed']))),
       // The newest finished job of each kind: a later success, manual ones included, is what clears a failure.
       db.selectDistinctOn([S.jobs.kind], { id: S.jobs.id, kind: S.jobs.kind, status: S.jobs.status, activationId: sql<string | null>`${S.jobs.payload}->>'autopilotActivationId'` }).from(S.jobs).where(and(eq(S.jobs.businessId, bid), inArray(S.jobs.kind, ['calendar.generate', 'article.draft', 'brief.scan', 'social.autoRun']), inArray(S.jobs.status, ['done', 'failed']))).orderBy(S.jobs.kind, desc(S.jobs.createdAt)),
     ]);
     const held = await db.select({ p: S.socialPubs, expired: S.socialAccounts.expired, accountId: S.socialAccounts.id }).from(S.socialPubs).leftJoin(S.socialAccounts, eq(S.socialAccounts.id, S.socialPubs.acctId)).where(and(eq(S.socialPubs.businessId, bid), eq(S.socialPubs.autopilotActivationId, activationId), eq(S.socialPubs.status, 'scheduled')));
     for (const { p, expired, accountId } of held) if (expired || !accountId) standing(true, `social:${p.ch}`, [`held-post:${p.id}`], `Reconnect your ${p.platform} account`, 'This scheduled post is on hold because its account needs reconnecting. Reconnect it in Social accounts so Radar can continue.', '/settings?section=social');
     for (const p of posts) issue(`failed-post:${p.id}`, `A ${p.platform} post needs attention`, p.errCode === 'unknown' ? 'The provider did not confirm publication. Check your account before trying again to avoid a duplicate.' : 'Radar could not publish this post. Review the saved draft and reconnect the account if needed.', '/social');
-    for (const e of entries) issue(`failed-article:${e.id}`, e.title, 'Radar could not publish this article. Review the publishing connection and retry from the article.', `/article/${e.id}`);
+    for (const e of entries) {
+      // A GitHub site: the pull request is open and only the owner can merge it, or it was closed without merging. Each is
+      // told once per entry (the key carries no day), in the existing daily email.
+      if (e.status === 'pr_open') issue(`pr-open:${e.id}`, `Merge the pull request to publish “${e.title}”`, 'Radar opened a pull request on your site’s repository. Nothing is live until it is merged. Review and merge it on GitHub.', `/article/${e.id}`, undefined, e.publishedUrl || undefined, 'View pull request');
+      else if (e.status === 'pr_closed') issue(`pr-closed:${e.id}`, `“${e.title}” was not published`, 'Its pull request was closed without merging. Open the article to reopen the pull request or publish it again.', `/article/${e.id}`);
+      else issue(`failed-article:${e.id}`, e.title, 'Radar could not publish this article. Review the publishing connection and retry from the article.', `/article/${e.id}`);
+    }
     for (const j of jobs) standing(j.status === 'failed' && j.activationId === activationId, `job:${j.kind}`, [`failed-job:${j.id}`], `${j.kind === 'calendar.generate' ? 'Calendar research' : j.kind === 'article.draft' ? 'Article drafting' : j.kind === 'social.autoRun' ? 'Social generation' : 'Daily Brief scan'} needs attention`, 'Radar could not finish this step after retrying. Run Autopilot again or open the saved work.', '/settings?section=autopilot');
     const failedMail = await db.select({ id: S.jobs.id }).from(S.jobs).where(and(eq(S.jobs.businessId, bid), eq(S.jobs.kind, 'autopilot.handoff'), inArray(S.jobs.status, ['failed', 'queued', 'running']), sql`(${S.jobs.error} IS NOT NULL OR ${S.jobs.status} = 'failed')`, sql`${S.jobs.payload}->>'activationId' = ${activationId}`)).limit(1);
     if (failedMail.length) failures.push('Owner email delivery');

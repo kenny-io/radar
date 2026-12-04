@@ -45,13 +45,26 @@ export interface ArticlePublishError {
   http: number; message: string; platform?: string; hint?: string; source?: 'radar'; diagnostic?: PublishDiagnostic;
 }
 
-export type EntryStatus = 'proposed' | 'approved' | 'drafting' | 'draft' | 'review' | 'scheduled' | 'publishing' | 'published' | 'failed';
+/** `pr_open`: a GitHub site pull request is open and Radar is waiting for it to be merged (nothing is live yet).
+ *  `pr_closed`: that pull request was closed without merging (nothing was published); the user can reopen it or publish
+ *  again. Only a confirmed merge makes a GitHub entry `published`. Other platforms go `publishing` → `published`. */
+export type EntryStatus = 'proposed' | 'approved' | 'drafting' | 'draft' | 'review' | 'scheduled' | 'publishing' | 'pr_open' | 'pr_closed' | 'published' | 'failed';
+/** The site pull request a GitHub publish opened (client view of `calendar_entries.publish_review`). */
+export interface PublishReview {
+  /** owner/repo, recorded when the pull request opened */
+  repo: string; number: number; url: string;
+  openedAt: string; checkedAt: string | null; mergedAt: string | null; closedAt: string | null;
+  /** Plain sentence when the last check could not read the pull request (e.g. the GitHub connection needs reconnecting). */
+  checkError: string | null;
+}
 export interface Measured { impr: number; clicks: number; pos: number }
 export interface CalendarEntry {
   id: string; title: string; kw: string; type: EntryType; vol: number | null; kd: number | null; date: string;
   mode: 'new' | 'refresh'; url: string | null; measured: Measured | null;
   audience: string; relevance: string; dest: string | null; status: EntryStatus;
   publishError: ArticlePublishError | null; publishedUrl: string | null;
+  /** Set for GitHub publishes once a pull request opened; null for every other platform. */
+  publishReview: PublishReview | null;
 }
 export interface CalendarState { entries: CalendarEntry[]; settings: CalendarSettings; generatedAt: string | null }
 

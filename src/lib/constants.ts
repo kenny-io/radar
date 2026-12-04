@@ -33,9 +33,10 @@ export const modelName = (id: string) => (aiFind(id) || { l: id }).l;
 /* ── Calendar ── */
 export const STATUS_MAP: Record<EntryStatus, [tone: string, label: string]> = {
   proposed: ['mute', 'Proposed'], approved: ['ink', 'Scheduled'], drafting: ['signal', 'Drafting…'], draft: ['warn', 'Draft'],
-  review: ['signal', 'Ready for review'], scheduled: ['ok', 'Queued to publish'], publishing: ['signal', 'Publishing…'], published: ['ok', 'Published'], failed: ['bad', 'Failed'],
+  review: ['signal', 'Ready for review'], scheduled: ['ok', 'Queued to publish'], publishing: ['signal', 'Publishing…'],
+  pr_open: ['warn', 'PR open · waiting for merge'], pr_closed: ['bad', 'PR closed · not published'], published: ['ok', 'Published'], failed: ['bad', 'Failed'],
 };
-export const DOT_COLOR: Record<EntryStatus, string> = { proposed: 'var(--line)', approved: 'var(--ink)', drafting: 'var(--signal)', draft: 'var(--warn)', review: 'var(--signal)', scheduled: 'var(--ok)', publishing: 'var(--signal)', published: 'var(--ok)', failed: 'var(--bad)' };
+export const DOT_COLOR: Record<EntryStatus, string> = { proposed: 'var(--line)', approved: 'var(--ink)', drafting: 'var(--signal)', draft: 'var(--warn)', review: 'var(--signal)', scheduled: 'var(--ok)', publishing: 'var(--signal)', pr_open: 'var(--warn)', pr_closed: 'var(--bad)', published: 'var(--ok)', failed: 'var(--bad)' };
 export const ENTRY_TYPES = ['How-to', 'Guide', 'Comparison', 'Listicle', 'Explainer', 'Template'] as const;
 export const MARKETS = ['United States', 'United Kingdom', 'Canada', 'Australia', 'Germany', 'France'];
 export function cadenceLabel(s: Pick<CalendarSettings, 'cadence' | 'perWeek'>) {

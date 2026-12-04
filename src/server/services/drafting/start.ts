@@ -20,7 +20,8 @@ export async function startDraft(bid: string, entryId: string, source: DraftPayl
     const existing = (await tx.select({ id: schema.jobs.id }).from(schema.jobs).where(and(eq(schema.jobs.businessId, bid), eq(schema.jobs.ref, entryId), eq(schema.jobs.kind, 'article.draft'), inArray(schema.jobs.status, ['queued', 'running']))).limit(1))[0];
     if (existing) return existing.id;
     await assertNoArticleWork(tx, bid, entryId);
-    await tx.update(schema.calendarEntries).set({ status: 'drafting', ...(autopilotActivationId ? { autopilotActivationId } : source === 'user' ? { autopilotActivationId: null } : {}) }).where(eq(schema.calendarEntries.id, entryId));
+    // A rewrite after a closed GitHub pull request starts over: the closed PR no longer describes this article.
+    await tx.update(schema.calendarEntries).set({ status: 'drafting', ...(row.status === 'pr_closed' ? { publishReview: null, publishedUrl: null } : {}), ...(autopilotActivationId ? { autopilotActivationId } : source === 'user' ? { autopilotActivationId: null } : {}) }).where(eq(schema.calendarEntries.id, entryId));
     return (await tx.insert(schema.jobs).values({ kind: 'article.draft', payload, businessId: bid, ref: entryId, singletonKey: 'draft:' + entryId, maxAttempts: 2 }).returning({ id: schema.jobs.id }))[0].id;
   });
 }

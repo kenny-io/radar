@@ -23,6 +23,7 @@ import { PublishError } from './http';
 import { resolveRefreshUrl } from './refreshUrl';
 import { ctxFromRow, type ConnRow } from './store';
 import type { PublishPayload, RemoteDraft } from './types';
+import { newReview } from './reviewState';
 import { assertNoArticleWork, lockArticle } from '../drafting/guard';
 
 const abs = (u: string) => (u.startsWith('/') ? env.appUrl + u : u);
@@ -103,7 +104,7 @@ export async function connectionFor(b: BizRow, dest: string | null): Promise<Con
   return rows.find(r => r.id === dest) || rows.find(r => r.id === bl.defaultId) || rows[0];
 }
 
-export type PublishOutcome = { status: 'published'; url: string } | { status: 'failed'; error: ArticlePublishError } | { status: 'skipped'; reason: string } | { status: 'retry' };
+export type PublishOutcome = { status: 'published'; url: string } | { status: 'pr_open'; url: string } | { status: 'failed'; error: ArticlePublishError } | { status: 'skipped'; reason: string } | { status: 'retry' };
 
 /**
  * Publish one entry. Throws only for a transient failure that should be retried (the job queue backs off);
@@ -171,8 +172,16 @@ export async function publishEntry(entryId: string, o: { attempt: number; maxAtt
     }
     if (await holdDeleted()) return { status: 'skipped', reason: 'deleted' };
     if (await holdProgram()) return { status: 'skipped', reason: 'autopilot_off' };
-    const { url } = await connector.publish(c, payload, draft);
-    await setEntry({ status: 'published', publishedUrl: url, publishError: null, publishRemote: null, publishAttempts: o.attempt });
+    const { url, review } = await connector.publish(c, payload, draft);
+    if (review) {
+      // A pull request was opened: nothing is live until it is merged (D4). review.ts watches it from here.
+      await setEntry({ status: 'pr_open', publishedUrl: url, publishError: null, publishRemote: null, publishAttempts: o.attempt, publishReview: newReview(conn.id, review, url, new Date()) });
+      if (conn.status !== 'ok') await db.update(schema.connections).set({ status: 'ok', lastError: null }).where(eq(schema.connections.id, conn.id));
+      trackSoon('article.pr_opened', { bid: b.id, ref: entryId, props: { url, platform: type, repo: review.repo, number: review.number, title: e.title, keyword: (e as any).kw, attempt: o.attempt } });
+      await notify(b.id, `Pull request opened on ${review.repo}. Merge it to publish.`, { tone: 'signal', action: { label: 'Open', href: `/article/${entryId}` } });
+      return { status: 'pr_open', url };
+    }
+    await setEntry({ status: 'published', publishedUrl: url, publishError: null, publishRemote: null, publishAttempts: o.attempt, publishReview: null });
     if (conn.status !== 'ok') await db.update(schema.connections).set({ status: 'ok', lastError: null }).where(eq(schema.connections.id, conn.id));
     trackSoon('article.published', { bid: b.id, ref: entryId, props: { url, platform: type, title: e.title, keyword: (e as any).kw, attempt: o.attempt } });
     await notify(b.id, `Published to ${b.domain}`, { tone: 'ok' });

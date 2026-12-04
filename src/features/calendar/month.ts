@@ -4,8 +4,10 @@ import type { CalendarEntry, EntryStatus } from '@/lib/types';
 
 export const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-/** Unpublished statuses that "Move to <Month>" carries forward. Never drafting (a job is running), scheduled, publishing or published. */
-export const OVERDUE: readonly EntryStatus[] = ['proposed', 'approved', 'draft', 'review', 'failed'];
+/** Unpublished statuses that "Move to <Month>" carries forward. Never drafting (a job is running), scheduled, publishing or
+ *  published. `pr_closed` is carried (its pull request closed unmerged, so nothing went live); `pr_open` is not (a pull
+ *  request is waiting to be merged, so the post isn't late). The server's `calendar.rollForward` uses this same list. */
+export const OVERDUE: readonly EntryStatus[] = ['proposed', 'approved', 'draft', 'review', 'failed', 'pr_closed'];
 
 const parts = (m: string) => [Number(m.slice(0, 4)), Number(m.slice(5, 7))] as const;
 const isoUTC = (d: Date) => d.toISOString().slice(0, 10);

@@ -2,7 +2,7 @@
 import type { ConnType } from '@/lib/types';
 import { slugify } from '@/lib/format';
 import { env } from '@/server/env';
-import type { Connector, ConnCtx, PublishPayload, Target } from '../types';
+import type { Connector, ConnCtx, PublishPayload, ReviewRef, ReviewState, Target } from '../types';
 import { PublishError, siteBase } from '../http';
 import { wordpress } from './wordpress';
 import { ghost } from './ghost';
@@ -13,7 +13,7 @@ import { shopify, shopDomain } from './shopify';
 import { wpcom } from './wpcom';
 import { webhook } from './webhook';
 import { framer } from './framer';
-import { nextjs, parseRepo } from './nextjs';
+import { nextjs, parseRepo, pullRef } from './nextjs';
 
 const REAL: Record<ConnType, Connector> = { wordpress, ghost, webflow, notion, wix, shopify, wpcom, webhook, framer, nextjs };
 
@@ -35,7 +35,8 @@ function stubGatePublish(c: ConnCtx) {
   stubGate(c);
   if (Object.values(c.fields || {}).some(v => /unavailable/i.test(String(v)))) throw new PublishError(503, 'dev stub: field contains "unavailable"', 'stub');
 }
-let prN = 40;
+// Seeded from the clock so a restarted dev server never reuses a number that a stub PR mark (below) already describes.
+let prN = Math.floor(Date.now() / 1000) % 100_000_000;
 function stubUrl(c: ConnCtx, p: PublishPayload): string {
   const d = c.domain; const s = p.slug;
   switch (c.type) {
@@ -61,8 +62,39 @@ function stub(type: ConnType): Connector {
     } } : {}),
     async test(c) { await wait(900); stubGate(c); },
     async createDraft(c, p) { await wait(400); stubGatePublish(c); return { id: 'stub-' + p.slug }; },
-    async publish(c, p) { await wait(500); stubGatePublish(c); return { url: stubUrl(c, p) }; },
+    async publish(c, p) {
+      await wait(500); stubGatePublish(c);
+      const url = stubUrl(c, p); const review = type === 'nextjs' ? pullRef(url) : null;
+      return review ? { url, review } : { url };
+    },
+    ...(type === 'nextjs' ? {
+      async checkReview(c: ConnCtx, ref: ReviewRef) { stubGate(c); return stubPull(ref); },
+      async reopenReview(c: ConnCtx, ref: ReviewRef) {
+        stubGate(c);
+        const cur = await stubPull(ref);
+        if (cur.state === 'merged') throw new PublishError(422, 'GitHub couldn’t reopen this pull request. Its branch may have been deleted. Use Publish again to open a new one.', 'stub', 'config');
+        await setStubPull(ref, 'open'); return stubPull(ref);
+      },
+    } : {}),
   };
+}
+
+/** DEV-ONLY stub pull requests: open until a `cron_marks` row `dev-stub-pr:<owner/repo>#<number>:<open|merged|closed>`
+ *  says otherwise (the newest row wins), so a QA run can merge or close one from psql across the web and worker processes. */
+const STUB_PR = 'dev-stub-pr:';
+async function stubPull(ref: ReviewRef): Promise<ReviewState> {
+  const { db, schema } = await import('@/server/db');
+  const { like, desc } = await import('drizzle-orm');
+  const [mark] = await db.select().from(schema.cronMarks).where(like(schema.cronMarks.key, `${STUB_PR}${ref.repo}#${ref.number}:%`)).orderBy(desc(schema.cronMarks.createdAt)).limit(1);
+  const state = (mark?.key.split(':').pop() || 'open') as ReviewState['state'];
+  const at = mark?.createdAt.toISOString() || null;
+  return { state: ['merged', 'closed'].includes(state) ? state : 'open', url: `https://github.com/${ref.repo}/pull/${ref.number}`, mergedAt: state === 'merged' ? at : null, closedAt: state === 'closed' ? at : null };
+}
+async function setStubPull(ref: ReviewRef, state: ReviewState['state']) {
+  const { db, schema } = await import('@/server/db');
+  const { like } = await import('drizzle-orm');
+  await db.delete(schema.cronMarks).where(like(schema.cronMarks.key, `${STUB_PR}${ref.repo}#${ref.number}:%`));
+  await db.insert(schema.cronMarks).values({ key: `${STUB_PR}${ref.repo}#${ref.number}:${state}` }).onConflictDoNothing();
 }
 
 /** DEV ONLY: with dev stubs on, RADAR_REAL_CONNECTORS lists the types that run for real (e.g. against local Docker instances).

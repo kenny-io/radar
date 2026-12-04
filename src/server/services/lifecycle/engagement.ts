@@ -94,7 +94,7 @@ export async function engagementSection(e: EngagementEvent, now = new Date(), q:
       .innerJoin(schema.articles, and(eq(schema.articles.entryId, schema.calendarEntries.id), eq(schema.articles.businessId, e.businessId)))
       .where(and(eq(schema.calendarEntries.id, e.sourceRef.ref), eq(schema.calendarEntries.businessId, e.businessId))).limit(1);
     const article = r?.data as Article | undefined;
-    if (!article?.generated || !article.body?.length || !['review', 'approved', 'scheduled', 'published'].includes(r.entry.status)) return null;
+    if (!article?.generated || !article.body?.length || !['review', 'approved', 'scheduled', 'pr_open', 'published'].includes(r.entry.status)) return null;
     const [used] = await q.select({ id: schema.socialPacks.id }).from(schema.socialPacks).where(and(eq(schema.socialPacks.businessId, e.businessId), sql`${schema.socialPacks.data}->'source'->>'kind' = 'article'`, sql`${schema.socialPacks.data}->'source'->>'ref' = ${e.sourceRef.ref}`)).limit(1);
     if (used) return null;
     return { ...base, count: 1, title: r.entry.title.slice(0, 300) };

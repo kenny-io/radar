@@ -17,7 +17,11 @@ import { calendarParams, calendarState, calendarUrl, type CalFilter, type CalSta
 import { monthDays, monthLabel, monthName, monthOf, moveSummary, nArticles, overdueOf, shiftMonth } from './month';
 
 type Entries = CalendarEntry[];
-const LOCKED = ['published', 'scheduled'];
+/** Entries that can't be moved or edited here. An open site pull request (`pr_open`) is locked like a published post; a
+ *  closed one (`pr_closed`) is editable like a failed publish. `publishing` is checked alongside. */
+const LOCKED = ['published', 'scheduled', 'pr_open'];
+/** The list view's "Approved" filter: everything approved and not waiting on review, including both pull request states. */
+const APPROVED = ['approved', 'scheduled', 'pr_open', 'pr_closed', 'published', 'draft'];
 const sortE = (a: Entries) => [...a].sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
 const withEntries = (B: Workspace, fn: (e: Entries) => Entries): Workspace => ({ ...B, calendar: { ...B.calendar, entries: sortE(fn(B.calendar.entries)) } });
 const patchEntry = (id: string, patch: Partial<CalendarEntry>) => (B: Workspace) => withEntries(B, es => es.map(e => (e.id === id ? { ...e, ...patch } : e)));
@@ -233,7 +237,7 @@ function MonthGrid({ entries, month, today, onOpen, onMove, social, onOpenSocial
       return <div key={day} {...drop}
         className={'cal-cell ' + (over === day ? 'drop-target ' : '') + (out ? 'cal-out ' : '') + (es.length || soc ? '' : 'cal-empty')} style={{ minHeight: 118, padding: 8, borderRight: (i % 7 !== 6) ? '1px solid var(--line2)' : 0, borderBottom: '1px solid var(--line2)', display: 'flex', flexDirection: 'column', gap: 6, background: out || day < today ? 'var(--paper)' : 'transparent' }}>
         <span className="xs num cal-d" style={{ color: day === today ? 'var(--signal-ink)' : out ? 'var(--faint)' : 'var(--mute)', fontWeight: day === today ? 600 : 400, padding: '0 4px' }}><span className="cal-wd" style={{ display: 'none' }}>{day === today ? 'Today' : dt.toLocaleDateString('en-US', { weekday: 'short' })}</span>{firstOfMonth ? fmtD(day) : dt.getDate()}<span className="hide-sm">{day === today && ' · Today'}</span></span>
-        <div className="cal-es col" style={{ gap: 6 }}>{es.map(e => <button key={e.id} draggable={!['published', 'scheduled', 'publishing'].includes(e.status)} onDragStart={ev => { ev.dataTransfer.setData('text', e.id); ev.dataTransfer.effectAllowed = 'move'; }} onClick={() => onOpen(e.id)} className="tap enter" style={{ textAlign: 'left', border: 0, background: e.status === 'proposed' ? 'transparent' : 'var(--fill)', boxShadow: e.status === 'proposed' ? 'inset 0 0 0 1px var(--line)' : 'none', borderRadius: 9, padding: '7px 8px', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer', animationDelay: (i % 30) * 12 + 'ms' }}>
+        <div className="cal-es col" style={{ gap: 6 }}>{es.map(e => <button key={e.id} draggable={!LOCKED.includes(e.status) && e.status !== 'publishing'} onDragStart={ev => { ev.dataTransfer.setData('text', e.id); ev.dataTransfer.effectAllowed = 'move'; }} onClick={() => onOpen(e.id)} className="tap enter" style={{ textAlign: 'left', border: 0, background: e.status === 'proposed' ? 'transparent' : 'var(--fill)', boxShadow: e.status === 'proposed' ? 'inset 0 0 0 1px var(--line)' : 'none', borderRadius: 9, padding: '7px 8px', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer', animationDelay: (i % 30) * 12 + 'ms' }}>
           <span className="small cal-t" style={{ lineHeight: 1.3, fontWeight: 500, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{e.title}</span>
           <span className="row cal-kw" style={{ gap: 6 }}><i className="dot" style={{ background: DOT_COLOR[e.status], width: 6, height: 6 }} /><span className="xs sub trunc">{e.mode === 'refresh' ? 'Refresh · ' : ''}{e.kw}</span></span>
         </button>)}{soc && <div className="cal-soc">{soc.map(x => <SocialChip key={x.id} it={x} onOpen={onOpenSocial!} compact />)}</div>}</div>
@@ -243,7 +247,7 @@ function MonthGrid({ entries, month, today, onOpen, onMove, social, onOpenSocial
 }
 
 function CalList({ entries, filter, setFilter, onOpen }: { entries: Entries; filter: CalFilter; setFilter: (v: CalFilter) => void; onOpen: (id: string) => void }) {
-  const fl = entries.filter(e => filter === 'all' || (filter === 'proposed' ? e.status === 'proposed' : filter === 'review' ? e.status === 'review' : ['approved', 'scheduled', 'published', 'draft'].includes(e.status)));
+  const fl = entries.filter(e => filter === 'all' || (filter === 'proposed' ? e.status === 'proposed' : filter === 'review' ? e.status === 'review' : APPROVED.includes(e.status)));
   return <div>
     <div className="row" style={{ marginBottom: 12 }}><Seg<CalFilter> wrap value={filter} onChange={setFilter} options={[{ v: 'all', l: 'All' }, { v: 'proposed', l: 'Proposed' }, { v: 'review', l: 'Ready for review' }, { v: 'approved', l: 'Approved' }]} /></div>
     <style>{`@media(max-width:640px){.cl-row{flex-wrap:wrap;gap:6px 12px!important;padding:14px 4px!important}.cl-date{width:auto!important}.cl-st{width:auto!important;margin-left:auto}.cl-main{order:3;flex-basis:100%!important}.cl-main .cl-t{white-space:normal}}`}</style>
@@ -251,7 +255,7 @@ function CalList({ entries, filter, setFilter, onOpen }: { entries: Entries; fil
       <span className="mono sub cl-date" style={{ width: 84, flex: 'none' }}>{fmtDW(e.date)}</span>
       <span className="col grow cl-main" style={{ minWidth: 0 }}><span className="trunc cl-t" style={{ fontWeight: 500 }}>{e.title}</span><span className="xs sub trunc">{e.kw}</span></span>
       <span className="small sub hide-sm" style={{ width: 110 }}>{e.mode === 'refresh' ? 'Refresh' : e.type}</span>
-      <span className="cl-st" style={{ width: 140 }}><EntryStatus s={e.status} /></span>
+      <span className="cl-st" style={{ width: 200, flex: 'none' }}><EntryStatus s={e.status} /></span>
     </div>)}{!fl.length && <p className="sub small" style={{ padding: 20 }}>Nothing here.</p>}</div>
   </div>;
 }

@@ -74,7 +74,8 @@ export function backlinkLostEmail(p: { appUrl: string; page: string; displayPage
   ].join('\n\n') };
 }
 
-export interface AutopilotEmailItem { title: string; reason: string; href: string; text?: string; sourceUrl?: string }
+/** `sourceLabel` names the `sourceUrl` link (default "Open conversation", the Daily Brief's source; a pull request says so). */
+export interface AutopilotEmailItem { title: string; reason: string; href: string; text?: string; sourceUrl?: string; sourceLabel?: string }
 /** Action details come from the saved Autopilot handoff, never an invented completion claim. */
 export function autopilotHandoffEmail(p: { appUrl: string; businessName: string; items: AutopilotEmailItem[]; manageUrl: string }): LegacyEmail {
   const business = name(p.businessName), count = p.items.length;
@@ -83,7 +84,7 @@ export function autopilotHandoffEmail(p: { appUrl: string; businessName: string;
     `Autopilot needs your help with ${count === 1 ? 'this action' : `these ${count} actions`} for ${business}:`,
     ...p.items.map((item, index) => [
       `${index + 1}. ${item.title}`, item.reason,
-      ...(source(item.sourceUrl) ? [`Open conversation: ${source(item.sourceUrl)}`] : []),
+      ...(source(item.sourceUrl) ? [`${item.sourceLabel || 'Open conversation'}: ${source(item.sourceUrl)}`] : []),
       `Review in Radar: ${item.href}`,
       ...(item.text ? [`Prepared draft:\n${item.text}`] : []),
     ].join('\n\n')),

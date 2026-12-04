@@ -30,7 +30,7 @@ async function autopilotAlreadyEnabled(uid: string, q: Q) {
 }
 async function completedWorkflow(uid: string, q: Q) {
   const topics = await q.select({ id: schema.calendarEntries.id }).from(schema.calendarEntries).innerJoin(B, eq(B.id, schema.calendarEntries.businessId))
-    .where(and(eq(B.ownerId, uid), inArray(schema.calendarEntries.status, ['approved', 'drafting', 'draft', 'review', 'scheduled', 'publishing', 'published']))).limit(1);
+    .where(and(eq(B.ownerId, uid), inArray(schema.calendarEntries.status, ['approved', 'drafting', 'draft', 'review', 'scheduled', 'publishing', 'pr_open', 'pr_closed', 'published']))).limit(1);
   if (topics.length) return true;
   return !!(await q.select({ id: schema.articles.entryId }).from(schema.articles).innerJoin(B, eq(B.id, schema.articles.businessId))
     .where(and(eq(B.ownerId, uid), sql`${schema.articles.data}->>'generated' = 'true'`)).limit(1)).length;

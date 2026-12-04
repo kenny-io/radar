@@ -18,7 +18,7 @@ export async function assertNoArticleWork(tx: ArticleTx, bid: string, entryId: s
   if (busy) throw new RadarError('Wait for Radar to finish this article before making changes.', 409, 'article_busy');
 }
 export function assertArticleEditable(status: string, publishRemote?: unknown) {
-  if (['scheduled', 'publishing', 'published'].includes(status)) throw new RadarError('Unqueue this article before changing its images or draft.', 409, 'article_locked');
+  if (['scheduled', 'publishing', 'pr_open', 'published'].includes(status)) throw new RadarError('Unqueue this article before changing its images or draft.', 409, 'article_locked');
   if (status === 'failed' && publishRemote) throw new RadarError('Retry the pending publication before changing this article’s images or draft.', 409, 'publication_pending');
 }
 export async function assertNoDraftWork(tx: ArticleTx, bid: string, entryId: string) {

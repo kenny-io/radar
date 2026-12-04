@@ -13,7 +13,7 @@ import { openBusinessUrl } from '@/server/billing/guard';
 import { getBiz } from '@/server/workspace';
 import type { JobCtx } from '@/server/jobs/queue';
 
-export interface Handoff { key: string; title: string; reason: string; href: string; text?: string; sourceUrl?: string }
+export interface Handoff { key: string; title: string; reason: string; href: string; text?: string; sourceUrl?: string; sourceLabel?: string }
 export interface HandoffPayload { activationId: string; ownerId: string; name: string; items: Handoff[];
   /** Business-local date this email is the one for. Absent on jobs queued by the per-batch code. */ day?: string }
 /** What one run found. `items`: everything that needs the owner now. `clear`: standing keys checked and resolved.

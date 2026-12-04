@@ -116,13 +116,19 @@ function suggestionIssue(app: AppCtx, n: number, sg: { top: Suggestion | null; h
   return { id: 'sug', tone: 'signal', label: `${n} high-priority suggestion${n === 1 ? '' : 's'}`, head, body, btn: <Btn kind="primary" size="lg" iconR="arrow" onClick={() => go('performance')}>See suggestions</Btn>, btnSmall: <Btn size="sm" onClick={() => go('performance')}>Review</Btn> };
 }
 
-function dashIssues(app: AppCtx, B: Workspace, sg: { top: Suggestion | null; highs: Suggestion[] } | null, now: number): Issue[] {
+export function dashIssues(app: AppCtx, B: Workspace, sg: { top: Suggestion | null; highs: Suggestion[] } | null, now: number): Issue[] {
   const { go, act } = app; const out: Issue[] = [];
   const resumeGsc = () => act('gsc.resume', {}, { optimistic: b => ({ ...b, gsc: { ...b.gsc, status: 'syncing', error: null } }) }).catch(() => {});
   if (B.gsc.status === 'error' && !isGscReconnectNeeded(B.gsc)) out.push({ id: 'gsc', tone: 'bad', label: 'Search Console sync paused', head: 'Search Console stopped syncing.', body: 'Google returned a temporary error.' + (B.gsc.lastSyncedThrough ? ` Data up to ${fmtD(B.gsc.lastSyncedThrough)} is safe.` : ''), btn: <Btn kind="primary" size="lg" icon="refresh" onClick={resumeGsc}>Resume sync</Btn>, btnSmall: <Btn size="sm" icon="refresh" onClick={resumeGsc}>Resume</Btn> });
   const failed = B.calendar.entries.find(e => e.status === 'failed');
   if (failed) {
     out.push({ id: 'pub', tone: 'bad', label: 'Publishing failed', head: 'Radar is unable to publish this post.', body: `“${failed.title}” Your article is saved.`, btn: <Btn kind="primary" size="lg" onClick={() => go('article', failed.id)}>View article</Btn>, btnSmall: <Btn size="sm" onClick={() => go('article', failed.id)}>View article</Btn> });
+  }
+  // GitHub sites: a site pull request closed without merging (nothing went live), after a hard failure so that stays the headline.
+  const closed = B.calendar.entries.find(e => e.status === 'pr_closed');
+  if (closed) {
+    const open = () => go('article', closed.id);
+    out.push({ id: 'pr-closed', tone: 'bad', label: 'Pull request closed', head: 'A pull request was closed without merging.', body: `“${closed.title}” was not published. Reopen the pull request or publish again.`, btn: <Btn kind="primary" size="lg" onClick={open}>View article</Btn>, btnSmall: <Btn size="sm" onClick={open}>View article</Btn> });
   }
   // Social channels (publishing on): a post that didn't go out, and accounts that need reconnecting.
   if (B.social.publishing) for (const x of socialIssues(B, now)) {
@@ -131,6 +137,14 @@ function dashIssues(app: AppCtx, B: Workspace, sg: { top: Suggestion | null; hig
   }
   const resumePub = () => act('blog.pause', { paused: false }, { optimistic: b => ({ ...b, blog: { ...b.blog, paused: false } }) }).catch(() => {});
   if (B.blog.paused) out.push({ id: 'pause', tone: 'warn', label: 'Publishing paused', head: 'Publishing is paused.', body: 'Scheduled articles will wait until you resume.', btn: <Btn kind="primary" size="lg" icon="play" onClick={resumePub}>Resume publishing</Btn>, btnSmall: <Btn size="sm" icon="play" onClick={resumePub}>Resume</Btn> });
+  // Pull requests waiting to be merged on GitHub: signal tone, so review work and proposed topics keep the headline. It comes
+  // before the suggestions issue because merging is what makes these posts go live.
+  const waiting = B.calendar.entries.filter(e => e.status === 'pr_open');
+  if (waiting.length) {
+    const n = waiting.length; const open = () => go('article', waiting[0].id);
+    const say = n === 1 ? '1 article is waiting for you to merge the pull request on GitHub.' : `${n} articles are waiting for you to merge the pull requests on GitHub.`;
+    out.push({ id: 'pr-open', tone: 'signal', label: 'Waiting for merge', head: say, body: say, btn: <Btn kind="primary" size="lg" iconR="arrow" onClick={open}>View article</Btn>, btnSmall: <Btn size="sm" onClick={open}>View article</Btn> });
+  }
   const s = suggestionIssue(app, B.counts.highSuggestions, sg);
   if (s) out.push(s);
   return out;
