@@ -6,7 +6,7 @@ import { useApp, type AppCtx } from '@/client/app';
 import { Btn, EntryStatus, Field, Icon, Metric, Modal, PageHead, Seg, Sheet, Status } from '@/components/ui';
 import { RadarField, type Blip } from '@/components/RadarField';
 import { DOT_COLOR, ENTRY_TYPES, MARKETS, cadenceLabel, langs, platLabel, tzShort } from '@/lib/constants';
-import { addDays, fmtD, fmtDW, fmtN, fmtTime } from '@/lib/format';
+import { addDays, fmtD, fmtDW, fmtN, fmtTime, lcf } from '@/lib/format';
 import type { CalendarEntry, CalendarSettings, EntryType, Workspace } from '@/lib/types';
 import { socialItems, type SocialItem } from '@/lib/socialPublish';
 import { SocialChip } from '@/features/social/channels/SocialChip';
@@ -14,6 +14,7 @@ import { dropKind } from '@/features/social/channels/logic';
 import { moveSocial, openSocial, useNowMs } from '@/features/social/channels/useSocial';
 import { failedNow } from '@/features/shell/activity';
 import { calendarParams, calendarState, calendarUrl, type CalFilter, type CalState } from './calendarUrl';
+import { monthDays, monthLabel, monthName, monthOf, moveSummary, nArticles, overdueOf, shiftMonth } from './month';
 
 type Entries = CalendarEntry[];
 const LOCKED = ['published', 'scheduled'];
@@ -21,6 +22,8 @@ const sortE = (a: Entries) => [...a].sort((x, y) => (x.date < y.date ? -1 : x.da
 const withEntries = (B: Workspace, fn: (e: Entries) => Entries): Workspace => ({ ...B, calendar: { ...B.calendar, entries: sortE(fn(B.calendar.entries)) } });
 const patchEntry = (id: string, patch: Partial<CalendarEntry>) => (B: Workspace) => withEntries(B, es => es.map(e => (e.id === id ? { ...e, ...patch } : e)));
 const kwList = (B: Workspace) => B.profile.keywords?.list || [];
+/** A calendar never starts before tomorrow (CM-9); the server clamps the same way. */
+const startFrom = (s: CalendarSettings, today: string): CalendarSettings => { const t = addDays(today, 1); return s.start < t ? { ...s, start: t } : s; };
 
 /** Calendar research job state (survives reload: derived from the job, not local state). */
 function useResearch(app: AppCtx) {
@@ -48,13 +51,14 @@ export function ContentCalendar() {
   const cal = B.calendar; const entries = cal.entries;
   const params = route.params || {};
   const [setup, setSetup] = useState(!!params.setup && !entries.length);
-  const [regen, setRegen] = useState(false);
-  // View, filter and the open entry are read from the URL (calendarUrl.ts), so a reload, a link from Activity and Back
-  // from an article all land on the same screen. Changing view or filter replaces the history entry; opening an entry
-  // adds one, so the browser's Back closes the sheet. Neither scrolls the page.
+  const [regen, setRegen] = useState(false); const [rolling, setRolling] = useState<'ask' | 'busy' | null>(null);
+  // View, filter, month and the open entry are read from the URL (calendarUrl.ts), so a reload, a link from Activity and
+  // Back from an article all land on the same screen. Changing view, filter or month replaces the history entry; opening
+  // an entry adds one, so the browser's Back closes the sheet. Neither scrolls the page. The current month is left out.
   const cs = calendarState(params); const { view, filter, open } = cs;
-  const nav = (patch: Partial<CalState>, push = false) => app.go('calendar', calendarParams({ ...cs, ...patch }), { replace: !push, scroll: false });
-  const here = calendarUrl({ view, filter });
+  const curMonth = monthOf(B.today); const month = cs.month || curMonth;
+  const nav = (patch: Partial<CalState>, push = false) => app.go('calendar', calendarParams({ ...cs, ...patch }, curMonth), { replace: !push, scroll: false });
+  const here = calendarUrl({ view, filter, month }, curMonth);
   // The open sheet is this screen's own history entry: closing it goes back instead of leaving a duplicate. The entry
   // itself carries the mark (history.state), so it still holds after a reload or a Forward onto the open sheet.
   const pushed = useRef(false);
@@ -68,8 +72,8 @@ export function ContentCalendar() {
   };
   const closeEntry = () => { if (ownEntry()) { pushed.current = false; window.history.back(); } else nav({ open: null }); };
   const research = useResearch(app); const now = useNowMs();
-  const generate = async (settings: CalendarSettings, keep?: boolean) => {
-    setSetup(false); setRegen(false); research.setStarting({ keep: !!keep });
+  const generate = async (asked: CalendarSettings, keep?: boolean) => {
+    const settings = startFrom(asked, B.today); setSetup(false); setRegen(false); research.setStarting({ keep: !!keep });
     try { await app.act('calendar.generate', { settings, keep: !!keep }, { optimistic: b => ({ ...b, calendar: { ...b.calendar, settings } }) }); }
     catch { research.setStarting(null); }
   };
@@ -84,15 +88,27 @@ export function ContentCalendar() {
     {failLine}
     <div className="col enter" style={{ alignItems: 'flex-start', gap: 20, padding: '48px 0', borderTop: '1px solid var(--line)' }}>
       <Btn kind="primary" size="lg" icon="calendar" onClick={() => setSetup(true)} style={{ height: 56, padding: '0 26px', fontSize: 16 }}>Generate 30-day content calendar</Btn>
-      <span className="small sub">{cal.settings.market} · {cal.settings.language} · starts {fmtD(cal.settings.start)} · {cadenceLabel(cal.settings)} · <a href="#" onClick={e => { e.preventDefault(); setSetup(true); }}>Change</a></span>
+      <span className="small sub">{cal.settings.market} · {cal.settings.language} · starts {fmtD(startFrom(cal.settings, B.today).start)} · {cadenceLabel(cal.settings)} · <a href="#" onClick={e => { e.preventDefault(); setSetup(true); }}>Change</a></span>
     </div>
     <CalSetup open={setup} onClose={() => setSetup(false)} app={app} onGenerate={generate} />
   </div>;
-  const counts = { proposed: entries.filter(e => e.status === 'proposed').length, approved: entries.filter(e => e.status !== 'proposed').length };
-  const range = `${fmtD(entries[0].date)} – ${fmtD(entries[entries.length - 1].date)}`;
+  // Regenerate replaces every proposed topic; Approve all takes only those dated today or later (CM-10).
+  const counts = { proposed: entries.filter(e => e.status === 'proposed').length, approved: entries.filter(e => e.status !== 'proposed').length, ahead: entries.filter(e => e.status === 'proposed' && e.date >= B.today).length };
+  const shown = entries.filter(e => monthOf(e.date) === month).length;
+  const canEdit = B.role !== 'Viewer'; const tomorrow = addDays(B.today, 1); const toMonth = monthOf(tomorrow);
+  // CM-6: unpublished articles left on earlier dates, offered only on the current month.
+  const allOverdue = overdueOf(entries, B.today); const overdue = month === curMonth ? allOverdue : [];
+  // Planning (generate, keep=true) replaces every proposed topic, so no month offers it while overdue proposed topics wait.
+  const proposedWaiting = allOverdue.some(e => e.status === 'proposed');
+  const autopilot = B.blog.mode === 'autopilot' && !B.blog.paused;
+  const rollForward = async () => {
+    setRolling('busy');
+    try { const r = await app.act<{ moves: { id: string; from: string; to: string }[] }>('calendar.rollForward', {}); setRolling(null); toast(moveSummary(r.moves, toMonth), r.moves.length ? { tone: 'ok' } : undefined); }
+    catch { setRolling('ask'); }
+  };
   const approveAll = () => {
-    const n = counts.proposed;
-    app.act('calendar.approveAll', {}, { optimistic: b => withEntries(b, es => es.map(e => (e.status === 'proposed' ? { ...e, status: 'approved' } : e))) }).catch(() => {});
+    const n = counts.ahead;
+    app.act('calendar.approveAll', {}, { optimistic: b => withEntries(b, es => es.map(e => (e.status === 'proposed' && e.date >= B.today ? { ...e, status: 'approved' } : e))) }).catch(() => {});
     toast(`${n} topics scheduled. Radar drafts each one the day before it publishes.`, { tone: 'ok' });
   };
   const move = (id: string, date: string) => {
@@ -103,14 +119,31 @@ export function ContentCalendar() {
     toast(`Moved to ${fmtDW(date)}`);
   };
   return <div className="page" style={{ maxWidth: 1180 }}>
-    <PageHead title="Content Calendar" sub={<span>{range} · {entries.length} articles · {cadenceLabel(cal.settings)}</span>}>
+    <PageHead title="Content Calendar" sub={<span>{view === 'calendar' ? `${monthLabel(month)} · ${nArticles(shown)}` : nArticles(entries.length)} · {cadenceLabel(cal.settings)}</span>}>
       <Seg value={view} onChange={v => nav({ view: v })} options={[{ v: 'calendar', l: 'Calendar' }, { v: 'list', l: 'List' }]} />
       <Btn icon="refresh" onClick={() => setRegen(true)}>Regenerate</Btn>
-      {counts.proposed > 0 && <Btn kind="primary" icon="check" title="Radar drafts each one the day before it publishes" onClick={approveAll}>Approve all {counts.proposed}</Btn>}
+      {counts.ahead > 0 && <Btn kind="primary" icon="check" title="Radar drafts each one the day before it publishes" onClick={approveAll}>Approve all {counts.ahead}</Btn>}
     </PageHead>
     <PublishLine app={app} />
     {failLine}
-    {view === 'calendar' ? <MonthGrid entries={entries} today={B.today} onOpen={openEntry} onMove={move} social={B.social.publishing ? socialItems(B, now) : undefined} onOpenSocial={it => openSocial(app.go, it)} />
+    {view === 'calendar' && <>
+      <div className="row" role="group" aria-label="Month" style={{ gap: 4, marginBottom: 14, flexWrap: 'wrap' }}>
+        <Btn kind="ghost" icon="chevL" aria-label="Previous month" onClick={() => nav({ month: shiftMonth(month, -1) })} />
+        <h2 className="h3" aria-live="polite" style={{ minWidth: 132, textAlign: 'center', fontWeight: 600 }}>{monthLabel(month)}</h2>
+        <Btn kind="ghost" icon="chevR" aria-label="Next month" onClick={() => nav({ month: shiftMonth(month, 1) })} />
+        {month !== curMonth && <Btn size="sm" kind="ghost" onClick={() => nav({ month: curMonth })} style={{ marginLeft: 6 }}>Today</Btn>}
+      </div>
+      {overdue.length > 0 && <div className="fail-line enter" role="group" aria-label="Unpublished articles from earlier dates" style={{ marginBottom: 14 }}>
+        <i className="dot" style={{ background: 'var(--warn)' }} /><span className="fail-msg">{overdue.length} unpublished {overdue.length === 1 ? 'article' : 'articles'} from earlier dates</span>
+        {canEdit && <Btn size="sm" kind="primary" icon="arrow" onClick={() => setRolling('ask')}>Move to {monthName(toMonth)}</Btn>}
+      </div>}
+      {!shown && <div className="fail-line enter" role="group" aria-label={`Nothing planned for ${monthName(month)}`} style={{ marginBottom: 14 }}>
+        <i className="dot" style={{ background: 'var(--line)' }} /><span className="fail-msg">{month < curMonth ? `Nothing was planned for ${monthName(month)}.` : `Nothing planned for ${monthName(month)} yet.`}</span>
+        {canEdit && month >= curMonth && (proposedWaiting ? <span className="small sub">{month === curMonth ? 'Move your unpublished articles first.' : `Move your unpublished articles to ${monthName(toMonth)} first.`}</span>
+          : <Btn size="sm" icon="calendar" onClick={() => setSetup(true)}>Plan articles from {fmtD(tomorrow)}</Btn>)}
+      </div>}
+    </>}
+    {view === 'calendar' ? <MonthGrid entries={entries} month={month} today={B.today} onOpen={openEntry} onMove={move} social={B.social.publishing ? socialItems(B, now) : undefined} onOpenSocial={it => openSocial(app.go, it)} />
       : <CalList entries={entries} filter={filter} setFilter={f => nav({ filter: f })} onOpen={openEntry} />}
     <EntrySheet app={app} entry={entry} onClose={closeEntry} upd={upd} back={here} />
     <Modal open={regen} onClose={() => setRegen(false)} width={480}><div className="col" style={{ padding: 30, gap: 16 }}>
@@ -118,6 +151,13 @@ export function ContentCalendar() {
       <p className="sub">Radar will research fresh topics for the {counts.proposed} proposed slots. <span style={{ color: 'var(--ink)' }}>{counts.approved} approved and in-progress articles stay exactly where they are.</span></p>
       <div className="row" style={{ justifyContent: 'flex-end', marginTop: 8 }}><Btn kind="ghost" onClick={() => setRegen(false)}>Cancel</Btn><Btn kind="primary" icon="refresh" onClick={() => generate(cal.settings, true)}>Regenerate {counts.proposed}</Btn></div>
     </div></Modal>
+    <Modal open={!!rolling} onClose={() => rolling !== 'busy' && setRolling(null)} width={500} focus label={`Move ${nArticles(overdue.length)} to ${monthName(toMonth)}`}><div className="col" style={{ padding: 30, gap: 16 }}>
+      <h2 className="h2">Move {nArticles(overdue.length)} to {monthName(toMonth)}?</h2>
+      <p className="sub">{overdue.length === 1 ? 'It takes the next open day' : 'They take the next open days'} from {fmtDW(tomorrow)}, following your schedule ({lcf(cadenceLabel(cal.settings))}). Days that already have an article are skipped, and each article keeps its status.</p>
+      {autopilot && <p className="sub"><span style={{ color: 'var(--ink)' }}>Auto-publish is on.</span> Proposed and approved topics will be drafted and published on their new dates. Drafts waiting for review stay unpublished until you approve them.</p>}
+      <div className="row" style={{ justifyContent: 'flex-end', marginTop: 8, flexWrap: 'wrap', gap: 10 }}><Btn kind="ghost" disabled={rolling === 'busy'} onClick={() => setRolling(null)}>Cancel</Btn><Btn kind="primary" icon="arrow" loading={rolling === 'busy'} onClick={rollForward}>Move {nArticles(overdue.length)}</Btn></div>
+    </div></Modal>
+    <CalSetup open={setup} onClose={() => setSetup(false)} app={app} onGenerate={s => generate(s, true)} />
   </div>;
 }
 
@@ -145,15 +185,15 @@ function Research({ app, phase, keep, results, gsc }: { app: AppCtx; phase: numb
 }
 
 function CalSetup({ open, onClose, app, onGenerate }: { open: boolean; onClose: () => void; app: AppCtx; onGenerate: (s: CalendarSettings) => void }) {
-  const B = app.B!; const [s, setS] = useState<CalendarSettings>(B.calendar.settings);
-  useEffect(() => { if (open) setS(B.calendar.settings); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const B = app.B!; const [s, setS] = useState<CalendarSettings>(() => startFrom(B.calendar.settings, B.today));
+  useEffect(() => { if (open) setS(startFrom(B.calendar.settings, B.today)); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const g = B.gsc.status; const LANGS = useMemo(() => langs(), []);
   const markets = MARKETS.includes(s.market) ? MARKETS : [s.market, ...MARKETS];
   const languages = LANGS.includes(s.language) ? LANGS : [s.language, ...LANGS];
   return <Modal open={open} onClose={onClose} width={600}><div className="col" style={{ padding: '32px 32px 26px', gap: 24 }}>
     <div className="col" style={{ gap: 6 }}><h2 className="h1" style={{ fontSize: 24 }}>Generate 30-day content calendar</h2><p className="sub">Using your saved defaults. Change anything for this calendar.</p></div>
     <div className="grid-2"><Field label="Market"><select className="input" value={s.market} onChange={e => setS({ ...s, market: e.target.value })}>{markets.map(m => <option key={m}>{m}</option>)}</select></Field><Field label="Language" hint={LANGS.length + ' languages'}><select className="input" value={s.language} onChange={e => setS({ ...s, language: e.target.value })}>{languages.map(m => <option key={m}>{m}</option>)}</select></Field></div>
-    <div className="grid-2"><Field label="Start date"><input type="date" className="input" value={s.start} onChange={e => setS({ ...s, start: e.target.value })} /></Field>
+    <div className="grid-2"><Field label="Start date"><input type="date" className="input" value={s.start} min={addDays(B.today, 1)} onChange={e => setS({ ...s, start: e.target.value })} /></Field>
       <Field label="Frequency"><div className="col" style={{ gap: 10 }}><Seg value={s.cadence} onChange={v => setS({ ...s, cadence: v })} options={[{ v: 'daily', l: 'Daily' }, { v: 'weekdays', l: 'Weekdays' }, { v: 'custom', l: 'Custom' }]} />
         {s.cadence === 'custom' && <div className="row enter" style={{ gap: 10 }}><Btn size="sm" kind="secondary" onClick={() => setS({ ...s, perWeek: Math.max(1, s.perWeek - 1) })} aria-label="Fewer">−</Btn><span className="num" style={{ minWidth: 90, textAlign: 'center' }}>{s.perWeek} per week</span><Btn size="sm" kind="secondary" onClick={() => setS({ ...s, perWeek: Math.min(7, s.perWeek + 1) })} aria-label="More">+</Btn></div>}
       </div></Field></div>
@@ -168,29 +208,35 @@ export function PublishLine({ app }: { app: AppCtx }) {
   const conn = conns.find(c => c.id === b.defaultId) || conns[0] || null;
   return <div className="row small" style={{ gap: 14, margin: '-14px 0 22px', flexWrap: 'wrap', color: 'var(--ink2)' }}>
     {!conn ? <span className="sub">Publishing not set up — you’ll connect your blog when you approve your first article.</span>
-      : <>{b.paused ? <Status tone="warn">Publishing paused</Status> : <Status tone="ok">{b.mode === 'autopilot' ? 'Autopilot on' : 'Review-first'}</Status>}<span className="sub">{platLabel(conn.type)}{conns.length > 1 ? ` +${conns.length - 1}` : ''} · {fmtTime(b.time)} {tzShort(b.tz)}</span><Btn kind="link" className="small" onClick={() => app.go('settings', { publishing: true })}>Manage</Btn></>}
+      : <>{b.paused ? <Status tone="warn">Publishing paused</Status> : <Status tone="ok">{b.mode === 'autopilot' ? 'Auto-publish on' : 'Review-first'}</Status>}<span className="sub">{platLabel(conn.type)}{conns.length > 1 ? ` +${conns.length - 1}` : ''} · {fmtTime(b.time)} {tzShort(b.tz)}</span><Btn kind="link" className="small" onClick={() => app.go('settings', { publishing: true })}>Manage</Btn></>}
   </div>;
 }
 
-function MonthGrid({ entries, today, onOpen, onMove, social, onOpenSocial }: { entries: Entries; today: string; onOpen: (id: string) => void; onMove: (id: string, date: string) => void; social?: SocialItem[]; onOpenSocial?: (it: SocialItem) => void }) {
+/** CM-1: full Mon–Sun weeks around `month`. Days from the months either side are muted and show no entries (those belong
+ *  to their own month), so they count as empty and hide on narrow screens. They take no drops: a drop swaps with whatever
+ *  is on that day, which would be an entry nobody can see here. */
+function MonthGrid({ entries, month, today, onOpen, onMove, social, onOpenSocial }: { entries: Entries; month: string; today: string; onOpen: (id: string) => void; onMove: (id: string, date: string) => void; social?: SocialItem[]; onOpenSocial?: (it: SocialItem) => void }) {
   const [over, setOver] = useState<string | null>(null);
-  const first = new Date(entries[0].date + 'T12:00'); const startD = addDays(entries[0].date, -((first.getDay() + 6) % 7));
-  const last = entries[entries.length - 1].date; const days: string[] = []; let d = startD; while (d <= last || days.length % 7) { days.push(d); d = addDays(d, 1); }
+  const days = monthDays(month);
   const by: Record<string, Entries> = {}; entries.forEach(e => { (by[e.date] = by[e.date] || []).push(e); });
   // Social posts (publishing on) show after the day's articles, as compact chips.
   const sb: Record<string, SocialItem[]> = {}; (social || []).forEach(x => { (sb[x.date] = sb[x.date] || []).push(x); });
-  return <div className="cal-grid" style={{ border: '1px solid var(--line)', borderRadius: 18, overflow: 'hidden', background: 'var(--surface)' }}>
-    <style>{`.cal-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}@media(max-width:1180px){.cal-kw{display:none!important}.cal-t{-webkit-line-clamp:3!important;font-size:12px!important}}@media(max-width:760px){.cal-days{grid-template-columns:1fr}.cal-wk{display:none!important}.cal-empty{display:none!important}.cal-cell{min-height:0!important;flex-direction:row!important;align-items:flex-start;gap:12px!important;padding:10px 12px!important;border-right:0!important}.cal-d{width:58px;flex:none;padding:7px 0 0!important;line-height:1.35}.cal-wd{display:block!important}.cal-es{flex:1;min-width:0}.cal-t{-webkit-line-clamp:3!important;font-size:13px!important}}`}</style>
+  // Every day empty: narrow screens hide empty days, so the frame goes too (the "Nothing planned" line says why).
+  const blank = days.every(d => monthOf(d) !== month || (!by[d] && !sb[d]));
+  return <div className={'cal-grid' + (blank ? ' cal-blank' : '')} style={{ border: '1px solid var(--line)', borderRadius: 18, overflow: 'hidden', background: 'var(--surface)' }}>
+    <style>{`.cal-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}@media(max-width:1180px){.cal-kw{display:none!important}.cal-t{-webkit-line-clamp:3!important;font-size:12px!important}}@media(max-width:760px){.cal-days{grid-template-columns:1fr}.cal-wk{display:none!important}.cal-empty,.cal-blank{display:none!important}.cal-cell{min-height:0!important;flex-direction:row!important;align-items:flex-start;gap:12px!important;padding:10px 12px!important;border-right:0!important}.cal-d{width:58px;flex:none;padding:7px 0 0!important;line-height:1.35}.cal-wd{display:block!important}.cal-es{flex:1;min-width:0}.cal-t{-webkit-line-clamp:3!important;font-size:13px!important}}`}</style>
     <div className="cal-days cal-wk" style={{ borderBottom: '1px solid var(--line)' }}>{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(w => <span key={w} className="xs sub" style={{ padding: '10px 12px' }}>{w}</span>)}</div>
     <div className="cal-days">{days.map((day, i) => {
-      const es = by[day] || []; const dt = new Date(day + 'T12:00'); const firstOfMonth = dt.getDate() === 1 || i === 0;
-      return <div key={day} onDragOver={e => { e.preventDefault(); setOver(day); }} onDragLeave={() => setOver(o => (o === day ? null : o))} onDrop={e => { e.preventDefault(); setOver(null); const id = e.dataTransfer.getData('text'); if (id) onMove(id, day); }}
-        className={'cal-cell ' + (over === day ? 'drop-target ' : '') + (es.length || sb[day] ? '' : 'cal-empty')} style={{ minHeight: 118, padding: 8, borderRight: (i % 7 !== 6) ? '1px solid var(--line2)' : 0, borderBottom: '1px solid var(--line2)', display: 'flex', flexDirection: 'column', gap: 6, background: day < today ? 'var(--paper)' : 'transparent' }}>
-        <span className="xs num cal-d" style={{ color: day === today ? 'var(--signal-ink)' : 'var(--mute)', fontWeight: day === today ? 600 : 400, padding: '0 4px' }}><span className="cal-wd" style={{ display: 'none' }}>{day === today ? 'Today' : dt.toLocaleDateString('en-US', { weekday: 'short' })}</span>{firstOfMonth ? fmtD(day) : dt.getDate()}<span className="hide-sm">{day === today && ' · Today'}</span></span>
+      const out = monthOf(day) !== month; const es = out ? [] : by[day] || []; const soc = out ? undefined : sb[day];
+      const dt = new Date(day + 'T12:00'); const firstOfMonth = dt.getDate() === 1 || i === 0;
+      const drop = out ? {} : { onDragOver: (e: React.DragEvent) => { e.preventDefault(); setOver(day); }, onDragLeave: () => setOver(o => (o === day ? null : o)), onDrop: (e: React.DragEvent) => { e.preventDefault(); setOver(null); const id = e.dataTransfer.getData('text'); if (id) onMove(id, day); } };
+      return <div key={day} {...drop}
+        className={'cal-cell ' + (over === day ? 'drop-target ' : '') + (out ? 'cal-out ' : '') + (es.length || soc ? '' : 'cal-empty')} style={{ minHeight: 118, padding: 8, borderRight: (i % 7 !== 6) ? '1px solid var(--line2)' : 0, borderBottom: '1px solid var(--line2)', display: 'flex', flexDirection: 'column', gap: 6, background: out || day < today ? 'var(--paper)' : 'transparent' }}>
+        <span className="xs num cal-d" style={{ color: day === today ? 'var(--signal-ink)' : out ? 'var(--faint)' : 'var(--mute)', fontWeight: day === today ? 600 : 400, padding: '0 4px' }}><span className="cal-wd" style={{ display: 'none' }}>{day === today ? 'Today' : dt.toLocaleDateString('en-US', { weekday: 'short' })}</span>{firstOfMonth ? fmtD(day) : dt.getDate()}<span className="hide-sm">{day === today && ' · Today'}</span></span>
         <div className="cal-es col" style={{ gap: 6 }}>{es.map(e => <button key={e.id} draggable={!['published', 'scheduled', 'publishing'].includes(e.status)} onDragStart={ev => { ev.dataTransfer.setData('text', e.id); ev.dataTransfer.effectAllowed = 'move'; }} onClick={() => onOpen(e.id)} className="tap enter" style={{ textAlign: 'left', border: 0, background: e.status === 'proposed' ? 'transparent' : 'var(--fill)', boxShadow: e.status === 'proposed' ? 'inset 0 0 0 1px var(--line)' : 'none', borderRadius: 9, padding: '7px 8px', display: 'flex', flexDirection: 'column', gap: 4, cursor: 'pointer', animationDelay: (i % 30) * 12 + 'ms' }}>
           <span className="small cal-t" style={{ lineHeight: 1.3, fontWeight: 500, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{e.title}</span>
           <span className="row cal-kw" style={{ gap: 6 }}><i className="dot" style={{ background: DOT_COLOR[e.status], width: 6, height: 6 }} /><span className="xs sub trunc">{e.mode === 'refresh' ? 'Refresh · ' : ''}{e.kw}</span></span>
-        </button>)}{sb[day] && <div className="cal-soc">{sb[day].map(x => <SocialChip key={x.id} it={x} onOpen={onOpenSocial!} compact />)}</div>}</div>
+        </button>)}{soc && <div className="cal-soc">{soc.map(x => <SocialChip key={x.id} it={x} onOpen={onOpenSocial!} compact />)}</div>}</div>
       </div>;
     })}</div>
   </div>;
