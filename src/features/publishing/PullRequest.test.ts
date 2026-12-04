@@ -57,12 +57,21 @@ describe('open pull request (pr_open)', () => {
 describe('Check now', () => {
   it('says what the check found', () => {
     const e = entry();
-    expect(checkOutcome('pr_open', e)).toEqual({ msg: 'Still waiting for the pull request on acme/site to be merged.', tone: null });
-    expect(checkOutcome('published', e)).toEqual({ msg: 'Merged. “Scope creep” is published.', tone: 'ok' });
-    expect(checkOutcome('pr_closed', e)).toEqual({ msg: 'The pull request on acme/site was closed without merging. Nothing was published.', tone: 'bad' });
+    expect(checkOutcome({ status: 'pr_open', changed: false }, e)).toEqual({ msg: 'Still waiting for the pull request on acme/site to be merged.', tone: null });
+    expect(checkOutcome({ status: 'published', changed: false }, e)).toEqual({ msg: 'Merged. “Scope creep” is published.', tone: 'ok' });
+    expect(checkOutcome({ status: 'pr_closed', changed: false }, e)).toEqual({ msg: 'The pull request on acme/site was closed without merging. Nothing was published.', tone: 'bad' });
+  });
+  it('says a failed check failed, even though the status is unchanged (QA-1 D1)', () => {
+    expect(checkOutcome({ status: 'pr_open', changed: false, checkError: 'Reconnect GitHub in Settings → Publishing.' }, entry()))
+      .toEqual({ msg: 'Radar couldn’t check the pull request. Reconnect GitHub in Settings → Publishing.', tone: 'warn' });
+  });
+  it('leaves a merge or close it caused to the live notification, but says a quiet reopen (QA-1 D2)', () => {
+    expect(checkOutcome({ status: 'published', changed: true }, entry())).toBeNull();
+    expect(checkOutcome({ status: 'pr_closed', changed: true }, entry())).toBeNull();
+    expect(checkOutcome({ status: 'pr_open', changed: true }, entry())?.msg).toBe('Still waiting for the pull request on acme/site to be merged.');
   });
   it('toasts the outcome once the server answers', async () => {
-    M.act.mockResolvedValue({ status: 'published' });
+    M.act.mockResolvedValue({ status: 'published', changed: false });
     await checkReviewNow({ act: M.act, toast: M.toast }, 'e1', entry());
     expect(M.act).toHaveBeenCalledWith('publish.checkReview', { entryId: 'e1' });
     expect(M.toast).toHaveBeenCalledWith('Merged. “Scope creep” is published.', { tone: 'ok' });

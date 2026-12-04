@@ -182,7 +182,7 @@ describe.skipIf(!ON)('GitHub merge tracking (database)', () => {
     const id = await entry(biz.id, 'pr_open');
     H.check = gh('merged');
     await expect(act('publish.checkReview', { entryId: id }, viewer, biz.id)).rejects.toMatchObject({ status: 403 });
-    expect(await act('publish.checkReview', { entryId: id }, editor, biz.id)).toEqual({ status: 'published' });
+    expect(await act('publish.checkReview', { entryId: id }, editor, biz.id)).toEqual({ status: 'published', changed: true, checkError: null });
     await expect(act('publish.checkReview', { entryId: id }, editor, biz.id)).rejects.toMatchObject({ code: 'not_pr' });
     // Another business's entry is not found from this one.
     const other = await setup(); const theirs = await entry(other.biz.id, 'pr_open');
@@ -234,7 +234,7 @@ describe.skipIf(!ON)('GitHub merge tracking (database)', () => {
       H.check = async () => { throw error; };
       const before = Date.now();
       const r = await checkEntryReview(id, { bid: biz.id });
-      expect([error.http, r.status, r.changed]).toEqual([error.http, 'pr_open', false]);
+      expect([error.http, r.status, r.changed, typeof r.checkError]).toEqual([error.http, 'pr_open', false, 'string']); // "Check now" says the read failed (QA-1 D1)
       const after = await row(id); const rv = after.publishReview as ServerReview;
       expect([error.http, after.status, typeof rv.checkError, rv.checkedAt]).toEqual([error.http, 'pr_open', 'string', null]);
       expect(new Date(rv.nextCheckAt!).getTime()).toBeGreaterThanOrEqual(before + wait - 1000);

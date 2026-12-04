@@ -29,19 +29,24 @@ export function checkedLabel(checkedAt: string | null | undefined, now = Date.no
 }
 
 /** The toast after "Check now", from the status the check returned. */
-export function checkOutcome(status: EntryStatus | undefined, e: Entry): { msg: string; tone: Tone | null } {
-  if (status === 'published') return { msg: `Merged. “${e.title}” is published.`, tone: 'ok' };
-  if (status === 'pr_closed') return { msg: `The pull request on ${prRepo(e)} was closed without merging. Nothing was published.`, tone: 'bad' };
+export type CheckReply = { status?: EntryStatus; changed?: boolean; checkError?: string | null } | null;
+/** What "Check now" says. A failed read says so (the status never changes on an error). A merge or close found by this
+ *  check returns no message: the server's live notification says it, and a second toast would repeat it. */
+export function checkOutcome(r: CheckReply, e: Entry): { msg: string; tone: Tone | null } | null {
+  if (r?.checkError) return { msg: `Radar couldn’t check the pull request. ${r.checkError}`, tone: 'warn' };
+  if (r?.changed && (r.status === 'published' || r.status === 'pr_closed')) return null;
+  if (r?.status === 'published') return { msg: `Merged. “${e.title}” is published.`, tone: 'ok' };
+  if (r?.status === 'pr_closed') return { msg: `The pull request on ${prRepo(e)} was closed without merging. Nothing was published.`, tone: 'bad' };
   return { msg: `Still waiting for the pull request on ${prRepo(e)} to be merged.`, tone: null };
 }
 
 type Acts = Pick<AppCtx, 'act' | 'toast'>;
-/** "Check now": checks the pull request right away and says what Radar found. A failure is toasted once, by `app.act`,
- *  with the server's message (the entry's status never changes on an error). Resolves either way. */
+/** "Check now": checks the pull request right away and says what Radar found. An action that is refused is toasted once,
+ *  by `app.act`, with the server's message. Resolves either way. */
 export async function checkReviewNow(app: Acts, entryId: string, e: Entry): Promise<void> {
-  let r: { status?: EntryStatus } | null;
-  try { r = await app.act<{ status?: EntryStatus } | null>('publish.checkReview', { entryId }); } catch { return; }
-  const o = checkOutcome(r?.status, e); app.toast(o.msg, o.tone ? { tone: o.tone } : undefined);
+  let r: CheckReply;
+  try { r = await app.act<CheckReply>('publish.checkReview', { entryId }); } catch { return; }
+  const o = checkOutcome(r, e); if (o) app.toast(o.msg, o.tone ? { tone: o.tone } : undefined);
 }
 /** "Reopen pull request": the entry moves to `pr_open` only once GitHub confirms. A refusal (e.g. the branch was deleted)
  *  is toasted once, by `app.act`, with the server's plain message. Resolves either way. */

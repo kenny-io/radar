@@ -239,7 +239,8 @@ export const actions: ActionMap = {
     const e = await entryFor(ctx, entryId);
     if (e.status !== 'pr_open' && e.status !== 'pr_closed') throw new RadarError('This article isn’t waiting for a pull request.', 400, 'not_pr');
     const r = await checkEntryReview(entryId, { bid: ctx.bid });
-    return { status: r.status || e.status };
+    // `changed` and `checkError` let "Check now" say what happened: a failed read never changes the status.
+    return { status: r.status || e.status, changed: !!r.changed, checkError: r.checkError || null };
   } }),
 };
 
