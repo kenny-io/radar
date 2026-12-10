@@ -1,0 +1,172 @@
+{
+  "at": "2026-12-10T15:29:18.806Z",
+  "base": "http://localhost:3872",
+  "browser": "Real Playwright Chromium, synthetic verified Owner/Viewer sessions, PostgreSQL55493, actual queued jobs and intercepted synthetic model responses",
+  "results": [
+    {
+      "name": "MENU-4 keyboard navigation, Escape, Tab and outside click dismiss without generation",
+      "pass": true,
+      "detail": {
+        "keyboardRovingFocus": true,
+        "escapeRestoresFocus": true,
+        "tabAndOutsideDismiss": true,
+        "externalFocusPreserved": true,
+        "contextSwitchDismisses": true,
+        "apiCalls": 0
+      }
+    },
+    {
+      "name": "MENU-5 untouched X suggestion selected for LinkedIn uses fresh LinkedIn context at provider",
+      "pass": true,
+      "detail": {
+        "serverDefaultFlag": true,
+        "selectedContextUsed": true,
+        "displayedOtherContextExcluded": true,
+        "untargetedPostKept": true
+      }
+    },
+    {
+      "name": "MENU-5 edited creative direction remains custom and untouched sibling draft survives",
+      "pass": true,
+      "detail": {
+        "customDirectionSubmitted": true,
+        "providerReceivesCustom": true,
+        "siblingDraftKept": true
+      }
+    },
+    {
+      "name": "MENU-2 All platforms text retains combined behavior",
+      "pass": true,
+      "detail": {
+        "allOmitsScope": true,
+        "bothUpdated": true,
+        "providerCalls": 0
+      }
+    },
+    {
+      "name": "MENU-2 All platforms image retains combined behavior",
+      "pass": true,
+      "detail": {
+        "allOmitsScope": true,
+        "bothUpdated": true,
+        "providerCalls": 1
+      }
+    },
+    {
+      "name": "MENU-3/4 provider failure keeps old media/style and choice; menu retry succeeds",
+      "pass": true,
+      "detail": {
+        "atomicFailure": true,
+        "stagedChoiceKept": true,
+        "retrySucceeded": true,
+        "siblingKept": true
+      }
+    },
+    {
+      "name": "MENU-2/4 planner eligibility excludes protected media and offers connected missing LinkedIn",
+      "pass": true,
+      "detail": {
+        "mediaTargetsExcluded": true,
+        "connectedMissingTargetOffered": true,
+        "missingLinkedInCreatedOnly": true
+      }
+    },
+    {
+      "name": "MENU-2/4 posted current platform is excluded while editable sibling remains available",
+      "pass": true,
+      "detail": {
+        "postedXExcluded": true,
+        "editableLinkedInAvailable": true
+      }
+    },
+    {
+      "name": "MENU-4 Viewer actions stay disabled",
+      "pass": true,
+      "detail": {
+        "threeDisabled": true,
+        "userWrittenHasNoAiActions": true
+      }
+    },
+    {
+      "name": "MENU-4 mobile menus stay within viewport and content does not overflow",
+      "pass": true,
+      "detail": {
+        "threeMenusInsideViewport": true,
+        "bottomAnchorsFlipAbove": true,
+        "horizontalOverflow": false
+      }
+    },
+    {
+      "name": "No menu-flow runtime errors or publication side effects",
+      "pass": true,
+      "detail": {
+        "errors": 0,
+        "publications": 0
+      }
+    },
+    {
+      "name": "MENU-1/3 at-rest controls are compact; menus and style choices make zero calls or stored changes",
+      "pass": true,
+      "detail": {
+        "regenerateControls": 2,
+        "generateControls": 1,
+        "menuEntries": 3,
+        "apiCalls": 0,
+        "jobs": 0,
+        "previewAndStoredPostsKept": true
+      }
+    },
+    {
+      "name": "MENU-2 text menu selects x while the opposite tab is active",
+      "pass": true,
+      "detail": {
+        "target": "x",
+        "activeTab": "linkedin",
+        "singleRequest": true,
+        "siblingPostDeepEqual": true,
+        "stagedStyleOnlyForImages": true,
+        "busyControlsDisabled": true,
+        "providerCalls": 0
+      }
+    },
+    {
+      "name": "MENU-2 text menu selects linkedin while the opposite tab is active",
+      "pass": true,
+      "detail": {
+        "target": "linkedin",
+        "activeTab": "x",
+        "singleRequest": true,
+        "siblingPostDeepEqual": true,
+        "stagedStyleOnlyForImages": true,
+        "busyControlsDisabled": true,
+        "providerCalls": 0
+      }
+    },
+    {
+      "name": "MENU-2 image menu selects x while the opposite tab is active",
+      "pass": true,
+      "detail": {
+        "target": "x",
+        "activeTab": "linkedin",
+        "singleRequest": true,
+        "siblingPostDeepEqual": true,
+        "stagedStyleOnlyForImages": true,
+        "busyControlsDisabled": true,
+        "providerCalls": 1
+      }
+    },
+    {
+      "name": "MENU-2 image menu selects linkedin while the opposite tab is active",
+      "pass": true,
+      "detail": {
+        "target": "linkedin",
+        "activeTab": "x",
+        "singleRequest": true,
+        "siblingPostDeepEqual": true,
+        "stagedStyleOnlyForImages": true,
+        "busyControlsDisabled": true,
+        "providerCalls": 1
+      }
+    }
+  ]
+}
