@@ -4,13 +4,73 @@
 // these templates are the brand-rendered fallback and the instant preview.
 export interface VisualOpts { w: number; h: number; style: string; brand: { primary: string; secondary: string }; headline: string; seed?: number; name?: string; fontFamily?: string }
 
-export function lum(hex: string) { const n = parseInt((hex || '#000').slice(1), 16); const c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
-export const onColor = (hex: string) => (lum(hex) > .4 ? '#17181C' : '#FFFFFF');
+/** Brand settings use hex colors; tolerate the short form and invalid legacy values. */
+function color(value: string, fallback = '#17181C') {
+  const text = String(value || '').trim();
+  if (/^#[0-9a-f]{3}$/i.test(text)) return '#' + [...text.slice(1)].map(c => c + c).join('');
+  return /^#[0-9a-f]{6}$/i.test(text) ? text : fallback;
+}
+export function lum(hex: string) { const n = parseInt(color(hex).slice(1), 16); const c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+export const contrast = (a: string, b: string) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05);
+export const onColor = (hex: string) => { const foreground = contrast(hex, '#17181C') >= contrast(hex, '#FFFFFF') ? '#17181C' : '#FFFFFF'; return contrast(hex, foreground) >= 4.5 ? foreground : '#000000'; };
+function blend(a: string, b: string, fraction: number) {
+  const one = parseInt(color(a).slice(1), 16), two = parseInt(color(b).slice(1), 16);
+  return '#' + [16, 8, 0].map(shift => Math.round(((one >> shift) & 255) * fraction + ((two >> shift) & 255) * (1 - fraction)).toString(16).padStart(2, '0')).join('');
+}
+const graphemes = (value: string): string[] => typeof Intl.Segmenter === 'function' ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(value)].map(s => s.segment) : Array.from(value);
+interface TextContext { font: string; measureText(text: string): { width: number; actualBoundingBoxAscent?: number; actualBoundingBoxDescent?: number; actualBoundingBoxLeft?: number; actualBoundingBoxRight?: number } }
+export interface TextFit { size: number; lines: string[]; lineHeight: number; ascent: number; descent: number; height: number }
+const inkWidth = (ctx: TextContext, line: string) => { const m = ctx.measureText(line); return Math.max(m.width, Math.max(0, m.actualBoundingBoxLeft || 0) + (m.actualBoundingBoxRight || 0)); };
+/** Wrap every word, splitting only oversized tokens at grapheme boundaries. Never drop a line or character. */
+function headlineLines(ctx: TextContext, headline: string, width: number): string[] {
+  const lines: string[] = []; let line = '';
+  for (const word of headline.trim().split(/\s+/).filter(Boolean)) {
+    if (inkWidth(ctx, line ? line + ' ' + word : word) <= width) { line = line ? line + ' ' + word : word; continue; }
+    if (line) { lines.push(line); line = ''; }
+    if (inkWidth(ctx, word) <= width || graphemes(word).length <= 24) { line = word; continue; }
+    for (const part of graphemes(word)) {
+      if (line && inkWidth(ctx, line + part) > width) { lines.push(line); line = ''; }
+      line += part;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+/** Largest measured headline that fits its whole safe area. Browser previews and exported PNGs use this same solver. */
+export function fitHeadline(ctx: TextContext, headline: string, width: number, height: number, maxSize: number, family: string, weight = 600): TextFit {
+  const layout = (size: number): TextFit => {
+    ctx.font = `${weight} ${size}px ${family}`;
+    const lines = headlineLines(ctx, headline, width);
+    const metrics = lines.map(line => ctx.measureText(line));
+    const ascent = Math.max(size * .72, ...metrics.map(m => m.actualBoundingBoxAscent || 0));
+    const descent = Math.max(size * .14, ...metrics.map(m => m.actualBoundingBoxDescent || 0));
+    const lineHeight = Math.max(size * 1.08, ascent + descent + size * .05);
+    return { size, lines, ascent, descent, lineHeight, height: lines.length ? (lines.length - 1) * lineHeight + ascent + descent : 0 };
+  };
+  // Keep ordinary words intact. Exceptionally long identifiers/URLs may wrap at grapheme boundaries
+  // instead of forcing an otherwise readable headline down to a microscopic single line.
+  ctx.font = `${weight} ${maxSize}px ${family}`;
+  const longestWord = Math.max(0, ...headline.trim().split(/\s+/).filter(word => graphemes(word).length <= 24).map(word => inkWidth(ctx, word)));
+  let low = .5, high = longestWord > width ? maxSize * width / longestWord : maxSize;
+  for (let i = 0; i < 16; i++) {
+    const middle = (low + high) / 2; const fit = layout(middle);
+    if (fit.height <= height && fit.lines.every(line => inkWidth(ctx, line) <= width)) low = middle; else high = middle;
+  }
+  return layout(Math.floor(low * 100) / 100);
+}
+interface Box { x: number; y: number; w: number; h: number }
+function drawHeadline(ctx: any, headline: string, box: Box, size: number, foreground: string, family: string, align: 'left' | 'center' = 'left', vertical: 'top' | 'center' | 'bottom' = 'center', weight = 600) {
+  const fit = fitHeadline(ctx, headline, box.w, box.h, size, family, weight);
+  ctx.font = `${weight} ${fit.size}px ${family}`; ctx.fillStyle = foreground; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  const top = box.y + (vertical === 'top' ? 0 : (box.h - fit.height) * (vertical === 'bottom' ? 1 : .5));
+  fit.lines.forEach((line, i) => { const m = ctx.measureText(line); const x = box.x + Math.max(0, m.actualBoundingBoxLeft || 0) + (align === 'center' ? (box.w - inkWidth(ctx, line)) / 2 : 0); ctx.fillText(line, x, top + fit.ascent + i * fit.lineHeight); });
+  return fit;
+}
 function wrapText(ctx: any, text: string, maxW: number) { const words = String(text).split(' '); const lines: string[] = []; let l = ''; words.forEach(w => { const t = l ? l + ' ' + w : w; if (ctx.measureText(t).width > maxW && l) { lines.push(l); l = w; } else l = t; }); if (l) lines.push(l); return lines; }
 export function mulberry(a: number) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 /** Number of "Branded graphic" compositions (the seed picks one). */
-export const BRANDED_LAYOUTS = 5;
+export const BRANDED_LAYOUTS = 4;
 /** Number of "Infographic" compositions (the seed picks one). */
 export const INFOGRAPHIC_LAYOUTS = 5;
 export function drawVisual(ctx: any, { w, h, style, brand, headline, seed = 1, name, fontFamily }: VisualOpts) {
@@ -18,39 +78,51 @@ export function drawVisual(ctx: any, { w, h, style, brand, headline, seed = 1, n
   ctx.clearRect(0, 0, w, h); const u = Math.min(w, h) / 100;
   const text = (t: string, x: number, y: number, size: number, color: string, maxW: number, weight = 600, lh = 1.08) => { ctx.font = `${weight} ${size}px ${F}`; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic'; const ls = wrapText(ctx, t, maxW).slice(0, 4); ls.forEach((l, i) => ctx.fillText(l, x, y + i * size * lh)); return ls.length * size * lh; };
   if (style === 'branded') {
-    // Five compositions; the seed picks one (Regenerate steps the seed by 11, so every regenerate shows a new layout),
-    // and every other cycle swaps the brand colors. Shapes are decorative; the headline always sits on a solid fill.
-    const L = BRANDED_LAYOUTS, n = Math.floor(Math.abs(seed)), layout = n % L;
-    const swap = Math.floor(n / L) % 2 === 1 && lum(S) < .4; // only swap to a background that keeps white text readable
-    const bg = swap ? S : P, fg = swap ? P : S, oc = onColor(bg);
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-    const sizeH = u * 8, maxW = w - u * 16;
-    const lines = () => { ctx.font = `600 ${sizeH}px ${F}`; return wrapText(ctx, headline, maxW).slice(0, 4).length; };
-    const bottomHead = () => { const top = h - u * 14 - lines() * u * 8.6; text(headline, u * 7, top + u * 8, sizeH, oc, maxW); };
-    const topHead = (y0 = u * 20) => text(headline, u * 7, y0, sizeH, oc, maxW);
-    ctx.fillStyle = fg;
-    if (layout === 0) { // sun: one disc top-right, rule top-left, headline bottom-left
-      ctx.beginPath(); ctx.arc(w * (.78 + R() * .1), h * (.2 + R() * .1), u * (16 + R() * 10), 0, 7); ctx.fill();
-      ctx.fillRect(u * 7, u * 8, u * 10, u * 1.4); bottomHead();
-    } else if (layout === 1) { // rings: concentric arcs from the bottom-right corner, headline top-left
-      ctx.strokeStyle = fg; ctx.lineWidth = u * (1.6 + R()); const r0 = u * (18 + R() * 8);
-      for (let i = 0; i < 5; i++) { ctx.globalAlpha = 1 - i * .16; ctx.beginPath(); ctx.arc(w, h, r0 + i * u * 9, Math.PI, Math.PI * 1.5); ctx.stroke(); }
-      ctx.globalAlpha = 1; ctx.fillRect(u * 7, u * 8, u * 4, u * 4); topHead(u * 24);
-    } else if (layout === 2) { // band: a diagonal stripe across the top half, headline bottom-left
-      const y = h * (.08 + R() * .06), t = u * (6 + R() * 3); // left edge stays above the headline
-      ctx.beginPath(); ctx.moveTo(0, y + t * 2); ctx.lineTo(w, y - t); ctx.lineTo(w, y + t); ctx.lineTo(0, y + t * 4); ctx.closePath(); ctx.fill();
-      bottomHead();
-    } else if (layout === 3) { // dots: a grid of dots on the right, headline top-left
-      const cols = 6, gap = u * (6 + R() * 2), r = u * (1.2 + R() * .8), x0 = w - u * 8 - (cols - 1) * gap, y0 = h - u * 8 - (cols - 1) * gap;
-      for (let i = 0; i < cols; i++) for (let j = 0; j < cols; j++) { if (i + j < cols - 2) continue; ctx.beginPath(); ctx.arc(x0 + i * gap, y0 + j * gap, r, 0, 7); ctx.fill(); }
-      ctx.fillRect(u * 7, u * 8, u * 10, u * 1.4); topHead(u * 22);
-    } else { // blocks: overlapping squares top-right, headline bottom-left
-      const s = u * (20 + R() * 8), x = w - u * 8 - s, y = u * 8;
-      ctx.globalAlpha = .45; ctx.fillRect(x - s * .35, y + s * .35, s, s); ctx.globalAlpha = 1; ctx.fillRect(x, y, s, s);
-      bottomHead();
+    // Four publication-like compositions, each with a different hierarchy and generous protected type area.
+    // Neutral paper and ink let the actual brand colors act as accents, rather than repeating one full-color tile.
+    const n = Math.floor(Math.abs(seed)), layout = n % BRANDED_LAYOUTS;
+    const paper = '#F7F6F2', ink = '#171B1C';
+    P = color(P); S = color(S, '#D5DFB8');
+    const dark = blend(P, ink, .18), tint = blend(S, paper, .20), pad = Math.min(w, h) * .085;
+    const titleSize = Math.min(w * .115, h * .175);
+    const credit = (box: Box, foreground: string, align: 'left' | 'center' = 'left') => drawHeadline(ctx, name || '', box, Math.min(w, h) * .027, foreground, F, align, 'center', 500);
+    const rect = (fill: string, x: number, y: number, width: number, height: number) => { ctx.fillStyle = fill; ctx.fillRect(x, y, width, height); };
+    ctx.save();
+    if (layout === 0) { // Paper editorial: quiet masthead, generous leading title, brand-colored foot rule.
+      rect(paper, 0, 0, w, h);
+      rect(P, pad, pad, pad * .5, Math.max(3, pad * .055));
+      credit({ x: pad, y: pad * 1.45, w: w - pad * 2, h: h * .055 }, ink);
+      rect(blend(ink, paper, .18), pad, h * .235, w - pad * 2, Math.max(1, h / 700));
+      drawHeadline(ctx, headline, { x: pad, y: h * .30, w: w - pad * 2, h: h * .54 }, titleSize, ink, F, 'left');
+      rect(P, pad, h - pad * .8, (w - pad * 2) * .68, Math.max(3, h * .008));
+      rect(S, pad + (w - pad * 2) * .68, h - pad * .8, (w - pad * 2) * .32, Math.max(3, h * .008));
+    } else if (layout === 1) { // Night edition: a full, confident headline on brand-tinted ink, with a quiet signature.
+      rect(dark, 0, 0, w, h);
+      const brightAccent = contrast(S, dark) >= 3 ? S : paper;
+      rect(brightAccent, w - pad - w * .13, pad, w * .13, h * .018);
+      drawHeadline(ctx, headline, { x: pad, y: h * .16, w: w - pad * 2, h: h * .60 }, titleSize * 1.08, '#FFFFFF', F);
+      credit({ x: pad, y: h - pad - h * .035, w: w - pad * 2, h: h * .055 }, '#FFFFFF');
+    } else if (layout === 2) { // Split folio: a solid brand panel beside the reading column; reflows to a footer on tall formats.
+      rect(tint, 0, 0, w, h);
+      if (w >= h) {
+        const panel = w * .235;
+        rect(P, 0, 0, panel, h); rect(S, panel - Math.max(4, w * .006), 0, Math.max(4, w * .006), h);
+        credit({ x: pad * .65, y: h - pad * 1.8, w: panel - pad * 1.3, h: pad * .9 }, onColor(P));
+        drawHeadline(ctx, headline, { x: panel + pad, y: pad, w: w - panel - pad * 2, h: h - pad * 2 }, titleSize * .88, ink, F);
+      } else {
+        rect(P, 0, h * .80, w, h * .20); rect(S, 0, h * .80, w, Math.max(4, h * .006));
+        drawHeadline(ctx, headline, { x: pad, y: pad, w: w - pad * 2, h: h * .70 - pad }, titleSize * 1.02, ink, F);
+        credit({ x: pad, y: h * .86, w: w - pad * 2, h: h * .055 }, onColor(P));
+      }
+    } else { // Inset poster: a substantial paper field framed by the primary brand color.
+      rect(P, 0, 0, w, h);
+      const frame = Math.min(w, h) * .065;
+      rect(paper, frame, frame, w - frame * 2, h - frame * 2 - h * .13);
+      rect(S, frame, frame, w - frame * 2, Math.max(4, h * .012));
+      drawHeadline(ctx, headline, { x: frame + pad * .75, y: frame + pad * .65, w: w - frame * 2 - pad * 1.5, h: h - frame * 2 - h * .13 - pad * 1.3 }, titleSize, ink, F, 'center');
+      credit({ x: pad, y: h - frame - h * .07, w: w - pad * 2, h: h * .06 }, onColor(P), 'center');
     }
-    ctx.font = `500 ${u * 3.6}px ${F}`; ctx.fillStyle = oc; ctx.globalAlpha = .8;
-    ctx.fillText(name || '', u * 7, h - u * 7); ctx.globalAlpha = 1;
+    ctx.restore();
   } else if (style === 'infographic') {
     // Five chart compositions picked by the seed (Regenerate steps the seed by 11 → a new one each time). A big number
     // is shown only when the headline really contains one: the template never invents a statistic.

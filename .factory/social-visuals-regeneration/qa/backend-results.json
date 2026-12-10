@@ -1,0 +1,182 @@
+{
+  "at": "2026-12-10T07:28:52.751Z",
+  "base": "http://localhost:3868",
+  "environment": "Isolated local QA PostgreSQL; actual authenticated HTTP actions and controlled exact-job runJobNow; no cron, external provider calls or publishing",
+  "results": [
+    {
+      "name": "SOC-AC3/5 One HTTP reservation across concurrent requests; Viewer and tenant boundaries",
+      "pass": true,
+      "detail": {
+        "concurrentCalls": 5,
+        "uniqueJob": 1,
+        "writeRoleEnforced": true,
+        "tenantBoundary": true
+      }
+    },
+    {
+      "name": "SOC-AC3 Text regeneration updates X and LinkedIn together, retains media and source grounding",
+      "pass": true,
+      "detail": {
+        "updated": [
+          "linkedin",
+          "x"
+        ],
+        "platformLimits": true,
+        "mediaPreserved": true,
+        "sourcePassedToWriter": true,
+        "noPublicationRows": true
+      }
+    },
+    {
+      "name": "SOC-AC3 Connected missing LinkedIn becomes an unscheduled draft without duplicate profile/page variants",
+      "pass": true,
+      "detail": {
+        "missingLinkedInCreated": true,
+        "oneVariantForTwoConnectedLinkedInChannels": true,
+        "noSchedule": true
+      }
+    },
+    {
+      "name": "SOC-AC1/3 Image regeneration persists new full PNGs at exact X/LinkedIn dimensions, keeps captions",
+      "pass": true,
+      "detail": {
+        "files": {
+          "x": {
+            "size": [
+              1200,
+              675
+            ],
+            "bytes": 57169,
+            "sha256": "5d05fb6bbfac8727666136b191b6f26c80e7c939d4a96cbec9d45969940b0aff"
+          },
+          "linkedin": {
+            "size": [
+              1200,
+              628
+            ],
+            "bytes": 55182,
+            "sha256": "7f0987a6c11544efe400e942bd62fa8ad0c893e977a94256fff5226d476f1501"
+          }
+        },
+        "captionPreserved": true,
+        "noPublish": true
+      }
+    },
+    {
+      "name": "SOC-AC3 Image operation adds missing connected still and caption without scheduling",
+      "pass": true,
+      "detail": {
+        "newStillAndCaption": true,
+        "noSchedule": true
+      }
+    },
+    {
+      "name": "SOC-AC4 Published, sending and imminent posts are explicitly skipped; far-future schedule retained",
+      "pass": true,
+      "detail": {
+        "observed": [
+          {
+            "status": "posted",
+            "skip": [
+              {
+                "platform": "x",
+                "reason": "posted"
+              }
+            ]
+          },
+          {
+            "status": "sending",
+            "skip": [
+              {
+                "platform": "x",
+                "reason": "locked"
+              }
+            ]
+          },
+          {
+            "status": "scheduled",
+            "skip": [
+              {
+                "platform": "x",
+                "reason": "locked"
+              }
+            ]
+          }
+        ],
+        "farFutureScheduleKept": true
+      }
+    },
+    {
+      "name": "SOC-AC4 Explainervideo/carousel/pending media untouched by Image; Text can refresh captions",
+      "pass": true,
+      "detail": {
+        "imageSkipped": [
+          {
+            "platform": "instagram",
+            "reason": "media"
+          },
+          {
+            "platform": "tiktok",
+            "reason": "media"
+          },
+          {
+            "platform": "youtube",
+            "reason": "media"
+          }
+        ],
+        "captionsUpdatedWithoutMediaReplacement": true
+      }
+    },
+    {
+      "name": "SOC-AC4 User-written custom pack refused before any job or content rewrite",
+      "pass": true,
+      "detail": {
+        "textRefused": true,
+        "imageRefused": true,
+        "unchanged": true
+      }
+    },
+    {
+      "name": "SOC-AC5 Caption provider failure after first staged result preserves ALL previous content",
+      "pass": true,
+      "detail": {
+        "firstGeneratedThenSecondFailed": true,
+        "atomicPreservation": true,
+        "retryAvailable": true
+      }
+    },
+    {
+      "name": "SOC-AC5 Second graphic storage failure preserves ALL previous media and captions",
+      "pass": true,
+      "detail": {
+        "firstRenderedThenSecondFailed": true,
+        "noPartialReplacement": true
+      }
+    },
+    {
+      "name": "SOC-AC5 Real HTTP owner edit during text generation wins; late job cannot overwrite ANY variant",
+      "pass": true,
+      "detail": {
+        "httpEditPreserved": true,
+        "otherVariantPreserved": true
+      }
+    },
+    {
+      "name": "SOC-AC5 Caption edit during IMAGE work invalidates summarized input and keeps prior images",
+      "pass": true,
+      "detail": {
+        "currentCaptionKept": true,
+        "summaryInputsProtected": true,
+        "allImagesKept": true
+      }
+    },
+    {
+      "name": "SOC-AC5 Posting status changes during generation prevents a late overwrite",
+      "pass": true,
+      "detail": {
+        "newPostedStateKept": true,
+        "allContentKept": true
+      }
+    }
+  ]
+}

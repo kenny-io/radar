@@ -1,0 +1,28 @@
+# Better social graphics and regeneration across platforms
+
+User request (December 10, 2026): improve the poor default branded graphics shown in the content library, and make Regenerate update all connected social-platform versions instead of requiring separate X/LinkedIn clicks.
+
+Additional user requirement: the default regeneration prompt must carry a summary of the post, not only its title, so assets follow the actual message.
+
+Scope: actual generated media quality, faithful library previews, typography, and pack-wide Text/Image regeneration. Work from current main in an isolated checkout; preserve the original dirty checkout and unrelated production features. Implementation/local verification is authorized; this request does not newly authorize a production deployment or rewriting existing published posts.
+
+Experience: retain Radar's existing interface. Branded media should feel like a considered editorial graphic: confident fitted typography, generous safe margins, restrained brand accents, neutral surfaces where helpful, and several distinct compositions. Brand identity remains recognizable without filling every image with the same brand color. No invented charts/statistics. A Text or Image Regenerate control clearly states that it updates platform versions together, shows progress/busy state, and reports an honest outcome. Custom image directions keep their meaning.
+
+Acceptance criteria:
+- SOC-AC1: Existing branded style, including saved automatic settings, creates visibly improved graphics. New automatic/manual posts use the correct default while honoring explicit style preferences. Real exported PNGs and browser previews use the intended font; normal long headlines fit and pathological strings wrap or show intentional ellipsis, with no off-canvas text.
+- SOC-AC2: Library previews preserve the full graphic at landscape/square/portrait ratios. Text and attribution remain readable with contrasting colors and safe margins. Visual evidence includes Thally's palette and light/dark/low-contrast brands at actual output sizes.
+- SOC-AC3: Clicking Text or Image Regenerate in any eligible platform updates the corresponding content across the appropriate connected platform variants in one operation. Each caption follows its own platform limits; images retain correct dimensions and a coherent shared creative direction. Target selection and any skipped variants are explicit.
+- SOC-AC4: Preserve source grounding, custom direction and existing publishing safeguards. Do not modify published/sending posts, silently publish or schedule, generate unsupported media, or rewrite custom user-written packs. Resolve scheduled/edit-locked cases with existing rules and clear user feedback.
+- SOC-AC5: Multi-platform failure does not silently leave a half-regenerated pack. Preserve existing content on provider failure; concurrent edits, newer regeneration and publication changes cannot be overwritten by a late result. Busy/retry/error behavior is accessible and works across platform tabs/business navigation.
+- SOC-AC6: Verify actual images, meaningful backend target/failure/concurrency regressions, and independent real-browser desktop/mobile behavior with at least connected X and LinkedIn. No real publishing, mass regeneration of existing customer posts, or private screenshots during QA.
+- SOC-AC7: Both the visible default image direction and the actual generation request include a substantive, bounded summary of current post content. Different bodies with the same title produce different content context. Text edits/regeneration refresh this context; explicit creative direction is preserved alongside it. A title-only backend fallback or a stale saved summary must not defeat this behavior. Image regeneration rejects a late caption edit that would make its asset stale.
+
+Design authority: existing Radar UI for controls. Rebuild its code-native canvas branded art rather than substituting a static AI mockup for the renderer. Graphics and regeneration implementation have separate file ownership; architecture settles shared contracts before backend work.
+
+Architecture decisions:
+- Retain saved/default branded preferences; the new renderer improves existing automatic settings without adding mandatory model cost.
+- Add queued `social.regeneratePack {packId,kind:'text'|'image',prompt?}` and retain legacy selected-platform RPCs for old clients. Target existing pack platforms plus live connected channel platforms, deduplicating LinkedIn profile/page. New variants are unscheduled drafts.
+- Captions follow platform rules. Images update eligible still-image variants; never replace videos, carousel slides, explainers or pending media. Missing connected X/LinkedIn image variants can be created; missing video-first platform media needs its explicit media workflow and is reported skipped.
+- Preserve posted/sending/imminently locked variants and report them; editable scheduled variants retain their timing/publication records. New generated text/media invalidates TikTok consent when appropriate.
+- Reserve one pack operation before queueing. Generate outside row locks, then commit once only if reservation, target membership, relevant content/media/options and publication eligibility still match. Failures keep all prior visible target content. Generate model art once per distinct style/direction group, then size each platform output strictly.
+- Fresh locked dependencies include working Geist TTF and WOFF2 files. Missing server files are not a confirmed root cause; harden registration and fix the confirmed browser family resolution, text truncation and preview cropping.

@@ -1,0 +1,128 @@
+{
+  "at": "2026-12-10T07:29:57.613Z",
+  "base": "http://localhost:3868",
+  "fixture": "Synthetic source files produced by actual server renderer and genuine local authenticated workspace",
+  "results": [
+    {
+      "name": "SOC-AC1/2 Full landscape/square/portrait library and bundled browser font 1440",
+      "pass": true,
+      "details": [
+        {
+          "ratio": "landscape",
+          "width": 1200,
+          "height": 628,
+          "objectFit": "contain",
+          "overlays": 0,
+          "imageBox": {
+            "width": 234.5,
+            "height": 146.5625
+          },
+          "frame": {
+            "width": 234.5,
+            "height": 146.5625
+          }
+        },
+        {
+          "ratio": "square",
+          "width": 1200,
+          "height": 1200,
+          "objectFit": "contain",
+          "overlays": 0,
+          "imageBox": {
+            "width": 234.5,
+            "height": 146.5625
+          },
+          "frame": {
+            "width": 234.5,
+            "height": 146.5625
+          }
+        },
+        {
+          "ratio": "portrait",
+          "width": 1080,
+          "height": 1920,
+          "objectFit": "contain",
+          "overlays": 0,
+          "imageBox": {
+            "width": 234.5,
+            "height": 146.5625
+          },
+          "frame": {
+            "width": 234.5,
+            "height": 146.5625
+          }
+        }
+      ],
+      "fonts": {
+        "loaded": "loaded",
+        "cssFamily": "'GeistSans', 'GeistSans Fallback'",
+        "drawn": [
+          "600 20.46px GeistSans, \"GeistSans Fallback\""
+        ]
+      }
+    },
+    {
+      "name": "SOC-AC1/2 Full landscape/square/portrait library and bundled browser font 390",
+      "pass": true,
+      "details": [
+        {
+          "ratio": "landscape",
+          "width": 1200,
+          "height": 628,
+          "objectFit": "contain",
+          "overlays": 0,
+          "imageBox": {
+            "width": 336,
+            "height": 210
+          },
+          "frame": {
+            "width": 336,
+            "height": 210
+          }
+        },
+        {
+          "ratio": "square",
+          "width": 1200,
+          "height": 1200,
+          "objectFit": "contain",
+          "overlays": 0,
+          "imageBox": {
+            "width": 336,
+            "height": 210
+          },
+          "frame": {
+            "width": 336,
+            "height": 210
+          }
+        },
+        {
+          "ratio": "portrait",
+          "width": 1080,
+          "height": 1920,
+          "objectFit": "contain",
+          "overlays": 0,
+          "imageBox": {
+            "width": 336,
+            "height": 210
+          },
+          "frame": {
+            "width": 336,
+            "height": 210
+          }
+        }
+      ],
+      "fonts": {
+        "loaded": "loaded",
+        "cssFamily": "'GeistSans', 'GeistSans Fallback'",
+        "drawn": [
+          "600 29.24px GeistSans, \"GeistSans Fallback\""
+        ]
+      }
+    },
+    {
+      "name": "No library browser runtime errors",
+      "pass": true,
+      "errors": []
+    }
+  ]
+}

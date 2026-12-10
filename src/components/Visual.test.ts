@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { visualBlob } from './Visual';
+import { renderVisualBlob, visualBlob, visualFontFamily } from './Visual';
 
 const OPTS = { style: 'editorial', brand: { primary: '#000', secondary: '#fff' }, headline: 'H', seed: 1, name: 'N' };
 const BID = '11111111-2222-3333-4444-555555555555';
@@ -24,5 +24,22 @@ describe('visualBlob: Download gets the stored image', () => {
     expect(await visualBlob(`https://pub-abc.r2.dev/${BID}/a.png`, OPTS, 1200, 628, BID)).toBeNull();
     vi.stubGlobal('fetch', vi.fn(async () => new Response('Not found', { status: 404 })));
     expect(await visualBlob(`https://pub-abc.r2.dev/${BID}/a.png`, OPTS, 1200, 628, BID)).toBeNull();
+  });
+});
+
+describe('browser graphics use the loaded font family', () => {
+  it('resolves Next’s generated Geist family instead of an unregistered literal', () => {
+    vi.stubGlobal('getComputedStyle', vi.fn(() => ({ getPropertyValue: () => '  "__GeistSans_abc123", "__GeistSans_Fallback_abc123"  ' })));
+    expect(visualFontFamily({} as Element)).toBe('"__GeistSans_abc123", "__GeistSans_Fallback_abc123"');
+  });
+  it('waits for font readiness before drawing a downloaded template', async () => {
+    let ready!: () => void; const fontsReady = new Promise<void>(resolve => { ready = resolve; });
+    const create = vi.fn();
+    vi.stubGlobal('document', { fonts: { ready: fontsReady }, createElement: create });
+    const promise = renderVisualBlob(OPTS, 1200, 628);
+    expect(create).not.toHaveBeenCalled();
+    // Reject after the readiness boundary: no fake canvas needed to prove drawing was deferred.
+    create.mockImplementation(() => { throw new Error('drawing started'); }); ready();
+    await expect(promise).rejects.toThrow('drawing started'); expect(create).toHaveBeenCalledExactlyOnceWith('canvas');
   });
 });

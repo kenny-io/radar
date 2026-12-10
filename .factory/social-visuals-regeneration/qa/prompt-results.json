@@ -1,0 +1,49 @@
+{
+  "at": "2026-12-10T14:22:29.601Z",
+  "environment": "Actual local HTTP action and job with outgoing OpenAI image request captured by an in-process synthetic provider; no external requests/cost",
+  "results": [
+    {
+      "name": "SOC-AC7 Actual model request distinguishes bodies with identical headlines",
+      "pass": true,
+      "detail": {
+        "sameHeadline": true,
+        "distinctActualBodyFactsInProviderRequests": true,
+        "noStalePreviousBody": true
+      }
+    },
+    {
+      "name": "SOC-AC7 Important detail beyond a long opening reaches actual image request",
+      "pass": true,
+      "detail": {
+        "bodyLength": 1980,
+        "lateDetailInActualProviderRequest": true
+      }
+    },
+    {
+      "name": "SOC-AC7 Decimal and version facts survive summary extraction unchanged",
+      "pass": true,
+      "detail": {
+        "summary": "The v1.2 release keeps the invoice review flow intact. The reviewed fee is 12.5 percent, and the named reviewer approves the receipt PDF before publication.",
+        "actualProviderFactsPreserved": true
+      }
+    },
+    {
+      "name": "SOC-AC7 Custom direction is retained alongside fresh edited caption context",
+      "pass": true,
+      "detail": {
+        "customDirectionStoredVerbatim": true,
+        "currentCaptionRecomputed": true,
+        "noFrozenDefaultSummary": true
+      }
+    },
+    {
+      "name": "SOC-AC7 Full backend image context is not truncated to the editable UI direction budget",
+      "pass": true,
+      "detail": {
+        "suggestedLength": 1196,
+        "lateEvidenceIncluded": true,
+        "customDirectionLimit": 1000
+      }
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "at": "2026-12-10T14:21:49.464Z",
+  "base": "http://localhost:3868",
+  "browser": "Real Playwright Chromium; desktop1440 and mobile390; genuine synthetic authenticated local workspace and actual queued jobs",
+  "results": [
+    {
+      "name": "SOC-AC3/5 Desktop Text Regenerate all is queued, survives platform switch and updates both captions",
+      "pass": true,
+      "detail": {
+        "targets": [
+          "linkedin",
+          "x"
+        ],
+        "queuedBusyAcrossTabs": true,
+        "oneNewAction": true,
+        "updatedBoth": true
+      }
+    },
+    {
+      "name": "SOC-AC3 Desktop Image Regenerate all persists new media for both platforms without changing captions",
+      "pass": true,
+      "detail": {
+        "targets": [
+          "linkedin",
+          "x"
+        ],
+        "newImages": true,
+        "captionsKept": true
+      }
+    },
+    {
+      "name": "SOC-AC5 Browser failure keeps all previous content, shows error and offers a successful retry",
+      "pass": true,
+      "detail": {
+        "previousContentKept": true,
+        "errorVisible": true,
+        "retrySucceeded": true
+      }
+    },
+    {
+      "name": "SOC-AC3/6 Mobile regeneration creates missing connected LinkedIn version and remains usable",
+      "pass": true,
+      "detail": {
+        "connectedMissingVariantCreated": true,
+        "overflow": false
+      }
+    },
+    {
+      "name": "SOC-AC4 Viewer controls disabled and user-written pack has no regeneration controls",
+      "pass": true,
+      "detail": {
+        "viewerReadOnly": true,
+        "userWrittenNotRewritten": true
+      }
+    },
+    {
+      "name": "SOC-AC5 Business navigation during queued regeneration cannot overwrite another workspace",
+      "pass": true,
+      "detail": {
+        "otherWorkspacePreserved": true,
+        "noStaleCompletionNotice": true
+      }
+    },
+    {
+      "name": "No PackView browser runtime exceptions",
+      "pass": true,
+      "detail": {
+        "count": 0
+      }
+    },
+    {
+      "name": "SOC-AC7 Caption edits refresh default summary and custom direction keeps fresh context",
+      "pass": true,
+      "detail": {
+        "defaultRefreshedFromCurrentEdit": true,
+        "unsavedDirectionKeptDuringEdit": true,
+        "customPlusFreshActualProviderContext": true
+      }
+    },
+    {
+      "name": "SOC-AC7 Rich visible default leaves room for a creative append while full backend context stays fresh",
+      "pass": true,
+      "detail": {
+        "suggestedLength": 895,
+        "appendLength": 914,
+        "untouchedServerDefault": true,
+        "appendPreservedInActualRequest": true,
+        "bodyFactsAndDecimalsPreserved": true,
+        "editedCustomLimitEnforced": true
+      }
+    }
+  ]
+}

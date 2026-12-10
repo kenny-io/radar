@@ -1,3 +1,4 @@
+import { socialImagePrompt } from '@/lib/socialImagePrompt';
 import { legacyVideoStyle, type VideoStyleId } from '@/lib/videoStyles';
 import { eligibleYouTubeDefaults, initialYouTubePost } from '@/lib/youtubeAutomation';
 // Social pack generation (02-system.md §8.1): per-platform copy with the writing model + on-brand visuals at exact sizes.
@@ -97,7 +98,7 @@ export async function writePost(bid: string, p: Profile, k: Platform, o: { kind:
 export const renderStyle = (s: PackStyle): ImageStyle => (s === 'custom' ? 'illustration' : s);
 
 /** What the image model is asked to draw for a post: its own image prompt, else the pack's custom direction, else the headline. */
-const postImagePrompt = (post: Pick<SocialPost, 'imagePrompt'>, headline: string, custom?: string) => post.imagePrompt || (custom?.trim() ? `${custom.trim()}. Topic: ${headline}` : headline);
+const postImagePrompt = (post: Pick<SocialPost, 'imagePrompt'> & Partial<Pick<SocialPost, 'text'>>, headline: string, custom?: string, context?: { texts?: string[]; grounding?: string }) => socialImagePrompt({ headline, texts: context?.texts || (post.text ? [post.text] : []), grounding: context?.grounding, direction: post.imagePrompt || custom });
 
 /** A new pack asks the image model once and cuts each platform's file from that one image. RADAR_SOCIAL_PACK_IMAGE=per_platform
  *  (read at call time) goes back to one generation per platform. */
@@ -111,10 +112,10 @@ export function packAspect(platforms: Platform[]): number {
 
 /** Renders the post's visual to a real file. `meta` (size, type) is stored as the post's imageMeta for the posting checks.
  *  `from` is a new pack's shared image (createPack); without it the post gets its own render, as regenerate and publish do. */
-export async function renderPostImage(bid: string, p: Profile, k: Platform, post: Pick<SocialPost, 'style' | 'seed' | 'imagePrompt'>, headline: string, custom?: string, from?: ImageSource): Promise<{ url: string; photo: boolean; meta: MediaMeta }> {
+export async function renderPostImage(bid: string, p: Profile, k: Platform, post: Pick<SocialPost, 'style' | 'seed' | 'imagePrompt'> & Partial<Pick<SocialPost, 'text'>>, headline: string, custom?: string, from?: ImageSource, options: { strict?: boolean; texts?: string[]; grounding?: string } = {}): Promise<{ url: string; photo: boolean; meta: MediaMeta }> {
   const [w, h] = IMG_SIZES[k];
   const style = renderStyle(post.style);
-  const { url, bytes, type } = await renderImageFile({ bid, kind: 'social', style, brand: p.brand, headline, name: p.business.name, seed: post.seed, prompt: postImagePrompt(post, headline, custom), modelRequired: !!post.imagePrompt, w, h }, from);
+  const { url, bytes, type } = await renderImageFile({ bid, kind: 'social', style, brand: p.brand, headline, name: p.business.name, seed: post.seed, prompt: postImagePrompt(post, headline, custom, options), modelRequired: !!post.imagePrompt, strict: options.strict, w, h }, from);
   if (k === 'instagram' && type !== 'image/jpeg') {
     const file = await readStored(bid, url);
     if (!file) throw new Error('Generated image could not be read');
@@ -141,19 +142,23 @@ export async function createPack(bid: string, input: PackInput, onProgress?: (do
   // A style that goes to the image model: one generation for the whole pack, made at the first platform's image step.
   const modelPack = sharedPackImage() && MODEL_STYLES.includes(renderStyle(style)) && imageModelConfigured();
   let shared: ImageSource | undefined;
+  // Write all captions first: the shared artwork is grounded in the richest current platform copy, including late details.
+  const captions: Partial<Record<Platform, string>> = {};
+  for (const [index, k] of input.platforms.entries()) captions[k] = await writePost(bid, p, k, { kind: input.source.kind, label: input.source.label, g, voice: input.voice, v: seed0 + index, context: options.context, recent: options.recent });
+  const imageContext = { texts: Object.values(captions) as string[], grounding: g.brief };
   let i = 0;
   for (const k of input.platforms) {
-    const text = await writePost(bid, p, k, { kind: input.source.kind, label: input.source.label, g, voice: input.voice, v: seed0 + i, context: options.context, recent: options.recent });
+    const text = captions[k]!;
     const selectedMedia = media.find(choice => choice.platform === k);
     const post: SocialPost & { photo?: boolean } = { text, style, ...(selectedMedia ? { videoStyle: selectedMedia.videoStyle } : {}), seed: seed0 * 7 + i, imageUrl: null, copiedAt: null, v: 0 };
     if (!media.some(choice => choice.platform === k)) try {
       if (modelPack && shared === undefined) {
         const a = packAspect(stillPlatforms), sizes = new Set(stillPlatforms.map(x => IMG_SIZES[x].join('x')));
         shared = 'template'; // the model is asked once per pack: if it fails, every platform gets its template
-        try { shared = { raw: await generatePhotoRaw({ bid, kind: 'social', style: renderStyle(style), brand: p.brand, headline, name: p.business.name, seed: seed0 * 7, prompt: postImagePrompt(post, headline, input.custom), w: 1200, h: Math.round(1200 / a), cropSafe: sizes.size > 1 }) }; }
+        try { shared = { raw: await generatePhotoRaw({ bid, kind: 'social', style: renderStyle(style), brand: p.brand, headline, name: p.business.name, seed: seed0 * 7, prompt: postImagePrompt(post, headline, input.custom, imageContext), w: 1200, h: Math.round(1200 / a), cropSafe: sizes.size > 1 }) }; }
         catch (e: any) { await reportFailure(e, { source: 'image', operation: 'image.generate', businessId: bid, degraded: true }); console.error('[social] pack image failed, using templates', e?.message); }
       }
-      const r = await renderPostImage(bid, p, k, post, headline, input.custom, modelPack ? shared : undefined);
+      const r = await renderPostImage(bid, p, k, post, headline, input.custom, modelPack ? shared : undefined, imageContext);
       post.imageUrl = r.url; post.photo = r.photo; post.imageMeta = r.meta;
     }
     catch (e: any) { console.error('[social] image render failed', e?.message); } // the live template shows while imageUrl is missing
