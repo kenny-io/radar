@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '@/client/app';
 import { Icon, Status } from '@/components/ui';
 import { Visual } from '@/components/Visual';
-import { plat } from '@/lib/constants';
+import { IMG_SIZES, plat } from '@/lib/constants';
 import { fmtD } from '@/lib/format';
 import type { SocialPack, Brand } from '@/lib/types';
 import { isCustomPack } from '@/lib/customPost';
@@ -21,15 +21,16 @@ function Cover({ cover, pack, brand }: { cover: LibraryCover; pack: SocialPack; 
     observer.observe(ref.current); return () => observer.disconnect();
   }, [cover.kind, cover.url]);
   const duration = Math.round(cover.duration || 0);
+  const [artWidth, artHeight] = IMG_SIZES[cover.platform || 'hero'] || IMG_SIZES.hero;
+  const artRatio = artWidth / artHeight;
   const label = cover.kind === 'video' ? `Video${duration ? ` · ${Math.floor(duration / 60)}:${String(duration % 60).padStart(2, '0')}` : ''}` : cover.kind === 'carousel' ? `Carousel · ${cover.slides} slides` : cover.kind === 'image' ? 'Image' : cover.kind === 'text' ? 'Text post' : 'Preview';
-  return <div ref={ref} style={{ aspectRatio: '1.6', position: 'relative', overflow: 'hidden', borderRadius: 11, background: 'var(--line2)', display: 'grid', placeItems: 'center' }}>
+  return <div className="col" style={{ gap: 7 }}><div ref={ref} style={{ aspectRatio: '1.6', position: 'relative', overflow: 'hidden', borderRadius: 11, background: 'var(--line2)', display: 'grid', placeItems: 'center' }}>
     {cover.kind === 'text' ? <p className="pack-text-tile" style={{ margin: 0 }}>{cover.text}</p>
-      : cover.kind === 'placeholder' ? <Visual style={pack.style} brand={brand} headline={(pack as SocialPack & { headline?: string }).headline || pack.source.label} seed={cover.post?.seed || 1} name="" radius={11} ratio={1.6} />
+      : cover.kind === 'placeholder' ? <div style={{ width: artRatio < 1.6 ? `${artRatio / 1.6 * 100}%` : '100%' }}><Visual style={cover.post?.style || pack.style} brand={brand} headline={(pack as SocialPack & { headline?: string }).headline || pack.source.label} seed={cover.post?.seed || 1} name="" radius={0} ratio={artRatio} /></div>
       : failed ? <span className="col xs sub" style={{ alignItems: 'center', gap: 8, padding: 18 }}><Icon n={cover.kind === 'video' ? 'play' : 'image'} s={24} /><span>{cover.kind === 'video' ? 'Video' : cover.kind === 'carousel' ? 'Carousel' : 'Image'} preview unavailable</span></span>
       : cover.kind === 'video' ? <><Icon n="play" s={30} style={{ position: 'absolute', color: 'var(--faint)' }} /><video muted playsInline preload={visible ? 'metadata' : 'none'} src={visible ? cover.url : undefined} onLoadedMetadata={event => { const video = event.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) video.currentTime = Math.min(1.5, video.duration / 2); }} onError={() => setFailed(true)} aria-label={`${cover.platform ? plat(cover.platform).l : ''} saved video preview`} style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none', position: 'absolute' }} /></>
-      : <img src={cover.url} alt={cover.alt || `${cover.platform ? plat(cover.platform).l : ''} saved ${cover.kind === 'carousel' ? 'slide' : 'image'}`} loading="lazy" decoding="async" onError={() => setFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
-    <span className="xs" style={{ position: 'absolute', left: 9, bottom: 9, borderRadius: 6, padding: '4px 7px', background: '#10151de8', color: '#fff', display: 'inline-flex', gap: 5, alignItems: 'center' }}>{cover.kind === 'video' && <Icon n="play" s={11} />}{label}</span>
-  </div>;
+      : <img src={cover.url} alt={cover.alt || `${cover.platform ? plat(cover.platform).l : ''} saved ${cover.kind === 'carousel' ? 'slide' : 'image'}`} loading="lazy" decoding="async" onError={() => setFailed(true)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
+  </div><span className="xs sub row" style={{ gap: 5, paddingInline: 4 }}>{cover.kind === 'video' && <Icon n="play" s={11} />}{label}</span></div>;
 }
 
 export function PackThumb({ p, brand, href, onOpen }: PackThumbProps) {

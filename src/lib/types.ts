@@ -208,6 +208,8 @@ export interface SocialPost {
   pub?: Pub | null;
 }
 export interface SocialPack {
+  /** One queued pack-wide regeneration; content is replaced only after every target succeeds. */
+  regeneration?: { requestId: string; jobId: string; kind: 'text' | 'image'; startedAt: string };
   id: string; name: string; source: { kind: 'idea' | 'url' | 'article' | 'suggest' | 'custom'; label: string; ref?: string | null };
   created: string; style: PackStyle; custom?: string; voice?: string; auto: boolean; posts: Partial<Record<Platform, SocialPost>>;
 }

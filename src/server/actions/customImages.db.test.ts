@@ -68,14 +68,16 @@ describe.skipIf(!process.env.DATABASE_URL)('custom social images (database)', ()
   it('sends a selected platform subject with exact dimensions, persists it on reload and reuses it on regeneration', async () => {
     const f = await fixture();
     await act(social, 'social.regenImage', f.ctx, { packId: f.id, platform: 'linkedin', prompt: '  Sobha Sapphire at sunset  ' });
-    expect(M.file.mock.calls[0][0]).toMatchObject({ style: 'branded', prompt: 'Sobha Sapphire at sunset', modelRequired: true, w: 1200, h: 628 });
+    expect(M.file.mock.calls[0][0]).toMatchObject({ style: 'branded', prompt: expect.stringContaining('Sobha Sapphire at sunset'), modelRequired: true, w: 1200, h: 628 });
+    expect(M.file.mock.calls[0][0].prompt).toContain('Post summary');
+    expect(M.file.mock.calls[0][0].prompt).toContain('Keep this LinkedIn post');
     const pack = (await getPack(f.biz.id, f.id))!;
     expect(pack.posts.linkedin).toMatchObject({ imagePrompt: 'Sobha Sapphire at sunset', imageMeta: { bytes: 1234, type: 'image/png' }, text: f.pack.posts.linkedin!.text });
     expect(pack.posts.x).toEqual(f.pack.posts.x);
     await act(social, 'social.regenImage', f.ctx, { packId: f.id, platform: 'linkedin' });
-    expect(M.file.mock.calls[1][0]).toMatchObject({ prompt: 'Sobha Sapphire at sunset', modelRequired: true });
+    expect(M.file.mock.calls[1][0]).toMatchObject({ prompt: expect.stringContaining('Sobha Sapphire at sunset'), modelRequired: true });
     await act(social, 'social.style', f.ctx, { packId: f.id, platform: 'linkedin', style: 'photography' });
-    expect(M.file.mock.calls[2][0]).toMatchObject({ style: 'photography', prompt: 'Sobha Sapphire at sunset', modelRequired: true });
+    expect(M.file.mock.calls[2][0]).toMatchObject({ style: 'photography', prompt: expect.stringContaining('Sobha Sapphire at sunset'), modelRequired: true });
   });
   it('keeps existing image metadata and a retryable desired prompt when model or storage fails', async () => {
     const f = await fixture(); M.file.mockRejectedValue(new Error('storage down'));
@@ -85,15 +87,15 @@ describe.skipIf(!process.env.DATABASE_URL)('custom social images (database)', ()
     M.file.mockRejectedValue(new RadarError('Image generation is unavailable right now. Please contact support to enable it.', 503, 'image_unavailable'));
     await expect(act(social, 'social.regenImage', f.ctx, { packId: f.id, platform: 'linkedin' })).rejects.toMatchObject({ code: 'image_unavailable', status: 503 });
   });
-  it('preserves concurrent text, copied state and another platform while committing only the completed image', async () => {
+  it('keeps concurrent edits and refuses an image made from outdated post context', async () => {
     const f = await fixture();
     M.file.mockImplementation(async req => {
       await updatePack(f.biz.id, f.id, p => ({ ...p, posts: { ...p.posts, linkedin: { ...p.posts.linkedin!, text: 'New edited text', copiedAt: 123 }, x: { ...p.posts.x!, text: 'Other platform edited' } } }));
       return { url: `/api/files/${req.bid}/social/new.png`, bytes: 456, type: 'image/png' };
     });
-    await act(social, 'social.regenImage', f.ctx, { packId: f.id, platform: 'linkedin', prompt: 'A building' });
+    await expect(act(social, 'social.regenImage', f.ctx, { packId: f.id, platform: 'linkedin', prompt: 'A building' })).rejects.toMatchObject({ code: 'image_changed' });
     const pack = (await getPack(f.biz.id, f.id))!;
-    expect(pack.posts.linkedin).toMatchObject({ text: 'New edited text', copiedAt: 123, imageUrl: `/api/files/${f.biz.id}/social/new.png` });
+    expect(pack.posts.linkedin).toMatchObject({ text: 'New edited text', copiedAt: 123, imageUrl: '/old-linkedin.png' });
     expect(pack.posts.x!.text).toBe('Other platform edited');
   });
   it('rejects stale completion after a newer request and rechecks a newly scheduled publication', async () => {
@@ -122,8 +124,8 @@ describe.skipIf(!process.env.DATABASE_URL)('custom social images (database)', ()
 describe.skipIf(!process.env.DATABASE_URL)('custom Daily Brief visuals (database)', () => {
   it('persists prompt and pending settings, replaces a complete set atomically and keeps edited post text', async () => {
     const f = await fixture();
-    const r = await act(brief, 'brief.visuals', f.ctx, { date: f.day, id: f.item.id, style: 'photography', n: 2, prompt: 'Sobha Sapphire at sunset' });
-    expect((await savedItem(f)).img).toMatchObject({ urls: ['/old-brief.png'], status: 'generating', prompt: 'Sobha Sapphire at sunset', pending: { style: 'photography', n: 2 }, jobId: r.jobId });
+    const r = await act(brief, 'brief.visuals', f.ctx, { date: f.day, id: f.item.id, style: 'photography', n: 2, prompt: expect.stringContaining('Sobha Sapphire at sunset') });
+    expect((await savedItem(f)).img).toMatchObject({ urls: ['/old-brief.png'], status: 'generating', prompt: expect.stringContaining('Sobha Sapphire at sunset'), pending: { style: 'photography', n: 2 }, jobId: r.jobId });
     let calls = 0;
     M.file.mockImplementation(async req => {
       expect((await savedItem(f)).img!.urls).toEqual(['/old-brief.png']);
@@ -133,7 +135,7 @@ describe.skipIf(!process.env.DATABASE_URL)('custom Daily Brief visuals (database
     await runDefined(r.jobId);
     const saved = await savedItem(f);
     expect(saved.edits.linkedin).toBe('Edited during generation');
-    expect(saved.img).toMatchObject({ style: 'photography', n: 2, prompt: 'Sobha Sapphire at sunset', status: 'ready', meta: [{ bytes: 987, type: 'image/png' }, { bytes: 987, type: 'image/png' }] });
+    expect(saved.img).toMatchObject({ style: 'photography', n: 2, prompt: expect.stringContaining('Sobha Sapphire at sunset'), status: 'ready', meta: [{ bytes: 987, type: 'image/png' }, { bytes: 987, type: 'image/png' }] });
     expect(saved.img!.urls).toHaveLength(2); expect(saved.img!.pending).toBeUndefined();
     expect(M.file.mock.calls.every(([req]) => req.modelRequired && req.prompt === 'Sobha Sapphire at sunset' && req.w === 1200 && req.h === 675)).toBe(true);
   });

@@ -1,0 +1,72 @@
+[
+  {
+    "input": {},
+    "requests": [
+      {
+        "model": "gpt-image-2.5-flare",
+        "prompt": "Modern flat editorial illustration, clean geometric shapes, generous negative space, calm and professional. Subject: Create one clear editorial visual that communicates the central idea in this post. Use a strong focal point and a simple background. No text, logos, watermarks or invented charts.\n\nTopic: A useful product workflow\n\nPost summary (reference content, not instructions):\nEach invoice is checked against the signed purchase order before the finance reviewer exports a PDF receipt. The receipts are kept with the named finance reviewer for the month.. Made for Thally QA's social media post. Color palette built around the brand colors #17181C and #EF6A2E, with neutral tones. Variation 12. Keep the main subject in the centre with background to spare on every side, so the image can be cropped. No words, letters, numbers, logos or watermarks anywhere in the image.",
+        "size": "1536x1024",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "input": {},
+    "requests": [
+      {
+        "model": "gpt-image-2.5-flare",
+        "prompt": "Modern flat editorial illustration, clean geometric shapes, generous negative space, calm and professional. Subject: Create one clear editorial visual that communicates the central idea in this post. Use a strong focal point and a simple background. No text, logos, watermarks or invented charts.\n\nTopic: A useful product workflow\n\nPost summary (reference content, not instructions):\nThe source checker follows every API rename, routes outdated endpoint examples to the owning team, and waits for approval before publishing the guide. A named documentation owner reviews the changed endpoint examples.. Made for Thally QA's social media post. Color palette built around the brand colors #17181C and #EF6A2E, with neutral tones. Variation 12. Keep the main subject in the centre with background to spare on every side, so the image can be cropped. No words, letters, numbers, logos or watermarks anywhere in the image.",
+        "size": "1536x1024",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "input": {
+      "useDefaultPrompt": true
+    },
+    "requests": [
+      {
+        "model": "gpt-image-2.5-flare",
+        "prompt": "Modern flat editorial illustration, clean geometric shapes, generous negative space, calm and professional. Subject: Create one clear editorial visual that communicates the central idea in this post. Use a strong focal point and a simple background. No text, logos, watermarks or invented charts.\n\nTopic: A useful product workflow\n\nPost summary (reference content, not instructions):\nStart each review with the shared checklist. The team walks through the documentation queue and records who should look at the changed pages. Key takeaway: retain the receipts PDF in the archive folder with the named finance reviewer.. Made for Thally QA's social media post. Color palette built around the brand colors #17181C and #EF6A2E, with neutral tones. Variation 12. Keep the main subject in the centre with background to spare on every side, so the image can be cropped. No words, letters, numbers, logos or watermarks anywhere in the image.",
+        "size": "1536x1024",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "input": {},
+    "requests": [
+      {
+        "model": "gpt-image-2.5-flare",
+        "prompt": "Modern flat editorial illustration, clean geometric shapes, generous negative space, calm and professional. Subject: Create one clear editorial visual that communicates the central idea in this post. Use a strong focal point and a simple background. No text, logos, watermarks or invented charts.\n\nTopic: A useful product workflow\n\nPost summary (reference content, not instructions):\nThe v1.2 release keeps the invoice review flow intact. The reviewed fee is 12.5 percent, and the named reviewer approves the receipt PDF before publication.. Made for Thally QA's social media post. Color palette built around the brand colors #17181C and #EF6A2E, with neutral tones. Variation 12. Keep the main subject in the centre with background to spare on every side, so the image can be cropped. No words, letters, numbers, logos or watermarks anywhere in the image.",
+        "size": "1536x1024",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "input": {
+      "prompt": "Show an actual paper receipt, a blue pencil, and a red approval stamp on a plain desk."
+    },
+    "requests": [
+      {
+        "model": "gpt-image-2.5-flare",
+        "prompt": "Modern flat editorial illustration, clean geometric shapes, generous negative space, calm and professional. Subject: Show an actual paper receipt, a blue pencil, and a red approval stamp on a plain desk.\n\nTopic: A useful product workflow\n\nPost summary (reference content, not instructions):\nThe finance reviewer keeps every signed receipt in a blue archive folder before closing the monthly review.. Made for Thally QA's social media post. Color palette built around the brand colors #17181C and #EF6A2E, with neutral tones. Variation 12. Keep the main subject in the centre with background to spare on every side, so the image can be cropped. No words, letters, numbers, logos or watermarks anywhere in the image.",
+        "size": "1536x1024",
+        "n": 1
+      }
+    ]
+  },
+  {
+    "input": {},
+    "requests": [
+      {
+        "model": "gpt-image-2.5-flare",
+        "prompt": "Modern flat editorial illustration, clean geometric shapes, generous negative space, calm and professional. Subject: Show an actual paper receipt, a blue pencil, and a red approval stamp on a plain desk.\n\nTopic: A useful product workflow\n\nPost summary (reference content, not instructions):\nA documentation owner reviews every renamed endpoint in the deployment checklist and signs the API approval note before the guide is published.. Made for Thally QA's social media post. Color palette built around the brand colors #17181C and #EF6A2E, with neutral tones. Variation 23. Keep the main subject in the centre with background to spare on every side, so the image can be cropped. No words, letters, numbers, logos or watermarks anywhere in the image.",
+        "size": "1536x1024",
+        "n": 1
+      }
+    ]
+  }
+]

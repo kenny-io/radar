@@ -3,16 +3,17 @@
 // are counted as fetch calls to an image endpoint, and sizes are read back from the stored PNG files.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
+import { socialImagePrompt } from '@/lib/socialImagePrompt';
 import { IMG_SIZES } from '@/lib/constants';
 import { packPreflightInput, preflight } from '@/lib/socialPublish';
 import type { Platform, Profile } from '@/lib/types';
 
-const H = vi.hoisted(() => ({ rows: [] as any[], packs: [] as any[], stored: [] as { key: string; body: Buffer }[], reports: [] as any[], intents: [] as any[], defaultStyle: undefined as import('@/lib/videoStyles').VideoStyleId | undefined, put: null as null | ((key: string) => void) }));
+const H = vi.hoisted(() => ({ rows: [] as any[], captions: {} as Record<string, string>, packs: [] as any[], stored: [] as { key: string; body: Buffer }[], reports: [] as any[], intents: [] as any[], defaultStyle: undefined as import('@/lib/videoStyles').VideoStyleId | undefined, put: null as null | ((key: string) => void) }));
 vi.mock('@/server/db', () => {
   const tx = { insert: () => ({ values: (v: any) => ({ onConflictDoNothing: () => ({ returning: async () => { H.packs.push(v.data); return [{ id: v.id }]; } }) }) }) };
   return { db: { insert: () => ({ values: (row: any) => { H.rows.push(row); return Promise.resolve(); } }), transaction: async (fn: any) => fn(tx) }, schema: { aiCalls: {}, socialPacks: { id: 'id', businessId: 'business_id' } } };
 });
-vi.mock('@/server/ai', () => ({ ai: { run: async (_task: string, input: any) => ({ json: { text: `Docs drift when nobody owns them. Give each page an owner. (${input.stubContext.platform})` } }) }, profileContext: () => 'BUSINESS PROFILE\nName: Fieldnote' }));
+vi.mock('@/server/ai', () => ({ ai: { run: async (_task: string, input: any) => ({ json: { text: H.captions[input.stubContext.platform] || `Docs drift when nobody owns them. Give each page an owner. (${input.stubContext.platform})` } }) }, profileContext: () => 'BUSINESS PROFILE\nName: Fieldnote' }));
 vi.mock('@/server/workspace', () => ({ getBiz: async () => ({ domain: 'fieldnote.test', profile: PROFILE, socialAuto: { videoStyle: H.defaultStyle } }), bizToday: () => '2026-11-10' }));
 vi.mock('@/server/observability/failures', () => ({ reportFailure: async (_e: unknown, context: any) => { H.reports.push(context); } }));
 vi.mock('@/server/services/storage', () => ({ objectKey: (bid: string, kind: string, ext: string) => `${bid}/${kind}/${H.stored.length}.${ext}`, putObject: async (key: string, body: Buffer) => { H.put?.(key); H.stored.push({ key, body }); return `mem://${key}`; }, readStored: async (bid: string, url: string) => { if (!url.startsWith(`mem://${bid}/`)) return null; const f = H.stored.find(f => `mem://${f.key}` === url); return f ? { body: f.body, type: 'image/png' } : null; } }));
@@ -61,7 +62,7 @@ const BLUE = [0, 0, 255, 255], RED = [255, 0, 0, 255];
 const lastPack = () => H.packs[H.packs.length - 1];
 
 beforeEach(() => {
-  H.defaultStyle = undefined; H.rows.length = 0; H.packs.length = 0; H.stored.length = 0; H.reports.length = 0; H.intents.length = 0; H.put = null;
+  H.defaultStyle = undefined; H.captions = {}; H.rows.length = 0; H.packs.length = 0; H.stored.length = 0; H.reports.length = 0; H.intents.length = 0; H.put = null;
   vi.spyOn(Math, 'random').mockReturnValue(0.5); // seed0 = 25, so the posts' seeds are 175, 176, 177
   vi.spyOn(console, 'warn').mockImplementation(() => {}); vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -88,7 +89,7 @@ describe('a new pack whose style goes to the image model', () => {
     expect(generations()).toHaveLength(1);
     expect(generations()[0].url).toBe(OR);
     expect(generations()[0].body.aspect_ratio).toBe('3:2');
-    expect(generations()[0].body.prompt).toContain(`Subject: ${HEADLINE}.`);
+    expect(generations()[0].body.prompt).toContain(`Topic: ${HEADLINE}`); expect(generations()[0].body.prompt).toContain('Give each page an owner');
     expect(generations()[0].body.prompt).toContain(`Variation 175. ${CROP_SAFE} No words`);
     expect(progress).toEqual([1, 2, 3]);
 
@@ -168,17 +169,27 @@ describe('a new pack whose style goes to the image model', () => {
   it('one platform: one generation, the same request a single post makes on its own', async () => {
     const { gen } = await boot(); mockFetch(answers);
     await gen.createPack('biz-1', input(['reddit']));
-    await gen.renderPostImage('biz-1', P, 'reddit', { style: 'illustration', seed: 175 }, HEADLINE);
+    await gen.renderPostImage('biz-1', P, 'reddit', { style: 'illustration', seed: 175, text: lastPack().posts.reddit.text }, HEADLINE, undefined, undefined, { grounding: lastPack().grounding.brief });
     expect(generations()).toHaveLength(2);
     expect(generations()[0].body).toEqual(generations()[1].body);
     expect(generations()[0].body.aspect_ratio).toBe('4:3');
     expect((await decoded(0)).size).toEqual([1200, 900]);
   });
+  it('grounds the actual shared model request in the richer current caption including late numeric details', async () => {
+    const { gen } = await boot(); mockFetch(answers);
+    H.captions.x = 'Documentation needs an owner.';
+    H.captions.linkedin = 'Give each API page an owner before release. ' + 'Teams often repeat the same familiar introduction to the problem. '.repeat(8) + 'Export schema v1.2 without losing nested fields. Validate values below 12.5 percent before publishing.';
+    await gen.createPack('biz-1', input(['x', 'linkedin']));
+    expect(generations()).toHaveLength(1);
+    expect(generations()[0].body.prompt).toContain('12.5 percent');
+    expect(generations()[0].body.prompt).toContain('schema v1.2');
+    expect(generations()[0].body.prompt).toContain('Post summary');
+  });
   it('a pack\'s custom direction is the subject of its one generation', async () => {
     const { gen } = await boot(); mockFetch(answers);
     await gen.createPack('biz-1', input(['linkedin', 'reddit'], { style: 'custom', custom: 'Soft watercolour of a desk' }));
     expect(generations()).toHaveLength(1);
-    expect(generations()[0].body.prompt).toContain(`Subject: Soft watercolour of a desk. Topic: ${HEADLINE}.`);
+    expect(generations()[0].body.prompt).toContain('Subject: Soft watercolour of a desk'); expect(generations()[0].body.prompt).toContain(`Topic: ${HEADLINE}`); expect(generations()[0].body.prompt).toContain('Give each page an owner');
     expect(lastPack().posts.linkedin).toMatchObject({ style: 'illustration', photo: true });
   });
 });
@@ -255,7 +266,7 @@ describe('unchanged paths', () => {
     const { gen } = await boot(); mockFetch(answers);
     const r = await gen.renderPostImage('biz-1', P, 'x', { style: 'illustration', seed: 186 }, HEADLINE);
     expect(generations()).toHaveLength(1);
-    expect(generations()[0].body).toEqual({ model: 'google/gemini-nano-banana-2.1', aspect_ratio: '16:9', n: 1, prompt: 'Modern flat editorial illustration, clean geometric shapes, generous negative space, calm and professional. Subject: Keeping docs current. Made for Fieldnote\'s social media post. Color palette built around the brand colors #112233 and #445566, with neutral tones. Variation 186. No words, letters, numbers, logos or watermarks anywhere in the image.' });
+    expect(generations()[0].body).toEqual({ model: 'google/gemini-nano-banana-2.1', aspect_ratio: '16:9', n: 1, prompt: `Modern flat editorial illustration, clean geometric shapes, generous negative space, calm and professional. Subject: ${socialImagePrompt({ headline: HEADLINE })}. Made for Fieldnote's social media post. Color palette built around the brand colors #112233 and #445566, with neutral tones. Variation 186. No words, letters, numbers, logos or watermarks anywhere in the image.` });
     expect((await decoded(0)).size).toEqual([1200, 675]);
     expect(r).toEqual({ url: `mem://${H.stored[0].key}`, photo: true, meta: { bytes: H.stored[0].body.length, type: 'image/png' } });
   });
@@ -265,7 +276,7 @@ describe('unchanged paths', () => {
     // Even handed a pack's shared source, an explicit request is its own generation.
     await gen.renderPostImage('biz-1', P, 'linkedin', post, HEADLINE, undefined, 'template');
     expect(generations()).toHaveLength(1);
-    expect(generations()[0].body.prompt).toContain('Subject: A red bicycle against a white wall.');
+    expect(generations()[0].body.prompt).toContain('Subject: A red bicycle against a white wall'); expect(generations()[0].body.prompt).toContain('Post summary');
     expect((await decoded(0)).centre).toEqual(BLUE);
     mockFetch(down);
     await expect(gen.renderPostImage('biz-1', P, 'linkedin', post, HEADLINE)).rejects.toThrow(/openrouter image 500/);

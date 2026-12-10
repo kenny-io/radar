@@ -1,0 +1,76 @@
+{
+  "at": "2026-12-10T14:23:48.297Z",
+  "base": "85f3535c88af8ef35a543bd605cd53ed97073132",
+  "branch": "kenny/social-visuals-regeneration",
+  "runtime": {
+    "src/components/Visual.tsx": "8d0e795b66f468b12bd21a7146a3930f056ad00192e65cdfb52c608c5c7e6313",
+    "src/features/social/PackThumb.tsx": "2a95072463bec156506c01df8c96415f84d558f06144f68bced1ae8d1ba0f433",
+    "src/features/social/PackView.tsx": "782a86ae2a495115b3c4e1f8450961202a778c78ce8162a38d70b3e952babaaa",
+    "src/lib/socialImagePrompt.ts": "cb99372e44d936c3f8af33497a3ff32b3fcf4fe64f57e4fecb3bd378feeeb312",
+    "src/lib/socialRegeneration.ts": "b94158406ab80873cd8f2748ea1c9c7f22471459edde2c333bdd43775d5c0dda",
+    "src/lib/types.ts": "c5e97d9730cb9d381d8623fe93dc8e3f73d5f75489060a9e92d93c97004540b6",
+    "src/lib/visual.ts": "11d40026c4213957ba5e53dd1318ab3248e4f15ac7b4d79aa0b4a24142275289",
+    "src/server/actions/social.ts": "87062e237674b229f349465daeb7d60706040371f2f189adb7d60d5789605842",
+    "src/server/services/images.ts": "33c708e50de3a6ddc18853a142ba6af2df7aa69fd26701616b8010308921f14d",
+    "src/server/services/social/generate.ts": "4f2052b871cf13a94baf69b9fa83197b7f516a54c2f4184645b62c6dc3bf3954",
+    "src/server/services/social/jobs.ts": "e536259ae0d2e9f647ddc78feaa36136d1f2fffbe31da0c7ceb8e60ba0361c13",
+    "src/server/services/social/regenerate.ts": "e0b403c3b8b339d8935fb80d6e6c5004a0e9a2f32d85d73b69e6121ab58cc482"
+  },
+  "independentlyTestedSources": {
+    "src/lib/visual.test.ts": "047fbaf6dc3839371c686a2584cf16f88d90575be815e0cd92239c778397277c",
+    "src/lib/socialImagePrompt.test.ts": "fbbf531e6871c64f25667d7af75f8d2c3fa15de78c5335f02fbfe6e52c5668a4",
+    "src/server/services/social/regenerate.test.ts": "d6b7b7656b149e7cf71d5e714ae750e249baa1260a6891f265da94aa06aebfef",
+    "src/server/services/social/packImage.test.ts": "d8cdb463e5a52ad919e308950b6626d72576a5079a7673f3a2d89bb8fd09d942",
+    "src/server/services/social/instructions.test.ts": "28f0b41b0981898c58b2b4df2b0d59a36520cdb6cfa0b1e61220d5f5cd5e5ab8",
+    "src/components/Visual.test.ts": "c3cccef68cc072a61192a6f0dad7459bb69ba9c2e03283eac91368815279120c"
+  },
+  "evidence": {
+    ".factory/social-visuals-regeneration/qa/backend-results.json": "8a5701588630bad8d0add06fabcb744ec3f3741abe04f877b5f75d8444c7076e",
+    ".factory/social-visuals-regeneration/qa/barrier-results.json": "299181919dcfd5edc9df4a4f93e2aa1f307fef25acd714bf28c53d31c689c241",
+    ".factory/social-visuals-regeneration/qa/prompt-results.json": "a2f8a22df8213b1b47ecd6acede66c5b2d9edbc71aa002389143edd52fec1038",
+    ".factory/social-visuals-regeneration/qa/browser-library-results.json": "7aee6fcbe9f1f9925d8cad3cdb2bb50179bda7a4b94a9e9a6450103ace54ab19",
+    ".factory/social-visuals-regeneration/qa/browser-pack-results.json": "7d4440fca4403ded4f0a104483af1a03a2286a0f474098185d5e61322c525f1d",
+    ".factory/social-visuals-regeneration/qa/graphics-results.json": "0324aa56afccc309415648f3b8fd89bbd64ee1ae3ea8ec3a9ebc0d6d57c60329"
+  },
+  "summary": {
+    "backend-results.json": {
+      "total": 13,
+      "passed": 13,
+      "failed": 0
+    },
+    "barrier-results.json": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0
+    },
+    "prompt-results.json": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0
+    },
+    "browser-library-results.json": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0
+    },
+    "browser-pack-results.json": {
+      "total": 9,
+      "passed": 9,
+      "failed": 0
+    },
+    "graphics-results.json": {
+      "total": 144,
+      "passed": 144,
+      "failed": 0
+    }
+  },
+  "followup": {
+    "description": "Visible default budget only; actual backend full summary unchanged. Affected summary and PackView cases rerun.",
+    "changedRuntime": [
+      "src/features/social/PackView.tsx",
+      "src/lib/socialImagePrompt.ts"
+    ],
+    "focusedDistinctTests": 80,
+    "updatedSummaryTests": 8
+  }
+}

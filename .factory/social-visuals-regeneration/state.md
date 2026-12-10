@@ -1,0 +1,13 @@
+# State
+
+Workspace `/Users/ekene/.codex/worktrees/radar-social-visuals-regeneration/radar-push`, branch `kenny/social-visuals-regeneration`, base `85f3535c` (current origin/main). Original `/Users/ekene/Downloads/design_handoff_radar/radar-push` retained intact. Native worktree tool could not access the repository; local Git worktree used.
+
+- SOC-ARCH / factory-architect / verified: architecture settled; queued reservation/generation/atomic commit, union target selection, strict shared-image sizing, current publication/media safeguards and saved-style preservation.
+- SOC-GFX / factory-engineer / verified: four editorial compositions, fitted headlines, unique bundled font registration and faithful previews completed; 82 focused graphics/safe-decode tests and TypeScript passed. PM approved actual exports in one batched review; compact preview at `.data/social-visuals-regeneration/graphics/thally-user-preview.png`. Dependencies installed centrally.
+- SOC-REGEN / factory-engineer / verified: queued atomic regeneration, fresh current-post summary/default prompt, legacy compatibility and concurrency safeguards complete. Integrated 206 tests passed/11 database-harness skips; final affected 45 tests passed after bounded prompt follow-up. Node 22 TypeScript and production build passed, including all 41 pages.
+- SOC-QA / factory-qa / verified: actual HTTP/persisted jobs 13/13; database barrier/claim/deletion 3/3; actual provider request semantics 5/5; library browser 3/3; PackView browser 9/9; renderer cases 144/144; 80 distinct independent focused tests. Product defects found were fixed and retested. Owned web/PostgreSQL stopped; no real provider/publishing/production operations.
+- PM / verified: approved actual image exports, closed default-prompt editing issue, mechanical detector clean, final TypeScript/diff checks passed after restoring generated tsconfig additions; 18 tested-source hashes match the deliverable.
+
+Delivery: implemented and review-ready on `kenny/social-visuals-regeneration`; not deployed. No production changes were authorized or performed for this feature. Original dirty checkout is intact. Real-provider image quality, Safari, assistive technology and physical-phone behavior were not claimed as verified.
+
+Closed review findings: canonical JSONB comparison; final running-job claim and claim-owned cleanup; active-business FOR UPDATE/FK publication barrier and account locks; terminal/stale request recovery; strict shared image failures; full current-post summaries with decimal/version fidelity; derived visible defaults bounded to 900 characters while the backend keeps full context. Explicit creative directions retain the 1,000-character input limit. No unresolved acceptance defect remains.

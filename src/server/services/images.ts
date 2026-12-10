@@ -22,15 +22,24 @@ import { objectKey, putObject } from './storage';
 import { ImageRefused, decodeInChild, overPixelLimits, probeImage } from './untrustedImage';
 
 let fontsReady = false;
+/** A unique alias keeps a host-installed font called Geist from winning over the bundled face. */
+export const GRAPHIC_FONT_FAMILY = 'Radar Graphics Geist';
 function ensureFonts() {
-  if (fontsReady) return; fontsReady = true;
+  if (fontsReady) return;
   const dir = path.join(process.cwd(), 'node_modules/geist/dist/fonts');
-  for (const [f, fam] of [['geist-sans/Geist-Regular.ttf', 'Geist'], ['geist-sans/Geist-Medium.ttf', 'Geist'], ['geist-sans/Geist-SemiBold.ttf', 'Geist'], ['geist-mono/GeistMono-Regular.ttf', 'Geist Mono']] as const) {
-    const p = path.join(dir, f); if (fs.existsSync(p)) GlobalFonts.registerFromPath(p, fam);
+  for (const [file, family] of [['geist-sans/Geist-Regular', GRAPHIC_FONT_FAMILY], ['geist-sans/Geist-Medium', GRAPHIC_FONT_FAMILY], ['geist-sans/Geist-SemiBold', GRAPHIC_FONT_FAMILY], ['geist-mono/GeistMono-Regular', 'Radar Graphics Geist Mono']] as const) {
+    let loaded = false;
+    for (const extension of ['woff2', 'ttf']) {
+      const font = path.join(dir, `${file}.${extension}`);
+      if (fs.existsSync(font) && GlobalFonts.registerFromPath(font, family)) { loaded = true; break; }
+    }
+    if (!loaded && family === GRAPHIC_FONT_FAMILY) throw new Error('The bundled graphic font could not be loaded.');
   }
+  fontsReady = true;
 }
 
 export interface ImageReq { bid: string; style: string; brand: { primary: string; secondary: string }; headline: string; name: string; seed: number; prompt?: string; w: number; h: number; kind?: string; /** Never fall back to the template: explicit custom requests, article body images, and a cover a person asked to regenerate. */ modelRequired?: boolean; /** Ask for a centred subject with spare background (a social pack's shared image, cropped once per platform). */ cropSafe?: boolean;
+  /** An explicit pack regeneration must never silently replace a failed image with a template. */ strict?: boolean;
   /** The prompt is a literal scene direction (article images written by Radar): draw the thing itself, never a
    *  metaphor. Absent: the prompt every caller gets today, unchanged. */
   literal?: boolean }
@@ -38,7 +47,7 @@ export interface ImageReq { bid: string; style: string; brand: { primary: string
 export function renderTemplatePng(r: Omit<ImageReq, 'bid'>): Buffer {
   ensureFonts();
   const c = createCanvas(r.w, r.h);
-  drawVisual(c.getContext('2d') as any, { w: r.w, h: r.h, style: r.style, brand: r.brand, headline: r.headline, seed: r.seed, name: r.name, fontFamily: '"Geist", sans-serif' });
+  drawVisual(c.getContext('2d') as any, { w: r.w, h: r.h, style: r.style, brand: r.brand, headline: r.headline, seed: r.seed, name: r.name, fontFamily: `"${GRAPHIC_FONT_FAMILY}", sans-serif` });
   return c.toBuffer('image/png');
 }
 
@@ -228,7 +237,10 @@ export async function renderImageFile(r: ImageReq, from?: ImageSource): Promise<
   let operation = 'image.render';
   try {
     let png: Buffer; let placeholder: ImageIssueReason | undefined;
-    if (r.modelRequired) {
+    if (from && from !== 'template' && (r.strict || r.modelRequired)) {
+      operation = 'image.generate';
+      png = await coverCrop(from.raw, r.w, r.h);
+    } else if (r.modelRequired || r.strict && MODEL_STYLES.includes(r.style)) {
       operation = 'image.generate';
       if (!imageModelConfigured()) throw new RadarError('Image generation is unavailable right now. Please contact support to enable it.', 503, 'image_unavailable');
       png = await generatePhoto(r);

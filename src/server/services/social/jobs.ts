@@ -4,6 +4,7 @@ import { defineCron } from '../../jobs/cron';
 import { RadarError } from '../../errors';
 import { createPack, type PackInput } from './generate';
 import { autoRun, autoTick } from './auto';
+import { runPackRegeneration, type RegenerationPayload } from './regenerate';
 import { createHash } from 'node:crypto';
 
 /** social.generate (ref = client token) — progress { done }, result { packId }. */
@@ -32,3 +33,15 @@ defineJob<{ date: string; autopilotActivationId?: string }>({
 });
 
 defineCron('social.auto', autoTick);
+
+/** No partial success or automatic retry: a failed request keeps all previous content and can be retried explicitly. */
+defineJob<RegenerationPayload>({
+  kind: 'social.regeneratePack', maxAttempts: 1, timeoutMs: 10 * 60_000,
+  run: async ctx => {
+    const { kind, plan } = ctx.payload;
+    const result = await runPackRegeneration(ctx.businessId!, ctx.payload, ctx.job.id,
+      done => ctx.progress({ kind, done, total: plan.targets.length, platforms: plan.targets, skipped: plan.skipped }), ctx.job);
+    await ctx.touch();
+    return result;
+  },
+});

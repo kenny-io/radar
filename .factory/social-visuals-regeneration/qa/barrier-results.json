@@ -1,0 +1,37 @@
+{
+  "at": "2026-12-10T07:38:09.286Z",
+  "environment": "Actual local PostgreSQL service transactions, synthetic HTTP reservation, controlled native query/AI boundary observation; no external providers or sends",
+  "results": [
+    {
+      "name": "SOC-AC5 Actual final business lock blocks a concurrent publisher INSERT through its FK until commit",
+      "pass": true,
+      "detail": {
+        "publisherBlocked": true,
+        "waitType": "Lock",
+        "waitEvent": "transactionid",
+        "actualServiceTransactions": true,
+        "publicationInsertedOnlyAfterBarrierRelease": true,
+        "updated": [
+          "linkedin",
+          "x"
+        ]
+      }
+    },
+    {
+      "name": "SOC-AC5 Actual recovered-worker claim prevents late old output and preserves the reservation",
+      "pass": true,
+      "detail": {
+        "oldOutputRejected": true,
+        "newClaimAndReservationKept": true
+      }
+    },
+    {
+      "name": "SOC-AC5 Actual business deletion during provider work prevents any content or reservation mutation",
+      "pass": true,
+      "detail": {
+        "deletionRespected": true,
+        "allStoredContentKept": true
+      }
+    }
+  ]
+}

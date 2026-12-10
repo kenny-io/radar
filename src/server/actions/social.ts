@@ -9,6 +9,7 @@ import { db, schema } from '../db';
 import { enqueue } from '../jobs/queue';
 import { RadarError, notFound } from '../errors';
 import { getPack, refuseCustom, renderPostImage, updatePack, writePost, type StoredPack } from '../services/social/generate';
+import { regenerationContentHash, startPackRegeneration } from '../services/social/regenerate';
 import { suggestIdeas } from '../services/social/ideas';
 import { DAYS } from '../services/social/auto';
 import type { ImageStyle, Platform, Profile, SocialPost } from '@/lib/types';
@@ -54,14 +55,15 @@ async function changeImage(ctx: ActCtx, i: { packId: string; platform: Platform;
     if (mediaGenerationPending(q)) throw new RadarError('Finish or cancel explainer generation before replacing the image.', 409, 'media_pending');
     return { ...p, posts: { ...p.posts, [i.platform]: { ...q, imageRequest: request, ...(i.prompt !== undefined ? { imagePrompt: i.prompt } : {}) } } };
   }).catch(e => { if (e?.notFound) throw notFound('Pack'); throw e; });
+  const contextHash = regenerationContentHash(reserved);
   const q = postOr404(reserved, i.platform); const seed = (q.seed || 1) + 11; const style = i.style || q.style;
   let result;
-  try { result = await renderPostImage(ctx.bid, profileOf(ctx.biz), i.platform, { style, seed, imagePrompt: q.imagePrompt }, reserved.headline || reserved.source.label, reserved.custom); }
+  try { result = await renderPostImage(ctx.bid, profileOf(ctx.biz), i.platform, { style, seed, imagePrompt: q.imagePrompt, text: q.text }, reserved.headline || reserved.source.label, reserved.custom, undefined, { texts: Object.values(reserved.posts).map(post => post!.text), grounding: reserved.grounding?.brief }); }
   catch (e: any) { console.error('[social] render failed', e?.message); if (e instanceof RadarError) throw e; throw new RadarError('Radar couldn’t generate this image. Your previous image is kept. Try again.', 502, 'image_failed'); }
   await updatePack(ctx.bid, i.packId, async p => {
     await mediaEditable();
     const cur = postOr404(p, i.platform);
-    if (cur.imageRequest !== request || cur.mediaRevision !== q.mediaRevision || mediaGenerationPending(cur) || cur.seed !== q.seed || cur.style !== q.style || cur.imageUrl !== q.imageUrl || cur.imagePrompt !== q.imagePrompt) throw new RadarError('The image changed while Radar was generating it. Try again.', 409, 'image_changed');
+    if (regenerationContentHash(p) !== contextHash || cur.text !== q.text || cur.imageRequest !== request || cur.mediaRevision !== q.mediaRevision || mediaGenerationPending(cur) || cur.seed !== q.seed || cur.style !== q.style || cur.imageUrl !== q.imageUrl || cur.imagePrompt !== q.imagePrompt) throw new RadarError('The image changed while Radar was generating it. Try again.', 409, 'image_changed');
     return { ...p, posts: { ...p.posts, [i.platform]: { ...cur, seed, style, imageUrl: result.url, photo: result.photo, imageMeta: result.meta, compressed: false, video: null, slides: null, mediaGeneration: null, mediaRecommendation: null, generatedMedia: undefined, mediaRevision: (cur.mediaRevision || 0) + 1, ...(i.platform === 'tiktok' && cur.publishOptions?.tiktok ? { publishOptions: { ...cur.publishOptions, tiktok: { ...cur.publishOptions.tiktok, consent: false } } } : {}) } } };
   }).catch(e => { if (e?.notFound) throw notFound('Pack'); throw e; });
   return { seed, imageUrl: result.url };
@@ -162,6 +164,16 @@ export const actions: ActionMap = {
     run: async (ctx, i) => { const at = Date.now(); await setPost(ctx.bid, i.packId, i.platform, { copiedAt: at }); return { copiedAt: at }; },
   }),
 
+  /** Regenerate all editable pack/connected-platform variants together, never publishing or rescheduling. */
+  'social.regeneratePack': action({
+    role: 'Editor',
+    input: z.object({ packId: z.string().min(1).max(64), kind: z.enum(['text', 'image']), useDefaultPrompt: z.boolean().optional(), prompt: z.string().trim().min(1, 'Describe the image you want.').max(1000).optional() }).strict(),
+    run: async (ctx, input) => {
+      if (input.kind === 'text' && (input.prompt !== undefined || input.useDefaultPrompt)) throw new RadarError('Image directions apply only to image regeneration.');
+      return startPackRegeneration(ctx.biz, input);
+    },
+  }),
+
   /** Regenerate text → v + 1 (the writing model runs outside the row lock). */
   'social.regenText': action({
     input: z.object({ packId: z.string().max(64), platform: PlatformZ }),
@@ -170,7 +182,13 @@ export const actions: ActionMap = {
       const p = await packOr404(ctx.bid, i.packId); refuseCustom(p); const q = postOr404(p, i.platform); const v = (q.v || 0) + 1;
       const g = { headline: p.headline || p.source.label, brief: p.grounding?.brief || `Idea from the user: ${p.source.label}`, link: p.grounding?.link ?? null };
       const text = await writePost(ctx.bid, profileOf(ctx.biz), i.platform, { kind: p.source.kind, label: p.source.label, g, voice: p.voice, v: v + (q.seed || 0), previous: q.text });
-      await setPost(ctx.bid, i.packId, i.platform, { text, v });
+      await updatePack(ctx.bid, i.packId, async current => {
+        await editable(ctx, i.packId, i.platform);
+        const latest = postOr404(current, i.platform);
+        if (latest.text !== q.text || latest.v !== q.v) throw new RadarError('The text changed while Radar was regenerating it. Your newer content is kept. Try again.', 409, 'text_changed');
+        const publishOptions = i.platform === 'tiktok' && latest.publishOptions?.tiktok ? { ...latest.publishOptions, tiktok: { ...latest.publishOptions.tiktok, consent: false } } : latest.publishOptions;
+        return { ...current, posts: { ...current.posts, [i.platform]: { ...latest, text, v, publishOptions } } };
+      });
       return { text, v };
     },
   }),
