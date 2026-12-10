@@ -1,0 +1,9 @@
+# Compact generation action menus
+
+User problem: separate current-platform and all-platform buttons clutter the editor. Replace them with one dropdown action per Text/Image row and one dropdown Generate image action below the prompt. Preserve existing visual identity and generation behavior.
+
+Resolved experience (Operate refinement): Regenerate with refresh icon and chevron opens an action menu. All platforms appears first, then each eligible planner target with its platform label/icon. Choosing an item explicitly queues that scope; opening/cancelling only changes local menu UI. The same menu pattern applies to Generate image. Eligible versions include supported pack variants and connected account variants; protected or media-ineligible versions are excluded per existing planner. All retains existing backend semantics.
+
+Acceptance: MENU-1 exactly one Regenerate action for Text and Image and one Generate image action at rest, with no paired per-platform/all buttons. MENU-2 menus offer All platforms and each eligible platform, including the platform not currently previewed; All omits scope and individual sends that platform only. Untargeted content/drafts remain intact. MENU-3 opening, navigating and dismissing menus or selecting style causes no generation request; explicit item selection starts one request and applies staged style only for image. MENU-4 keyboard opening/navigation/Home/End/Escape/Tab, outside click, focus restoration, disabled/busy states and mobile viewport placement work without clipping/overflow. MENU-5 untouched displayed suggestion sends useDefaultPrompt even if another platform is selected, so backend uses the selected caption; edited direction stays intentional custom input.
+
+No backend contract, renderer, dependency, migration or infrastructure change. Continue authorized delivery through independent QA and production verification. Rollback baseline main df8f9f227ab0b917431d74847159f7693616c3fe.
