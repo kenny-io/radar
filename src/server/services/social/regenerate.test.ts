@@ -11,14 +11,14 @@ vi.mock('./generate', () => ({
   writePost: M.write, renderPostImage: M.render,
 }));
 vi.mock('../images', () => ({ MODEL_STYLES: ['illustration', 'photography'], generatePhotoRaw: M.generate }));
-import { assertRegenerationClaim, regenerationClaimMatches, assertRegenerationCurrent, regeneratePackContent, regenerationContentHash, type RegenerationPayload } from './regenerate';
+import { assertRegenerationClaim, regenerationClaimMatches, assertRegenerationCurrent, regeneratePackContent, regenerationContentHash, sameRegenerationIntent, type RegenerationPayload } from './regenerate';
 
 const post = (extra: Partial<SocialPost> = {}): SocialPost => ({ text: 'Give every API page an owner. Link the runnable example to its source pull request.', style: 'branded', seed: 1, imageUrl: '/old.png', copiedAt: 0, v: 2, ...extra });
 const pack = (posts: StoredPack['posts'] = { x: post(), linkedin: post() }): StoredPack => ({ id: 'p1', name: 'Docs', source: { kind: 'idea', label: 'Keep API docs current' }, headline: 'Keep API docs current', style: 'branded', created: '2026-12-10', auto: false, posts });
 const pub = (status: Pub['status'], minutes = 20): Pub => ({ status, platform: 'x', dueAt: new Date(Date.now() + minutes * 60000).toISOString(), date: '2026-12-10', time: '12:00', acct: 'a' });
 const account = (ch: SocialAccount['ch'], extra: Partial<SocialAccount> = {}): SocialAccount => ({ id: ch, ch, name: ch, ...extra });
 function payload(p: StoredPack, kind: 'text' | 'image' = 'text', extra: Partial<RegenerationPayload> = {}): RegenerationPayload {
-  return { packId: p.id, requestId: 'r1', kind, plan: regenerationPlan(p, [], {}, kind), contentHash: regenerationContentHash(p), accountsHash: 'accts', ...extra };
+  return { packId: p.id, requestId: 'r1', kind, plan: regenerationPlan(p, [], {}, kind, Date.now(), extra.platforms), contentHash: regenerationContentHash(p), accountsHash: 'accts', ...extra };
 }
 const profile = { domain: 'docs.test', business: { name: 'Docs' }, brand: { primary: '#77782d', secondary: '#ffe790' } } as unknown as Profile;
 beforeEach(() => {
@@ -45,6 +45,12 @@ describe('pack regeneration target planning', () => {
     const result = regenerationPlan(p, ['youtube'], {}, 'image'); expect(result.targets).toEqual(['x']); expect(result.skipped).toHaveLength(3);
   });
   it('never rewrites a user-authored variant', () => { expect(regenerationPlan(pack({ x: post({ author: 'user' }) }), [], {}, 'text').targets).toEqual([]); });
+  it('scopes both targets and protected-version notices without creating unconnected variants', () => {
+    const p = pack();
+    expect(regenerationPlan(p, [], { linkedin: pub('posted') }, 'image', Date.now(), ['x'])).toEqual({ targets: ['x'], skipped: [] });
+    expect(regenerationPlan(p, [], { linkedin: pub('posted') }, 'image', Date.now(), ['linkedin'])).toEqual({ targets: [], skipped: [{ platform: 'linkedin', reason: 'posted' }] });
+    expect(regenerationPlan(p, [], {}, 'text', Date.now(), ['facebook'])).toEqual({ targets: [], skipped: [] });
+  });
 });
 
 describe('atomic regeneration snapshots and deadlines', () => {
@@ -82,9 +88,50 @@ describe('atomic regeneration snapshots and deadlines', () => {
   it('refuses every late result after the local deadline, before the queue timeout', () => {
     const { p, request, state } = snapshot(); expect(() => assertRegenerationCurrent(p, request, state, Date.now() - 1)).toThrow(/too long/);
   });
+  it('rechecks the scoped plan at commit rather than comparing it to every pack platform', () => {
+    const { p, state } = snapshot(); const request = payload(p, 'image', { platforms: ['x'] });
+    expect(() => assertRegenerationCurrent(p, request, state, Date.now() + 5000)).not.toThrow();
+    expect(() => assertRegenerationCurrent(p, request, { ...state, pubs: { x: pub('posted') } }, Date.now() + 5000)).toThrow(/changed/);
+  });
 });
 
 describe('pack-wide generation before the atomic commit', () => {
+  it.each(['x', 'linkedin'] as const)('regenerates only %s text and leaves every sibling field unchanged', async k => {
+    const p = pack(), before = JSON.stringify(p);
+    const out = await regeneratePackContent('b', profile, p, payload(p, 'text', { platforms: [k] }), async () => {}, () => {});
+    expect(Object.keys(out)).toEqual([k]); expect(M.write.mock.calls.map(c => c[2])).toEqual([k]);
+    expect(out[k]?.text).toContain(`new ${k}`); expect(JSON.stringify(p)).toBe(before);
+  });
+  it('uses X caption details for scoped artwork and applies style only to that replacement', async () => {
+    const p = pack({ x: post({ text: 'Audit the signed PDF archive before export. Schema v1.2 keeps 12.5 percent as entered.' }), linkedin: post({ text: 'A completely different long LinkedIn story. '.repeat(20) }) }), before = JSON.stringify(p);
+    const out = await regeneratePackContent('b', profile, p, payload(p, 'image', { platforms: ['x'], style: 'photography' }), async () => {}, () => {});
+    expect(Object.keys(out)).toEqual(['x']); expect(out.x?.style).toBe('photography');
+    expect(M.render).toHaveBeenCalledTimes(1); expect(M.generate.mock.calls[0][0].prompt).toContain('signed PDF archive');
+    expect(M.generate.mock.calls[0][0].prompt).not.toContain('LinkedIn story'); expect(JSON.stringify(p)).toBe(before);
+  });
+  it('applies an explicit style to every eligible replacement, sharing artwork without mutating saved assets', async () => {
+    const p = pack({ x: post(), linkedin: post({ style: 'infographic' }) }), before = JSON.stringify(p);
+    const out = await regeneratePackContent('b', profile, p, payload(p, 'image', { style: 'photography' }), async () => {}, () => {});
+    expect(M.generate).toHaveBeenCalledTimes(1);
+    expect(M.generate.mock.calls[0][0]).toMatchObject({ style: 'photography' });
+    expect(Object.values(out).map(p => p?.style)).toEqual(['photography', 'photography']);
+    expect(M.render.mock.calls.map(c => c[3].style)).toEqual(['photography', 'photography']);
+    expect(JSON.stringify(p)).toBe(before);
+  });
+  it('keeps existing per-platform styles when an older caller supplies no override', async () => {
+    const p = pack({ x: post(), linkedin: post({ style: 'infographic' }) });
+    const out = await regeneratePackContent('b', profile, p, payload(p, 'image'), async () => {}, () => {});
+    expect(out.x?.style).toBe('branded'); expect(out.linkedin?.style).toBe('infographic');
+    expect(M.generate).not.toHaveBeenCalled();
+  });
+  it('a failed style change keeps every saved style, media and creative direction intact', async () => {
+    const p = pack({ x: post({ imagePrompt: 'Use a blue studio.' }), linkedin: post({ imagePrompt: 'Use a blue studio.' }) }), before = JSON.stringify(p);
+    M.render.mockResolvedValueOnce({ url: '/first.png' }).mockRejectedValueOnce(new Error('storage failed'));
+    await expect(regeneratePackContent('b', profile, p, payload(p, 'image', { style: 'photography' }), async () => {}, () => {})).rejects.toThrow('storage failed');
+    expect(M.generate.mock.calls[0][0].prompt).toContain('Use a blue studio.');
+    expect(M.generate.mock.calls[0][0].prompt).toContain('runnable example');
+    expect(JSON.stringify(p)).toBe(before);
+  });
   it('writes platform-specific captions, creates missing drafts, and clears TikTok consent without changing media', async () => {
     const p = pack({ x: post(), tiktok: post({ video: { url: '/kept.mp4', meta: { bytes: 1, type: 'video/mp4' } }, publishOptions: { tiktok: { consent: true } } }) });
     const request = payload(p, 'text', { plan: { targets: ['linkedin', 'x', 'tiktok'], skipped: [] } });
@@ -114,5 +161,22 @@ describe('pack-wide generation before the atomic commit', () => {
   it('checks deadlines again after awaited provider work', async () => {
     const p = pack(); let checks = 0;
     await expect(regeneratePackContent('b', profile, p, payload(p), async () => {}, () => { if (++checks > 1) throw new Error('deadline'); })).rejects.toThrow('deadline'); expect(p.posts.x?.v).toBe(2);
+  });
+});
+
+describe('regeneration intent deduplication', () => {
+  it('deduplicates identical selected style but rejects a different or absent override', () => {
+    const requested = { kind: 'image' as const, style: 'photography' as const, prompt: 'Use blue lighting.' };
+    expect(sameRegenerationIntent(requested, { ...requested })).toBe(true);
+    expect(sameRegenerationIntent(requested, { ...requested, style: 'illustration' })).toBe(false);
+    expect(sameRegenerationIntent(requested, { ...requested, style: undefined })).toBe(false);
+    expect(sameRegenerationIntent(requested, { ...requested, useDefaultPrompt: true })).toBe(false);
+    expect(sameRegenerationIntent({ kind: 'image' }, { kind: 'image', useDefaultPrompt: false })).toBe(true);
+  });
+  it('compares platform sets canonically and distinguishes a single platform from all', () => {
+    const request = { kind: 'image' as const, platforms: ['x', 'linkedin'] as ('x' | 'linkedin')[] };
+    expect(sameRegenerationIntent(request, { ...request, platforms: ['linkedin', 'x', 'x'] })).toBe(true);
+    expect(sameRegenerationIntent(request, { ...request, platforms: ['x'] })).toBe(false);
+    expect(sameRegenerationIntent(request, { kind: 'image' })).toBe(false);
   });
 });

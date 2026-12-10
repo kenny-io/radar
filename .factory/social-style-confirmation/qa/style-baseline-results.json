@@ -1,0 +1,135 @@
+{
+  "at": "2026-12-10T14:59:02.339Z",
+  "base": "http://localhost:3870",
+  "browser": "Real Playwright Chromium, synthetic verified Owner/Viewer sessions, PostgreSQL55492, actual queued jobs and intercepted synthetic model responses",
+  "results": [
+    {
+      "name": "STYLE-2 explicit Regenerate applies Photography atomically to X and LinkedIn with one queued/model request",
+      "pass": true,
+      "detail": {
+        "targets": [
+          "linkedin",
+          "x"
+        ],
+        "queuedCalls": 1,
+        "providerCalls": 1,
+        "actualPhotographyPrompt": true,
+        "bothCommitted": true,
+        "persistedAfterRefresh": true
+      }
+    },
+    {
+      "name": "STYLE-3 provider failure preserves both images/styles and staged choice; explicit retry succeeds",
+      "pass": true,
+      "detail": {
+        "failedAtProvider": true,
+        "allOldPostsKept": true,
+        "stagedRetryChoiceKept": true,
+        "retrySucceeded": true
+      }
+    },
+    {
+      "name": "STYLE-3 Text regeneration neither sends/applies nor clears staged Photography; Generate images then applies it",
+      "pass": true,
+      "detail": {
+        "textPayloadNoStyle": true,
+        "textKeptOldMedia": true,
+        "stagedChoicePreserved": true,
+        "explicitGenerateAppliesPhotography": true,
+        "providerCalls": 1
+      }
+    },
+    {
+      "name": "STYLE-4 HTTP invalid style/text style rejected; duplicate intent deduplicated and different style conflicts",
+      "pass": true,
+      "detail": {
+        "invalidStyle400": true,
+        "textStyle400": true,
+        "sameIntentOneJob": true,
+        "differentStyle409": true
+      }
+    },
+    {
+      "name": "STYLE-4 Viewer cannot generate and cannot write queued style override",
+      "pass": true,
+      "detail": {
+        "viewerControlsDisabled": true,
+        "server403": true,
+        "postsUnchanged": true,
+        "styleChoiceLocalOnly": false
+      }
+    },
+    {
+      "name": "STYLE-4 protected videos, carousels and pending media remain unchanged during style override",
+      "pass": true,
+      "detail": {
+        "targets": [
+          "linkedin",
+          "x"
+        ],
+        "protectedMediaUnchanged": true,
+        "skipped": [
+          {
+            "platform": "instagram",
+            "reason": "media"
+          },
+          {
+            "platform": "tiktok",
+            "reason": "media"
+          },
+          {
+            "platform": "youtube",
+            "reason": "media"
+          }
+        ]
+      }
+    },
+    {
+      "name": "STYLE-4 Outsider membership and other-tenant pack boundaries reject queued override",
+      "pass": true,
+      "detail": {
+        "outsiderHidden404": true,
+        "otherTenantPack404": true,
+        "jobs": 0
+      }
+    },
+    {
+      "name": "No browser runtime errors or publication side effects",
+      "pass": true,
+      "detail": {
+        "runtimeErrors": 0,
+        "publications": 0
+      }
+    },
+    {
+      "name": "STYLE-1 1440 native staging makes zero API calls and preserves preview across tabs",
+      "pass": true,
+      "detail": {
+        "styles": 5,
+        "writeApiCalls": 0,
+        "newJobs": 0,
+        "storedPostsUnchanged": true,
+        "previewUnchanged": true,
+        "choiceKeptAcrossTabs": true,
+        "keyboardFocusable": true,
+        "refreshShowsSavedStyle": true,
+        "overflow": false
+      }
+    },
+    {
+      "name": "STYLE-1 390 native staging makes zero API calls and preserves preview across tabs",
+      "pass": true,
+      "detail": {
+        "styles": 5,
+        "writeApiCalls": 0,
+        "newJobs": 0,
+        "storedPostsUnchanged": true,
+        "previewUnchanged": true,
+        "choiceKeptAcrossTabs": true,
+        "keyboardFocusable": true,
+        "refreshShowsSavedStyle": true,
+        "overflow": false
+      }
+    }
+  ]
+}

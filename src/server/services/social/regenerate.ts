@@ -11,16 +11,16 @@ import { socialOn } from '../../flags';
 import { socialImagePrompt } from '@/lib/socialImagePrompt';
 import { IMG_SIZES } from '@/lib/constants';
 import { expiresBefore, canPost, packSid } from '@/lib/socialPublish';
-import type { Platform, Profile, Pub, SocialAccount, SocialPost } from '@/lib/types';
+import type { ImageStyle, Platform, Profile, Pub, SocialAccount, SocialPost } from '@/lib/types';
 import { acctPublic } from './publish/accounts';
 import { pubOf } from './publish/pubs';
 import { generatePhotoRaw, MODEL_STYLES, type ImageSource } from '../images';
 import { packAspect, refuseCustom, renderPostImage, renderStyle, writePost, type StoredPack } from './generate';
 
-import { connectedPlatforms, regenerationPlan, REGENERATION_PLATFORMS as PLATFORMS, type RegenerationKind, type RegenerationPlan, type RegenerationSkip } from '@/lib/socialRegeneration';
+import { connectedPlatforms, regenerationPlan, normalizeRegenerationPlatforms, REGENERATION_PLATFORMS as PLATFORMS, type RegenerationKind, type RegenerationPlan, type RegenerationSkip } from '@/lib/socialRegeneration';
 export { connectedPlatforms, regenerationPlan } from '@/lib/socialRegeneration';
-export interface RegenerationPayload { packId: string; requestId: string; kind: RegenerationKind; prompt?: string; useDefaultPrompt?: boolean; plan: RegenerationPlan; contentHash: string; accountsHash: string }
-export interface RegenerationResult { packId: string; kind: RegenerationKind; updated: Platform[]; skipped: RegenerationSkip[] }
+export interface RegenerationPayload { packId: string; requestId: string; kind: RegenerationKind; prompt?: string; useDefaultPrompt?: boolean; style?: ImageStyle; platforms?: Platform[]; plan: RegenerationPlan; contentHash: string; accountsHash: string }
+export interface RegenerationResult { packId: string; kind: RegenerationKind; updated: Platform[]; skipped: RegenerationSkip[]; style?: ImageStyle }
 export const REGENERATION_DEADLINE_MS = 9 * 60_000; // Shorter than the queue's timeout: a timed-out promise can never commit later.
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 const ACTIVE = ['queued', 'running'] as const;
@@ -65,18 +65,22 @@ async function lockedPack(tx: Tx, bid: string, id: string): Promise<StoredPack> 
 }
 const save = (tx: Tx, bid: string, pack: StoredPack) => tx.update(schema.socialPacks).set({ data: pack }).where(and(eq(schema.socialPacks.businessId, bid), eq(schema.socialPacks.id, pack.id)));
 
+type RegenerationIntent = Pick<RegenerationPayload, 'kind' | 'prompt' | 'useDefaultPrompt' | 'style' | 'platforms'>;
+export const sameRegenerationIntent = (a: RegenerationIntent, b: RegenerationIntent) => a.kind === b.kind && a.prompt === b.prompt && !!a.useDefaultPrompt === !!b.useDefaultPrompt && a.style === b.style && JSON.stringify(normalizeRegenerationPlatforms(a.platforms)) === JSON.stringify(normalizeRegenerationPlatforms(b.platforms));
+
 /** Reserve and enqueue in the same transaction. Missing/terminal jobs never strand an old reservation. */
-export async function startPackRegeneration(biz: BizRow, input: { packId: string; kind: RegenerationKind; prompt?: string; useDefaultPrompt?: boolean }) {
+export async function startPackRegeneration(biz: BizRow, input: { packId: string; kind: RegenerationKind; prompt?: string; useDefaultPrompt?: boolean; style?: ImageStyle; platforms?: Platform[] }) {
+  input = { ...input, ...(input.platforms !== undefined ? { platforms: normalizeRegenerationPlatforms(input.platforms) } : {}) };
   return db.transaction(async tx => {
     const currentBiz = await lockedBusiness(tx, biz.id);
     const pack = await lockedPack(tx, biz.id, input.packId); refuseCustom(pack);
     const existing = await tx.select().from(schema.jobs).where(and(eq(schema.jobs.businessId, biz.id), eq(schema.jobs.kind, 'social.regeneratePack'), eq(schema.jobs.ref, pack.id), inArray(schema.jobs.status, [...ACTIVE]))).limit(1);
     if (existing[0]) {
-      if (existing[0].payload.kind !== input.kind || existing[0].payload.prompt !== input.prompt || !!existing[0].payload.useDefaultPrompt !== !!input.useDefaultPrompt) throw new RadarError('Finish regenerating this pack before starting another regeneration.', 409, 'regeneration_busy');
+      if (!sameRegenerationIntent(existing[0].payload, input)) throw new RadarError('Finish regenerating this pack before starting another regeneration.', 409, 'regeneration_busy');
       return { jobId: existing[0].id, targets: existing[0].payload.plan.targets as Platform[], skipped: existing[0].payload.plan.skipped as RegenerationSkip[] };
     }
     const state = await context(tx, currentBiz, pack);
-    const plan = regenerationPlan(pack, state.connected, state.pubs, input.kind);
+    const plan = regenerationPlan(pack, state.connected, state.pubs, input.kind, Date.now(), input.platforms);
     if (!plan.targets.length) throw new RadarError(input.kind === 'image' ? 'There are no editable image versions in this pack. Published posts and explainers are kept.' : 'There are no editable text versions in this pack. Published or locked posts are kept.', 409, 'no_regeneration_targets');
     const jobId = randomUUID(), requestId = randomUUID();
     const payload: RegenerationPayload = { ...input, requestId, plan, contentHash: regenerationContentHash(pack), accountsHash: state.accountsHash };
@@ -89,7 +93,7 @@ export async function startPackRegeneration(biz: BizRow, input: { packId: string
 export function assertRegenerationCurrent(pack: StoredPack, payload: RegenerationPayload, state: { accountsHash: string; connected: Platform[]; pubs: Partial<Record<Platform, Pub>> }, deadline: number, now = Date.now()) {
   if (now >= deadline) throw new RadarError('Regeneration took too long. Your previous content is kept. Try again.', 408, 'regeneration_timeout');
   refuseCustom(pack);
-  if (pack.regeneration?.requestId !== payload.requestId || regenerationContentHash(pack) !== payload.contentHash || state.accountsHash !== payload.accountsHash || hash(regenerationPlan(pack, state.connected, state.pubs, payload.kind, now)) !== hash(payload.plan)) throw changed();
+  if (pack.regeneration?.requestId !== payload.requestId || regenerationContentHash(pack) !== payload.contentHash || state.accountsHash !== payload.accountsHash || hash(regenerationPlan(pack, state.connected, state.pubs, payload.kind, now, payload.platforms)) !== hash(payload.plan)) throw changed();
 }
 
 /** The outputs are private until ALL writing/rendering succeeds and the caller performs its checked atomic commit. */
@@ -109,6 +113,7 @@ export async function regeneratePackContent(bid: string, profile: Profile, pack:
       if (k === 'tiktok' && post.publishOptions?.tiktok) post.publishOptions = { ...post.publishOptions, tiktok: { ...post.publishOptions.tiktok, consent: false } };
     }
     if (payload.kind === 'image') {
+      if (payload.style !== undefined) post.style = payload.style;
       post.seed = (old?.seed || 1) + 11;
       if (payload.prompt !== undefined) post.imagePrompt = payload.prompt;
       const key = JSON.stringify([post.style, post.imagePrompt || pack.custom || '']);
@@ -119,7 +124,7 @@ export async function regeneratePackContent(bid: string, profile: Profile, pack:
     output[k] = post;
     if (payload.kind === 'text') await progress(Object.keys(output).length);
   }
-  const imageContext = { texts: Object.values({ ...pack.posts, ...output }).map(post => post!.text), grounding: pack.grounding?.brief };
+  const imageContext = { texts: Object.entries({ ...pack.posts, ...output }).filter(([k]) => payload.platforms === undefined || payload.platforms.includes(k as Platform)).map(([, post]) => post!.text), grounding: pack.grounding?.brief };
   let done = 0;
   for (const group of imageGroups.values()) {
     checkDeadline();
@@ -171,7 +176,7 @@ export async function runPackRegeneration(bid: string, payload: RegenerationPayl
       assertRegenerationCurrent(current, payload, state, deadline);
       await save(tx, bid, { ...current, regeneration: undefined, posts: { ...current.posts, ...Object.fromEntries(Object.entries(replacements).map(([k, post]) => [k, { ...post, copiedAt: current.posts[k as Platform]?.copiedAt ?? null }])) }, order: [...new Set([...(current.order || []), ...payload.plan.targets])] });
     });
-    return { packId: payload.packId, kind: payload.kind, updated: payload.plan.targets, skipped: payload.plan.skipped };
+    return { packId: payload.packId, kind: payload.kind, updated: payload.plan.targets, skipped: payload.plan.skipped, ...(payload.style !== undefined ? { style: payload.style } : {}) };
   } catch (error) {
     await db.transaction(async tx => {
       await lockedBusiness(tx, bid);
