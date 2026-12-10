@@ -13,6 +13,7 @@ import { regenerationContentHash, startPackRegeneration } from '../services/soci
 import { suggestIdeas } from '../services/social/ideas';
 import { DAYS } from '../services/social/auto';
 import type { ImageStyle, Platform, Profile, SocialPost } from '@/lib/types';
+import { normalizeRegenerationPlatforms } from '@/lib/socialRegeneration';
 import { defaultPostName } from '@/lib/customPost';
 import { bizToday } from '../workspace';
 import { removeImage } from '../services/social/publish/upload';
@@ -167,9 +168,9 @@ export const actions: ActionMap = {
   /** Regenerate all editable pack/connected-platform variants together, never publishing or rescheduling. */
   'social.regeneratePack': action({
     role: 'Editor',
-    input: z.object({ packId: z.string().min(1).max(64), kind: z.enum(['text', 'image']), useDefaultPrompt: z.boolean().optional(), prompt: z.string().trim().min(1, 'Describe the image you want.').max(1000).optional() }).strict(),
+    input: z.object({ packId: z.string().min(1).max(64), kind: z.enum(['text', 'image']), platforms: z.array(PlatformZ).min(1).max(8).transform(v => normalizeRegenerationPlatforms(v)!).optional(), style: ImageStyleZ.optional(), useDefaultPrompt: z.boolean().optional(), prompt: z.string().trim().min(1, 'Describe the image you want.').max(1000).optional() }).strict(),
     run: async (ctx, input) => {
-      if (input.kind === 'text' && (input.prompt !== undefined || input.useDefaultPrompt)) throw new RadarError('Image directions apply only to image regeneration.');
+      if (input.kind === 'text' && (input.prompt !== undefined || input.useDefaultPrompt || input.style !== undefined)) throw new RadarError('Image settings apply only to image regeneration.');
       return startPackRegeneration(ctx.biz, input);
     },
   }),

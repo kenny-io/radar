@@ -20,7 +20,7 @@ import { useNowMs } from './channels/useSocial';
 import { charCount, isLocked, mediaGenerationPending } from '@/lib/socialPublish';
 import { IMG_SIZES, STYLES, plat } from '@/lib/constants';
 import { ago, fmtD } from '@/lib/format';
-import type { Platform, SocialPack, SocialPost, Workspace } from '@/lib/types';
+import type { ImageStyle, Platform, SocialPack, SocialPost, Workspace } from '@/lib/types';
 
 export function PackView({ pack, library = { q: '' } }: { pack: SocialPack; library?: LibraryQuery }) {
   const app = useApp(); const B = app.B!; const { go, toast } = app; const brand = B.profile.brand;
@@ -28,6 +28,8 @@ export function PackView({ pack, library = { q: '' } }: { pack: SocialPack; libr
   const rp = pubOn ? (app.route.params?.plat as Platform | undefined) : undefined;
   const keys = packKeys(pack); const [cur, setCur] = useState<Platform>(rp && keys.includes(rp) ? rp : keys[0]);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
+  const [requestedScope, setRequestedScope] = useState<{ packId: string; platforms?: Platform[] } | null>(null);
+  const [pendingStyle, setPendingStyle] = useState<{ packId: string; style: ImageStyle } | null>(null);
   const [requestedJob, setRequestedJob] = useState<{ id: string; kind: 'text' | 'image'; packId: string } | null>(null);
   const [regenJob, setRegenJob] = useState<any>(null);
   const [regenNotice, setRegenNotice] = useState<string | null>(null);
@@ -37,6 +39,9 @@ export function PackView({ pack, library = { q: '' } }: { pack: SocialPack; libr
   const jobKind = requestedJob?.packId === pack.id ? requestedJob.kind : pack.regeneration?.kind;
   const job = regenJob?.id === jobId ? regenJob : jobId ? app.jobs[jobId] : null;
   const packBusy = !!jobId && (!job || job.status === 'queued' || job.status === 'running');
+  const loadingPlatforms = requestedScope?.packId === pack.id ? requestedScope.platforms : job?.progress?.platforms?.length === 1 ? job.progress.platforms as Platform[] : undefined;
+  const loadingCurrent = loadingPlatforms?.length === 1 && loadingPlatforms.includes(cur);
+  const loadingAll = loadingPlatforms === undefined;
   const connected = pubOn ? connectedPlatforms(B.social.accounts || [], now) : [];
   const plans = { text: regenerationPlan(pack, connected, {}, 'text', now), image: regenerationPlan(pack, connected, {}, 'image', now) };
   useEffect(() => {
@@ -53,12 +58,17 @@ export function PackView({ pack, library = { q: '' } }: { pack: SocialPack; libr
     if (!job || !jobId || finishedJob.current === jobId || !['done', 'failed'].includes(job.status)) return;
     if (job.status === 'done' && !job.result) return;
     finishedJob.current = jobId;
-    if (job.status === 'failed') setRegenNotice(job.error || 'Radar couldn’t regenerate every platform. Your previous content is kept. Try again.');
+    if (job.status === 'failed') setRegenNotice(job.error || 'Radar couldn’t regenerate this content. Your previous content is kept. Try again.');
     else {
       const updated = job.result.updated as Platform[] | undefined;
       const skipped = job.result.skipped as { platform: Platform; reason: string }[] | undefined;
       const note = updated?.length ? `Updated ${updated.map(k => plat(k).l).join(', ')}.${skipped?.length ? ` Kept ${skipped.map(x => plat(x.platform).l).join(', ')} unchanged because those versions are published, locked or use explainer media.` : ''}` : 'No versions were changed. Try again.';
-      setRegenNotice(note); setDirections({}); setImageErrors({}); toast(note, { tone: updated?.length ? 'ok' : 'warn' });
+      if (job.result.kind === 'image' && job.result.style) setPendingStyle(choice => choice?.packId === pack.id && choice.style === job.result.style ? null : choice);
+      if (job.result.kind === 'image' && updated?.length) {
+        const clearUpdated = (values: Partial<Record<Platform, string>>) => { const next = { ...values }; for (const k of updated) delete next[k]; return next; };
+        setDirections(clearUpdated); setImageErrors(clearUpdated);
+      }
+      setRegenNotice(note); toast(note, { tone: updated?.length ? 'ok' : 'warn' });
     }
     app.refresh();
   }, [job, jobId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -66,7 +76,7 @@ export function PackView({ pack, library = { q: '' } }: { pack: SocialPack; libr
   const [imageErrors, setImageErrors] = useState<Partial<Record<Platform, string>>>({});
   const [uploading, setUploading] = useState<Partial<Record<Platform, boolean>>>({});
   const custom = isCustomPack(pack);
-  useEffect(() => { setDirections({}); setImageErrors({}); setRegenNotice(null); setRegenJob(null); }, [pack.id]);
+  useEffect(() => { setDirections({}); setImageErrors({}); setRegenNotice(null); setRegenJob(null); setPendingStyle(null); setRequestedScope(null); }, [pack.id]);
   useEffect(() => { if (rp && keys.includes(rp)) setCur(rp); }, [rp]); // eslint-disable-line react-hooks/exhaustive-deps
   const [, tick] = useState(0); useEffect(() => { const iv = setInterval(() => tick(x => x + 1), 30000); return () => clearInterval(iv); }, []);
   const p = pack.posts && pack.posts[cur];
@@ -77,16 +87,17 @@ export function PackView({ pack, library = { q: '' } }: { pack: SocialPack; libr
     const publishOptions = changedCaption && old.publishOptions?.tiktok ? { ...old.publishOptions, tiktok: { ...old.publishOptions.tiktok, consent: false } } : old.publishOptions;
     return { ...x, posts: { ...x.posts, [k]: { ...old, ...patch, publishOptions } } };
   }) } });
-  const regen = async (what: 'text' | 'image', prompt?: string) => {
+  const regen = async (what: 'text' | 'image', prompt?: string, platforms?: Platform[]) => {
     if (packBusy || busy.text || busy.image) return;
     const bid = app.bid, packId = pack.id;
-    setBusy(b => ({ ...b, [what]: true })); setRegenNotice(null);
+    const selectedStyle = what === 'image' && pendingStyle?.packId === packId ? pendingStyle.style : undefined;
+    setRequestedScope({ packId, platforms }); setBusy(b => ({ ...b, [what]: true })); setRegenNotice(null);
     try {
       await app.flushLater();
       if (scope.current.bid !== bid || scope.current.packId !== packId) return;
       // An untouched suggested prompt is derived afresh by the server, never saved as a stale custom direction.
       const customPrompt = prompt !== undefined && prompt.trim() !== suggestedDirection.trim() ? prompt.trim() : undefined;
-      const result = await app.act<{ jobId: string }>('social.regeneratePack', { packId, kind: what, ...(customPrompt ? { prompt: customPrompt } : prompt !== undefined ? { useDefaultPrompt: true } : {}) });
+      const result = await app.act<{ jobId: string }>('social.regeneratePack', { packId, kind: what, ...(platforms !== undefined ? { platforms } : {}), ...(selectedStyle !== undefined ? { style: selectedStyle } : {}), ...(customPrompt ? { prompt: customPrompt } : prompt !== undefined ? { useDefaultPrompt: true } : {}) });
       if (scope.current.bid === bid && scope.current.packId === packId) { setRequestedJob({ id: result.jobId, kind: what, packId }); setRegenJob(null); }
     } catch (error: any) { if (scope.current.bid === bid && scope.current.packId === packId) setRegenNotice(error?.message || 'Radar couldn’t start regeneration. Your previous content is kept. Try again.'); }
     finally { if (scope.current.bid === bid && scope.current.packId === packId) setBusy(b => ({ ...b, [what]: false })); }
@@ -111,7 +122,7 @@ export function PackView({ pack, library = { q: '' } }: { pack: SocialPack; libr
   const dlAll = async () => { const txt = keys.map(k => `— ${plat(k).l} —\n\n${pack.posts[k]!.text}\n`).join('\n'); downloadBlob(new Blob([txt], { type: 'text/plain' }), fname('copy') + '.txt'); let got = 0; for (const k of keys) { await sleep(250); if ((!custom || pack.posts[k]!.video || pack.posts[k]!.imageUrl) && await dlOne(k)) got++; } if (got) toast(`Downloaded copy and ${got} ${custom ? 'file' : 'visual'}${got > 1 ? 's' : ''}. Nothing was posted.`); else if (custom) toast('Downloaded copy. Nothing was posted.'); };
   const len = p ? (pubOn ? charCount('x', p.text) : p.text.length) : 0;
   const locked = B.role === 'Viewer' || (pubOn && !!p && isLocked(p.pub, now));
-  const imageContext = { headline: String(headline || pack.name), texts: Object.values(pack.posts).map(post => post!.text), grounding: (pack as SocialPack & { grounding?: { brief?: string } }).grounding?.brief };
+  const imageContext = { headline: String(headline || pack.name), texts: p ? [p.text] : [], grounding: (pack as SocialPack & { grounding?: { brief?: string } }).grounding?.brief };
   const suggestedDirection = socialImagePrompt(imageContext, { maxLength: 900 });
   const imageSummary = socialPostSummary(imageContext);
   const direction = directions[cur] ?? (p?.imagePrompt?.trim() ? p.imagePrompt : pack.custom?.trim() || suggestedDirection);
@@ -146,19 +157,19 @@ export function PackView({ pack, library = { q: '' } }: { pack: SocialPack; libr
           <span className="xs sub" style={{ textAlign: 'center' }}>{p.copiedAt ? `Copied ${ago(p.copiedAt)} · not tracked as published` : 'Copying or downloading doesn’t publish anything.'}</span>
         </div>}
         {!custom && <div className="col" style={{ borderTop: '1px solid var(--line2)' }}>
-          <p className="xs sub" style={{ paddingTop: 14 }}>Regenerate updates all editable platform versions together. Published and locked versions are kept. Image regeneration also keeps explainers.</p>
-          {packBusy && <p className="small" role="status" style={{ paddingTop: 10 }}>Regenerating {jobKind === 'text' ? 'text' : 'images'} across platforms · {job?.progress?.done || 0}/{job?.progress?.total || plans[jobKind || 'text'].targets.length}</p>}
+          <p className="xs sub" style={{ paddingTop: 14 }}>Choose this platform or all editable versions to regenerate. Published and locked versions are kept. Image regeneration also keeps explainers.</p>
+          {packBusy && <p className="small" role="status" style={{ paddingTop: 10 }}>Regenerating {jobKind === 'text' ? 'text' : 'images'} · {job?.progress?.platforms?.map((k: Platform) => plat(k).l).join(', ') || 'selected versions'} · {job?.progress?.done || 0}/{job?.progress?.total || plans[jobKind || 'text'].targets.length}</p>}
           {regenNotice && <p className="small" role="status" style={{ paddingTop: 10 }}>{regenNotice}</p>}
-          <div className="row" style={{ padding: '14px 0', borderBottom: '1px solid var(--line2)' }}><span className="grow small">Text{cur === 'x' && <span className="num" style={{ marginLeft: 8, color: len > 280 ? 'var(--bad)' : 'var(--mute)' }}>{len}/280</span>}</span><Btn size="sm" kind="ghost" icon="refresh" loading={busy.text || packBusy && jobKind === 'text'} disabled={B.role === 'Viewer' || packBusy || busy.image || !plans.text.targets.length} aria-label="Regenerate text for all platforms" onClick={() => regen('text')}>Regenerate all</Btn></div>
-          {!explainerTarget && <div className="row" style={{ padding: '14px 0', borderBottom: '1px solid var(--line2)' }}><span className="grow small">Image · {(STYLES.find(s => s.k === p.style) || STYLES[1]).l}</span><Btn size="sm" kind="ghost" icon="refresh" loading={busy.image || packBusy && jobKind === 'image'} disabled={B.role === 'Viewer' || packBusy || busy.text || !plans.image.targets.length} aria-label="Regenerate images for all platforms" onClick={() => regen('image')}>Regenerate all</Btn></div>}
-          {!explainerTarget && <div className="row" style={{ padding: '14px 0' }}><span className="grow small">Style</span><select className="input" style={{ width: 170, height: 34, fontSize: 13 }} value={p.style} disabled={imageDisabled} aria-label="Image style" onChange={async e => { const style = e.target.value as SocialPost['style']; setBusy(b => ({ ...b, image: true })); try { await app.act('social.style', { packId: pack.id, platform: cur, style }); setImageErrors(x => ({ ...x, [cur]: '' })); } catch (error: any) { setImageErrors(x => ({ ...x, [cur]: error?.code === 'image_unavailable' ? error.message : 'Radar couldn’t generate this image. Your previous image is kept. Try again.' })); } finally { setBusy(b => ({ ...b, image: false })); } }}>{STYLES.filter(s => s.k !== 'custom').map(s => <option key={s.k} value={s.k}>{s.l}</option>)}</select></div>}
+          <div className="row" style={{ padding: '14px 0', gap: 8, flexWrap: 'wrap', borderBottom: '1px solid var(--line2)' }}><span className="grow small" style={{ minWidth: 100 }}>Text{cur === 'x' && <span className="num" style={{ marginLeft: 8, color: len > 280 ? 'var(--bad)' : 'var(--mute)' }}>{len}/280</span>}</span><Btn size="sm" kind="ghost" disabled={B.role === 'Viewer' || packBusy || !!busy.text || !!busy.image || !plans.text.targets.includes(cur)} loading={!!loadingCurrent && !!(busy.text || packBusy && jobKind === 'text')} aria-label={`Regenerate text for ${plat(cur).l}`} onClick={() => regen('text', undefined, [cur])}>Regenerate {plat(cur).l}</Btn><Btn size="sm" kind="ghost" icon="refresh" loading={loadingAll && !!(busy.text || packBusy && jobKind === 'text')} disabled={B.role === 'Viewer' || packBusy || busy.text || busy.image || !plans.text.targets.length} aria-label="Regenerate text for all platforms" onClick={() => regen('text')}>Regenerate all</Btn></div>
+          {!explainerTarget && <div className="row" style={{ padding: '14px 0', gap: 8, flexWrap: 'wrap', borderBottom: '1px solid var(--line2)' }}><span className="grow small" style={{ minWidth: 100 }}>Image · {(STYLES.find(s => s.k === p.style) || STYLES[1]).l}</span><Btn size="sm" kind="ghost" disabled={B.role === 'Viewer' || packBusy || !!busy.text || !!busy.image || !plans.image.targets.includes(cur)} loading={!!loadingCurrent && !!(busy.image || packBusy && jobKind === 'image')} aria-label={`Regenerate images for ${plat(cur).l}`} onClick={() => regen('image', undefined, [cur])}>Regenerate {plat(cur).l}</Btn><Btn size="sm" kind="ghost" icon="refresh" loading={loadingAll && !!(busy.image || packBusy && jobKind === 'image')} disabled={B.role === 'Viewer' || packBusy || busy.text || busy.image || !plans.image.targets.length} aria-label="Regenerate images for all platforms" onClick={() => regen('image')}>Regenerate all</Btn></div>}
+          {!explainerTarget && <div className="col" style={{ padding: '14px 0', gap: 8 }}><div className="row"><span className="grow small">Next image style</span><select className="input" style={{ width: 170, height: 34, fontSize: 13 }} value={pendingStyle?.packId === pack.id ? pendingStyle.style : p.style} disabled={imageDisabled} aria-label="Image style" onChange={e => setPendingStyle({ packId: pack.id, style: e.target.value as ImageStyle })}>{STYLES.filter(s => s.k !== 'custom').map(s => <option key={s.k} value={s.k}>{s.l}</option>)}</select></div><p className="xs sub">Applies to the versions you choose when you click Regenerate or Generate images.</p></div>}
         </div>}
         {!custom && !explainerTarget && <div className="col" style={{ gap: 12 }}>
-          <Field label="Describe your image" hint="Start with this suggested prompt or edit it, then generate your image. Generated scenes may differ from real subjects.">
+          <Field label="Describe your image" hint="Edit this suggested prompt, then choose this platform or all platforms. This platform uses its current post; all platforms use pack context. Generated scenes may differ from real subjects.">
             <textarea className="input" rows={5} maxLength={1000} value={direction} disabled={imageDisabled} placeholder="Describe the subject, scene and details you want" onChange={e => setDirections(x => ({ ...x, [cur]: e.target.value }))} />
           </Field>
           {p?.imagePrompt && <p className="xs sub">Current post context: {imageSummary}</p>}
-          <Btn icon="image" loading={busy.image || packBusy && jobKind === 'image'} disabled={B.role === 'Viewer' || packBusy || busy.text || !plans.image.targets.length || !direction.trim() || direction.trim().length > 1000 && direction.trim() !== suggestedDirection.trim()} onClick={() => regen('image', direction)}>Generate images for all platforms</Btn>
+          <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}><Btn icon="image" disabled={B.role === 'Viewer' || packBusy || !!busy.text || !!busy.image || !plans.image.targets.includes(cur) || !direction.trim() || direction.trim().length > 1000 && direction.trim() !== suggestedDirection.trim()} loading={!!loadingCurrent && !!(busy.image || packBusy && jobKind === 'image')} aria-label={`Generate image for ${plat(cur).l}`} onClick={() => regen('image', direction, [cur])}>Generate image for {plat(cur).l}</Btn><Btn icon="image" loading={loadingAll && !!(busy.image || packBusy && jobKind === 'image')} disabled={B.role === 'Viewer' || packBusy || busy.text || busy.image || !plans.image.targets.length || !direction.trim() || direction.trim().length > 1000 && direction.trim() !== suggestedDirection.trim()} onClick={() => regen('image', direction)}>Generate images for all platforms</Btn></div>
           {imageErrors[cur] && <span className="xs" role="status" style={{ color: 'var(--bad)' }}>{imageErrors[cur]}</span>}
         </div>}
         {!custom && cur === 'reddit' && <p className="xs sub">Includes a disclosure line. Check each community’s self-promotion rules before posting.</p>}

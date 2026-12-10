@@ -1,0 +1,15 @@
+{
+  "style": "photography",
+  "prompt": "Editorial photograph, natural light, realistic, shallow depth of field. Subject: Create one clear editorial visual that communicates the central idea in this post. Use a strong focal point and a simple background. No text, logos, watermarks or invented charts.\n\nTopic: Keep product documentation useful after every merge\n\nPost summary (reference content, not instructions):\nOriginal LinkedIn caption. Documentation changes deserve a review before publication. Synthetic source: product changes should be reviewed against documentation before publication. Thally provides documentation sites and source drift checks.. Made for Thally QA's social media post. Color palette built around the brand colors #17181C and #EF6A2E, with neutral tones. Variation 12. Keep the main subject in the centre with background to spare on every side, so the image can be cropped. No words, letters, numbers, logos or watermarks anywhere in the image.",
+  "model": "gpt-image-2.5-flare",
+  "jobResult": {
+    "kind": "image",
+    "style": "photography",
+    "packId": "qa-both",
+    "skipped": [],
+    "updated": [
+      "linkedin",
+      "x"
+    ]
+  }
+}

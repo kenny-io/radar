@@ -1,0 +1,176 @@
+{
+  "at": "2026-12-10T15:06:51.853Z",
+  "base": "http://localhost:3870",
+  "browser": "Real Playwright Chromium, synthetic verified Owner/Viewer sessions, PostgreSQL55492, actual queued jobs and intercepted synthetic model responses",
+  "results": [
+    {
+      "name": "SCOPE-1 x text explicit current-platform flow isolates the other variant",
+      "pass": true,
+      "detail": {
+        "target": "x",
+        "kind": "text",
+        "otherPostDeepEqual": true,
+        "queuedScope": [
+          "x"
+        ],
+        "updated": [
+          "x"
+        ],
+        "providerCalls": 0,
+        "correctScopeLoading": true,
+        "persistedAfterRefresh": true,
+        "overflow": false
+      }
+    },
+    {
+      "name": "SCOPE-1 x image explicit current-platform flow isolates the other variant",
+      "pass": true,
+      "detail": {
+        "target": "x",
+        "kind": "image",
+        "otherPostDeepEqual": true,
+        "queuedScope": [
+          "x"
+        ],
+        "updated": [
+          "x"
+        ],
+        "providerCalls": 1,
+        "correctScopeLoading": true,
+        "persistedAfterRefresh": true,
+        "overflow": false
+      }
+    },
+    {
+      "name": "SCOPE-1 linkedin text explicit current-platform flow isolates the other variant",
+      "pass": true,
+      "detail": {
+        "target": "linkedin",
+        "kind": "text",
+        "otherPostDeepEqual": true,
+        "queuedScope": [
+          "linkedin"
+        ],
+        "updated": [
+          "linkedin"
+        ],
+        "providerCalls": 0,
+        "correctScopeLoading": true,
+        "persistedAfterRefresh": true,
+        "overflow": false
+      }
+    },
+    {
+      "name": "SCOPE-1 linkedin image explicit current-platform flow isolates the other variant",
+      "pass": true,
+      "detail": {
+        "target": "linkedin",
+        "kind": "image",
+        "otherPostDeepEqual": true,
+        "queuedScope": [
+          "linkedin"
+        ],
+        "updated": [
+          "linkedin"
+        ],
+        "providerCalls": 1,
+        "correctScopeLoading": true,
+        "persistedAfterRefresh": true,
+        "overflow": false
+      }
+    },
+    {
+      "name": "SCOPE-4 x Generate image derives only the selected post context",
+      "pass": true,
+      "detail": {
+        "target": "x",
+        "selectedContextInUiAndProvider": true,
+        "siblingContextExcluded": true,
+        "otherPostDeepEqual": true
+      }
+    },
+    {
+      "name": "SCOPE-4 linkedin Generate image derives only the selected post context",
+      "pass": true,
+      "detail": {
+        "target": "linkedin",
+        "selectedContextInUiAndProvider": true,
+        "siblingContextExcluded": true,
+        "otherPostDeepEqual": true
+      }
+    },
+    {
+      "name": "SCOPE-4 scoped image and Text completion preserve unsaved sibling creative directions",
+      "pass": true,
+      "detail": {
+        "siblingImageDirectionKept": true,
+        "textPreservedXAndLinkedInDrafts": true
+      }
+    },
+    {
+      "name": "SCOPE-2 selected image failure keeps both variants and staged retry choice",
+      "pass": true,
+      "detail": {
+        "failureAtomic": true,
+        "choiceKept": true,
+        "retrySucceeded": true,
+        "otherVariantKept": true
+      }
+    },
+    {
+      "name": "SCOPE-3 scoped validation and scope-sensitive dedup are enforced by actual HTTP",
+      "pass": true,
+      "detail": {
+        "invalidEmptyUnknown400": true,
+        "duplicateNormalized": true,
+        "reorderedScopeSameJob": true,
+        "sameScopeDeduplicated": true,
+        "differentOrAllScope409": true
+      }
+    },
+    {
+      "name": "SCOPE-3 a real late caption edit invalidates scoped image commit without losing that edit",
+      "pass": true,
+      "detail": {
+        "lateEditKept": true,
+        "oldMediaKept": true,
+        "siblingKept": true,
+        "staleCommitRejected": true
+      }
+    },
+    {
+      "name": "SCOPE-4 scoped Viewer and published/imminent target safeguards",
+      "pass": true,
+      "detail": {
+        "viewerDisabled403": true,
+        "postedDisabled409": true,
+        "imminentDisabled": true
+      }
+    },
+    {
+      "name": "SCOPE-4 explainer media remain protected for selected image request",
+      "pass": true,
+      "detail": {
+        "threeProtectedTargets409": true,
+        "allPostsUnchanged": true
+      }
+    },
+    {
+      "name": "SCOPE-5 explicit all still updates both variants with one Photography model call",
+      "pass": true,
+      "detail": {
+        "bothUpdated": true,
+        "providerCalls": 1,
+        "mobileOverflow": false
+      }
+    },
+    {
+      "name": "No scoped-flow browser exceptions or publishing side effects",
+      "pass": true,
+      "detail": {
+        "runtimeErrors": 0,
+        "publications": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "head": "0d4a7b06cecc129bd732a946323d606d49c0ea26",
+  "branch": "kenny/social-style-confirmation",
+  "note": "Integrated dirty feature source frozen by engineer; exact SHA256 fingerprints below.",
+  "sha256": {
+    "src/features/social/PackView.tsx": "437cc4f164fee3fb39d4354d5754aa806fb67f2ff129516d03095c477f83ca11",
+    "src/server/actions/social.ts": "43fb831e751b6cc1ee268ccbcc8da71415e8bd9a37a6abcccb95f20df2c2c33d",
+    "src/server/services/social/regenerate.ts": "6a203d6230d25480b94c62b5d2e41c3a2938be8bcb15261a18feade85df47df9",
+    "src/server/actions/social.styleConfirmation.test.ts": "255d47c2972bec0cd18d6aa9c9d842d8a571a374a32ac01f7d50567933b969c2",
+    "src/server/services/social/regenerate.test.ts": "f7cfed330794f4ccc218519d149c607d7151fc8d7494e627ca50305a9f1a6dcc",
+    "docs/CONTRACTS.md": "f61ea264bb1e41bd36d4b3a4590c22edd5d13b930de2b0d364a8d460e8726676"
+  }
+}

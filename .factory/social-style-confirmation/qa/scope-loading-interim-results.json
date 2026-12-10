@@ -1,0 +1,103 @@
+{
+  "at": "2026-12-10T15:05:17.750Z",
+  "base": "http://localhost:3870",
+  "browser": "Real Playwright Chromium, synthetic verified Owner/Viewer sessions, PostgreSQL55492, actual queued jobs and intercepted synthetic model responses",
+  "results": [
+    {
+      "name": "SCOPE-1 x text explicit current-platform flow isolates the other variant",
+      "pass": true,
+      "detail": {
+        "target": "x",
+        "kind": "text",
+        "otherPostDeepEqual": true,
+        "queuedScope": [
+          "x"
+        ],
+        "updated": [
+          "x"
+        ],
+        "providerCalls": 0,
+        "correctScopeLoading": true,
+        "persistedAfterRefresh": true,
+        "overflow": false
+      }
+    },
+    {
+      "name": "SCOPE-1 x image explicit current-platform flow isolates the other variant",
+      "pass": true,
+      "detail": {
+        "target": "x",
+        "kind": "image",
+        "otherPostDeepEqual": true,
+        "queuedScope": [
+          "x"
+        ],
+        "updated": [
+          "x"
+        ],
+        "providerCalls": 1,
+        "correctScopeLoading": true,
+        "persistedAfterRefresh": true,
+        "overflow": false
+      }
+    },
+    {
+      "name": "SCOPE-1 linkedin text explicit current-platform flow isolates the other variant",
+      "pass": true,
+      "detail": {
+        "target": "linkedin",
+        "kind": "text",
+        "otherPostDeepEqual": true,
+        "queuedScope": [
+          "linkedin"
+        ],
+        "updated": [
+          "linkedin"
+        ],
+        "providerCalls": 0,
+        "correctScopeLoading": true,
+        "persistedAfterRefresh": true,
+        "overflow": false
+      }
+    },
+    {
+      "name": "SCOPE-1 linkedin image explicit current-platform flow isolates the other variant",
+      "pass": true,
+      "detail": {
+        "target": "linkedin",
+        "kind": "image",
+        "otherPostDeepEqual": true,
+        "queuedScope": [
+          "linkedin"
+        ],
+        "updated": [
+          "linkedin"
+        ],
+        "providerCalls": 1,
+        "correctScopeLoading": true,
+        "persistedAfterRefresh": true,
+        "overflow": false
+      }
+    },
+    {
+      "name": "SCOPE-4 x Generate image derives only the selected post context",
+      "pass": true,
+      "detail": {
+        "target": "x",
+        "selectedContextInUiAndProvider": true,
+        "siblingContextExcluded": true,
+        "otherPostDeepEqual": true
+      }
+    },
+    {
+      "name": "SCOPE-4 linkedin Generate image derives only the selected post context",
+      "pass": true,
+      "detail": {
+        "target": "linkedin",
+        "selectedContextInUiAndProvider": true,
+        "siblingContextExcluded": true,
+        "otherPostDeepEqual": true
+      }
+    }
+  ]
+}
