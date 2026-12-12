@@ -18,23 +18,26 @@ function Assistants() {
   );
 }
 
-function SearchConsole() {
-  const metrics = [
-    ['Clicks', 'M5 4l15 6-7 3-3 7zM3 11H1m10-8V1m-7 3L2 2'],
-    ['Impressions', 'M2 12Q12-4 22 12 12 28 2 12zm13 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0'],
-    ['CTR', 'M5 19 19 5M9 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0zm10 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0z'],
-    ['Position', 'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1'],
-  ];
+function Clicks() {
+  const line = 'M0 90 C24 88 26 61 52 73 S82 95 106 70 S138 21 162 49 S194 76 220 50 S248 54 272 33 S304 2 327 26 S356 42 380 18 S416 30 452 5';
   return (
     <div className={s.performance}>
       <div className={s.sheet}>
-        <div className={s.chartLabel}><BrandIcon k="google" s={17} />Search Console <small>Read-only</small></div>
-        <div className={s.metrics}>
-          {metrics.map(([name, path]) => <span key={name}>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg>
-            {name}
-          </span>)}
-        </div>
+        <div className={s.chartLabel}><BrandIcon k="google" s={17} />Search clicks <small>Last 28 days</small></div>
+        <svg viewBox="0 0 452 104" preserveAspectRatio="none" focusable="false">
+          <defs>
+            <linearGradient id="clicks-fill" x1="0" x2="0" y1="0" y2="1">
+              <stop stopColor="var(--sig)" stopOpacity=".34" />
+              <stop offset="1" stopColor="var(--sig)" stopOpacity=".01" />
+            </linearGradient>
+          </defs>
+          <path d="M0 22H452M0 54H452M0 86H452" stroke="var(--line)" strokeDasharray="3 4" />
+          <path d={line + ' V104H0Z'} fill="url(#clicks-fill)" />
+          <path d={line} fill="none" stroke="var(--sig)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          <path className={s.trace} d={line} fill="none" stroke="var(--sig-ink)" strokeWidth="2.5" pathLength="1" vectorEffect="non-scaling-stroke" />
+          <path d="M314 17v85" stroke="var(--sig)" strokeDasharray="3 3" />
+          <circle cx="314" cy="17" r="5.5" fill="var(--sig)" stroke="var(--surface)" strokeWidth="2" />
+        </svg>
       </div>
     </div>
   );
@@ -98,7 +101,7 @@ function Match() {
 
 const features = {
   '/features/ai-visibility': [Assistants, 'See which AI assistants mention your product.'],
-  '/features/performance': [SearchConsole, 'Find pages worth updating with Search Console data.'],
+  '/features/performance': [Clicks, 'Find pages worth updating with Search Console data.'],
   '/features/daily-brief': [Threads, 'Meet people already asking for what you build.'],
   '/features/social-marketing': [Post, 'Turn one article into posts in your own voice.'],
   '/features/organic-search': [Search, 'Plan articles around real search queries.'],

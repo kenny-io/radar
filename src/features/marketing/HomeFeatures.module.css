@@ -102,28 +102,15 @@
 .ranking .sheet > div { transition: color 180ms ease; }
 .feature:is(:hover, :focus-visible) .ranking .sheet > div { color: var(--sig-ink); }
 
-.performance .sheet { padding: 18px; }
+.performance .sheet {
+  padding: 18px 22px;
+  min-height: 175px;
+}
+
 .chartLabel { font-size: 14px; font-weight: 550; }
 .chartLabel small { margin-left: auto; font-weight: 400; }
-
-.metrics {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 13px;
-}
-
-.metrics span {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 9px 11px;
-  color: var(--ink2);
-  background: var(--paper);
-  border-radius: 9px;
-}
-
-.metrics svg { color: var(--sig); flex: none; }
+.performance .sheet > svg { display: block; width: 100%; height: 114px; margin-top: 9px; }
+.trace { stroke-dasharray: 1; stroke-dashoffset: 1; }
 
 .threads .sheet {
   width: max(240px, 99%);
@@ -182,14 +169,14 @@
     transition: background-color 200ms ease, transform 340ms cubic-bezier(.21,.71,.19,1), color 180ms ease;
   }
 
-  .metrics span { transition: background-color 200ms ease, transform 260ms ease; }
-  .metrics span:nth-child(2), .ranking .sheet > div:nth-of-type(2) { transition-delay: 45ms; }
-  .metrics span:nth-child(3), .ranking .sheet > div:nth-of-type(3) { transition-delay: 90ms; }
-  .metrics span:nth-child(4), .ranking .sheet > div:nth-of-type(4) { transition-delay: 135ms; }
+  .trace { transition: stroke-dashoffset 680ms ease; }
+  .ranking .sheet > div:nth-of-type(2) { transition-delay: 45ms; }
+  .ranking .sheet > div:nth-of-type(3) { transition-delay: 90ms; }
+  .ranking .sheet > div:nth-of-type(4) { transition-delay: 135ms; }
 
   .feature:is(:hover, :focus-visible) .miniature > div { transform: translateY(-4px); }
   .feature:is(:hover, :focus-visible) h3 svg { transform: translate(2px, -2px); }
-  .feature:is(:hover, :focus-visible) .metrics span { transform: translateY(-2px); background: var(--sig-wash); }
+  .feature:is(:hover, :focus-visible) .trace { stroke-dashoffset: 0; }
   .feature:is(:hover, :focus-visible) .threads .sheet + .sheet { transform: translateX(-12px); }
   .feature:is(:hover, :focus-visible) .photo { transform: scale(1.04); }
   .feature:is(:hover, :focus-visible) .search strong { text-decoration: underline; text-underline-offset: 2px; }
@@ -204,8 +191,6 @@
   .postText { padding: 6px; }
   .feature h3 { margin-top: 10px; }
   .chartLabel small { display: none; }
-  .metrics { gap: 6px; font-size: 12px; }
-  .metrics span { padding: 9px 4px; gap: 5px; }
 }
 
 @media (max-width: 720px) {
@@ -215,6 +200,6 @@
   .miniature { height: 154px; }
   .feature h3 { font-size: 23px; }
   .postText { font-size: 12px; }
-  .performance .sheet { padding: 13px; }
+  .performance .sheet > svg { height: 96px; }
   .chartLabel small { display: block; }
 }
