@@ -1,3 +1,4 @@
+import { invitationEmail } from '../legacyContent';
 import * as guideCopy from './guideContent';
 import { educationProgress } from './educationContent';
 import { describe, expect, it, vi } from 'vitest';
@@ -5,6 +6,13 @@ import { LIFECYCLE_TYPES, renderLifecycle, type LifecycleData, type WorkUpdateSe
 const ctx = { appUrl: 'https://radar.thally.io', unsubscribeUrl: 'https://radar.thally.io/email-preferences?token=fake' };
 const data: LifecycleData = { deletedBusiness: { id: '00000000-0000-4000-8000-000000000009', name: 'Fieldnote', domain: 'fieldnote.app', deletedAt: '2026-11-16T10:00:00.000Z', purgeAt: '2026-11-23T10:00:00.000Z' }, guide: { version: 1, id: 'article_workflow', context: { businessName: 'Fieldnote', gscConnected: false, access: 'workspace' } }, education: { version: 1, lesson: 'ai_visibility', context: { businessName: 'Fieldnote', gscConnected: false, access: 'workspace' } }, name: 'Alex', businessName: 'Fieldnote', trialEnd: '2026-11-07T12:00:00Z', periodEnd: '2026-12-07T12:00:00Z', amountCents: 4900, currency: 'usd', invoiceNumber: 'ABC-123', workSections: [{ eventId: '00000000-0000-4000-8000-000000000001', kind: 'brief_reply', businessId: '00000000-0000-4000-8000-000000000002', businessName: 'Fieldnote', ref: '2026-11-04', count: 3 }], resetUrl: 'https://radar.thally.io/reset-password#token=not-real' };
 describe('lifecycle templates', () => {
+  it('credits Fairspleet in invitations', () => {
+    const email = invitationEmail({
+      appUrl: ctx.appUrl, inviter: 'Ada', business: 'North', domain: 'north.example',
+      role: 'Editor', link: ctx.appUrl + '/invite', days: 7,
+    });
+    expect(email.html).toContain('by Fairspleet');
+  });
   it.each(LIFECYCLE_TYPES.filter(type => type !== 'ai_weekly_report'))('%s has accessible HTML, useful plain text and explicit reply contact', type => {
     const x = renderLifecycle(type, data, ctx);
     expect(x.subject.length).toBeGreaterThan(10);
@@ -19,6 +27,7 @@ describe('lifecycle templates', () => {
     expect(x.text).toContain('Email preferences:');
     expect(x.html).toContain('src="https://radar.thally.io/brand/radar-mark-email.png"');
     expect(x.html).not.toContain('◉');
+    expect(x.html).toContain('by Fairspleet');
   });
   it('the delete confirmation names the business, the wipe time and the restore page, with no token, id or unsubscribe link', () => {
     const d: LifecycleData = { name: 'Ada', deletedBusiness: { id: '00000000-0000-4000-8000-000000000009', name: 'Lived <b>& Co</b>', domain: 'lived.example', deletedAt: '2026-11-16T10:00:00.000Z', purgeAt: '2026-11-23T10:00:00.000Z' } };

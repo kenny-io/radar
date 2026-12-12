@@ -19,7 +19,7 @@ for (const page of SEO_PAGES) {
   for (let i = 0; i < 7; i++) { c.save(); c.rotate(i * Math.PI / 4); c.fillStyle = i === 1 ? '#ed6018' : '#fbfbf9'; c.fillRect(-1.3, i % 2 ? -11.3 : -10.2, 2.6, i % 2 ? 4.8 : 7.6); c.restore(); }
   c.restore();
   c.fillStyle = '#fbfbf9'; c.font = '600 31px "Radar Semibold"'; c.fillText('Radar', 128, 94);
-  c.fillStyle = '#a6a9b1'; c.font = '400 19px "Radar Regular"'; c.fillText('by Thally', 224, 93);
+  c.fillStyle = '#a6a9b1'; c.font = '400 19px "Radar Regular"'; c.fillText('by Fairspleet', 224, 93);
   c.fillStyle = '#f78a55'; c.font = '400 19px "Radar Regular"'; c.fillText(page.label, 66, 166);
   c.fillStyle = '#fbfbf9'; c.font = '600 67px "Radar Semibold"';
   page.cardTitle.forEach((line, i) => c.fillText(line, 64, 256 + i * 79));
