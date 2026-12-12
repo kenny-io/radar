@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 
 /** social.generate (ref = client token) — progress { done }, result { packId }. */
 defineJob<PackInput>({
-  kind: 'social.generate', maxAttempts: 2, timeoutMs: 10 * 60e3,
+  kind: 'social.generate', terminalFailureEmail: true, maxAttempts: 2, timeoutMs: 10 * 60e3,
   run: async ctx => {
     await ctx.progress({ done: 0 });
     try {
@@ -36,7 +36,7 @@ defineCron('social.auto', autoTick);
 
 /** No partial success or automatic retry: a failed request keeps all previous content and can be retried explicitly. */
 defineJob<RegenerationPayload>({
-  kind: 'social.regeneratePack', maxAttempts: 1, timeoutMs: 10 * 60_000,
+  kind: 'social.regeneratePack', terminalFailureEmail: true, maxAttempts: 1, timeoutMs: 10 * 60_000,
   run: async ctx => {
     const { kind, plan } = ctx.payload;
     const result = await runPackRegeneration(ctx.businessId!, ctx.payload, ctx.job.id,

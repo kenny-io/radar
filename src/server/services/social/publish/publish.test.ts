@@ -19,6 +19,7 @@ import { oauthProvider } from '../../../oauth/registry';
 import '../../../oauth/providers';
 import { jobDefs } from '../../../jobs/queue';
 import '../../../jobs/all';
+import * as failures from '../../../observability/failures';
 import { RadarError } from '../../../errors';
 import { encrypt } from '../../../crypto';
 import { COPY, briefSid, errCopy, failedLine, packSid, zonedTimeToUtc } from '@/lib/socialPublish';
@@ -217,6 +218,7 @@ describe.skipIf(!ON)('social channels (database)', () => {
   });
 
   it('rate limits back off three times, then fail with "Try again later"', async () => {
+    const terminal = vi.spyOn(failures, 'reportTerminalFailure').mockResolvedValue();
     const sx = packSid(PACK, 'x'); await setText('x', 'Busy day [[radar:ratelimit]]');
     await act('social.schedule', { sid: sx, ...tomorrow9() });
     for (let i = 1; i <= 4; i++) {
@@ -224,6 +226,7 @@ describe.skipIf(!ON)('social channels (database)', () => {
       const c = await claimScheduled((await pub(sx)).id);
       expect(c?.attempts).toBe(i);
       const r = await runSend(c!, { manual: false });
+      expect(terminal).toHaveBeenCalledTimes(i < 4 ? 0 : 1);
       if (i < 4) { expect(r).toMatchObject({ status: 'scheduled' }); expect(r!.retryAt!.getTime()).toBeGreaterThan(Date.now()); }
       else expect(r).toMatchObject({ status: 'failed', errCode: 'rate_limit', err: errCopy('rate_limit', 'x') });
     }
@@ -232,15 +235,19 @@ describe.skipIf(!ON)('social channels (database)', () => {
     // Try again (Post now) on the failed row reuses it; a manual transient failure fails at once.
     const again = await act('social.postNow', { sid: sx });
     expect(again.pub).toMatchObject({ status: 'failed', code: 'rate_limit' });
+    expect(terminal).toHaveBeenCalledTimes(2);
+    terminal.mockRestore();
     await clearPubs();
   });
 
   it('unknown outcome: X reads back (found → posted, not found → unknown); LinkedIn fails as unknown, never resent', async () => {
     const sx = packSid(PACK, 'x'); const sl = packSid(PACK, 'linkedin');
+    const terminal = vi.spyOn(failures, 'reportTerminalFailure').mockResolvedValue();
     await setText('x', 'Lost response [[radar:lost]]');
     const before = stubState.creates;
     expect((await act('social.postNow', { sid: sx })).pub).toMatchObject({ status: 'posted' });
     expect(stubState.creates - before).toBe(1);
+    expect(terminal).not.toHaveBeenCalled();
     await clearPubs();
     await setText('x', 'Timed out [[radar:timeout]]');
     const t = (await act('social.postNow', { sid: sx })).pub;
@@ -250,6 +257,8 @@ describe.skipIf(!ON)('social channels (database)', () => {
     const l = (await act('social.postNow', { sid: sl })).pub;
     expect(l).toMatchObject({ status: 'failed', code: 'unknown' });
     expect(failedLine(l)).not.toMatch(/Nothing was published/);
+    expect(terminal).toHaveBeenCalledTimes(2);
+    terminal.mockRestore();
     await clearPubs();
   });
 

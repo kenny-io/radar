@@ -2,7 +2,7 @@ import { automaticMediaReadyAtBoundary } from './mediaReadiness';
 import { youtubeAutomaticAuthorization } from './youtubeAutomation';
 import { youtubeMayResend, youtubeMayInitialize, youtubeApproved, clearYouTubeApproval, lockYouTubeAccount } from './youtubeGuards';
 import { YOUTUBE_LABEL } from '@/lib/youtubeLifecycle';
-import { reportFailure } from '@/server/observability/failures';
+import { reportFailure, reportTerminalFailure } from '@/server/observability/failures';
 // Claim and send one pub (architecture.md §9). One code path for the worker (scheduled) and Post now / Try again (manual).
 // Never twice: a conditional claim gives each attempt a fresh attempt_key and every later write is conditional on it; only
 // the final create request is non-idempotent, and an unknown outcome there is read back (X) or failed (LinkedIn), never resent.
@@ -129,7 +129,7 @@ async function finishFailed(r: PubRow, code: PubErrCode, detail: string, manual:
   if (!u) return null;
   // Revoking Autopilot intentionally stops a claimed send; this is an authorization outcome.
   if (!(code === 'rejected' && detail === 'Autopilot is off. Schedule this draft manually to publish it.'))
-    await reportFailure(new Error(safeDetail(r, detail)), { source: 'social', operation: 'social.publish', businessId: r.businessId, userId, ref: r.id, provider: r.platform, code, attempt: r.attempts, maxAttempts: manual ? r.attempts : MAX_ATTEMPTS, retrying: false });
+    await reportTerminalFailure(new Error(safeDetail(r, detail)), { source: 'social', operation: 'social.publish', businessId: r.businessId, userId, ref: r.id, provider: r.platform, code, attempt: r.attempts, maxAttempts: manual ? r.attempts : MAX_ATTEMPTS, retrying: false });
   log(r, `failed ${code} after ${r.attempts} attempt(s): ${detail.slice(0, 200)}`);
   if (detail !== CONTENT_MISSING) {
     await track('social.failed', { bid: r.businessId, uid: userId, ref: r.sid, props: { sid: r.sid, src: r.src, kind: r.kind, platform: r.platform, acct: r.acctId, ch: r.ch, code, attempts: r.attempts, scheduled: !manual } });
@@ -158,7 +158,7 @@ async function hold(r: PubRow, manual: boolean, userId: string | null): Promise<
   if (manual) return finishFailed(r, 'auth', 'account expired', manual, userId);
   const [u] = await db.update(P).set({ status: 'scheduled', stage: null, retryAt: null, updatedAt: new Date() }).where(mine(r)).returning();
   if (u) {
-    await reportFailure(new Error('Scheduled publication is held because its account expired'), { source: 'social', operation: 'social.publish', businessId: r.businessId, userId, ref: r.id, provider: r.platform, code: 'auth', attempt: r.attempts, retrying: false });
+    await reportTerminalFailure(new Error('Scheduled publication is held because its account expired'), { source: 'social', operation: 'social.publish', businessId: r.businessId, userId, ref: r.id, provider: r.platform, code: 'auth', attempt: r.attempts, retrying: false });
     log(r, 'held: account needs reconnecting'); await bump(r.businessId);
   }
   return u || null;
@@ -353,7 +353,7 @@ export async function failStale(r: PubRow): Promise<boolean> {
   const [u] = await db.update(P).set({ status: 'failed', err: errCopy('stale', r.platform), errCode: 'stale', errDetail: 'more than 24 h late', stage: null, retryAt: null, updatedAt: new Date() })
     .where(and(eq(P.id, r.id), eq(P.status, 'scheduled'), sql`${P.dueAt} <= now() - ${`${STALE_MS / 1000} seconds`}::interval`)).returning();
   if (!u) return false;
-  await reportFailure(new Error('Scheduled publication is more than 24 hours late'), { source: 'social', operation: 'social.publish', businessId: r.businessId, ref: r.id, provider: r.platform, code: 'stale', attempt: r.attempts, retrying: false });
+  await reportTerminalFailure(new Error('Scheduled publication is more than 24 hours late'), { source: 'social', operation: 'social.publish', businessId: r.businessId, ref: r.id, provider: r.platform, code: 'stale', attempt: r.attempts, retrying: false });
   log(r, 'failed stale');
   await track('social.failed', { bid: r.businessId, ref: r.sid, props: { sid: r.sid, src: r.src, kind: r.kind, platform: r.platform, acct: r.acctId, ch: r.ch, code: 'stale', attempts: r.attempts, scheduled: true } });
   await notify(r.businessId, `${r.platform === 'x' ? 'An' : 'A'} ${PLAT_L[r.platform]} post didn’t go out.`, { tone: 'bad', action: { label: 'Open', href: packHref(r, r.platform) } });

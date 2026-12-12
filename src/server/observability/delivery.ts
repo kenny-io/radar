@@ -1,7 +1,7 @@
 import type { QueryConfig } from 'pg';
 import { createHash } from 'node:crypto';
 import { renderFailureEmail } from './email';
-import { failureAlertsEnabled, sanitizeDiagnostic, type FailureEvent } from './failures';
+import { eligibleForFailureEmail, failureAlertsEnabled, sanitizeDiagnostic, type FailureEvent } from './failures';
 
 export const ALERT_JOB_KIND = 'observability.alert';
 export const ALERT_MAX_AGE_MS = 23 * 60 * 60_000;
@@ -27,8 +27,11 @@ async function prepareSender(envelope: AlertEnvelope): Promise<AlertEnvelope> {
   return result.rows[0]?.payload || { ...envelope, from };
 }
 
+export type DeliveryReceipt = { accepted: true; providerMessageId?: string } | { accepted: false; skipped: 'unconfirmed-outcome' };
 /** Uses an immutable persisted envelope and provider key across both immediate and worker attempts. */
-export async function deliverAlert(envelope: AlertEnvelope): Promise<{ providerMessageId?: string }> {
+export async function deliverAlert(envelope: AlertEnvelope): Promise<DeliveryReceipt> {
+  // Envelopes created by older workers can still be waiting in the queue after a deploy.
+  if (!eligibleForFailureEmail(envelope?.event)) return { accepted: false, skipped: 'unconfirmed-outcome' };
   if (!failureAlertsEnabled()) throw Object.assign(new Error('Failure email delivery is disabled'), { code: 'permanent' });
   if (Date.now() - Date.parse(envelope.event.timestamp) >= ALERT_MAX_AGE_MS) throw Object.assign(new Error('Failure alert expired before delivery; retained for operator review'), { code: 'permanent' });
   const apiKey = process.env.RESEND_API_KEY;
@@ -41,10 +44,11 @@ export async function deliverAlert(envelope: AlertEnvelope): Promise<{ providerM
   });
   if (!response.ok) throw new Error(`Failure alert transport rejected the email (HTTP ${response.status})`);
   const receipt = await response.json().catch(() => null);
-  return typeof receipt?.id === 'string' ? { providerMessageId: receipt.id } : {};
+  return typeof receipt?.id === 'string' ? { accepted: true, providerMessageId: receipt.id } : { accepted: true };
 }
 
 export async function persistAndDeliverAlert(event: FailureEvent, key: string): Promise<void> {
+  if (!eligibleForFailureEmail(event)) return;
   const envelope = alertEnvelope(event, key);
   const id = uuid(key);
   let persisted = false;
@@ -61,7 +65,7 @@ export async function persistAndDeliverAlert(event: FailureEvent, key: string): 
     const receipt = await deliverAlert(envelope);
     if (persisted) {
       const { pool } = await import('../db');
-      await pool.query({ text: `UPDATE jobs SET status='done',finished_at=now(),result=$2 WHERE id=$1 AND status='queued'`, values: [id, { accepted: true, ...receipt }], query_timeout: 3000 } as QueryConfig & { query_timeout: number });
+      await pool.query({ text: `UPDATE jobs SET status='done',finished_at=now(),result=$2 WHERE id=$1 AND status='queued'`, values: [id, receipt], query_timeout: 3000 } as QueryConfig & { query_timeout: number });
     }
   } catch (error) {
     // The queued job remains available to workers. No recursive reportFailure here or in its job catch.

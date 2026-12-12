@@ -3,7 +3,7 @@ import { clearedYouTubeDefaults } from './youtubeAutomation';
 import { and, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import { db, schema as S } from '../../../db';
 import { decrypt, encrypt } from '../../../crypto';
-import { reportFailure } from '../../../observability/failures';
+import { reportFailure, reportTerminalFailure } from '../../../observability/failures';
 import { bump } from '../../../workspace';
 import type { Tokens } from './api';
 import { TokenError } from './api';
@@ -67,7 +67,8 @@ export async function scrubYouTubeData(q: RetentionTx, o: { bid: string; acctId?
 export async function revokeYouTubeJob(jobId: string, now = new Date(), terminal = false, timeoutMs = 15_000): Promise<'done' | 'retry' | 'expired' | 'failed'> {
   const row = (await db.select().from(J).where(and(eq(J.id, jobId), eq(J.kind, REVOKE_JOB))).limit(1))[0];
   if (!row?.payload?.tokenEnc) return 'done';
-  const wipe = async () => { await db.update(J).set({ payload: {}, error: null }).where(and(eq(J.id, row.id), eq(J.kind, REVOKE_JOB))); };
+  const wipe = () => db.update(J).set({ payload: {}, error: null })
+    .where(and(eq(J.id, row.id), eq(J.kind, REVOKE_JOB), sql`${J.payload} ? 'tokenEnc'`)).returning({ id: J.id });
   if (!Number.isFinite(row.payload.expiresAt) || row.payload.expiresAt <= now.getTime()) { await wipe(); return 'expired'; }
   const tokens = readTokens(row.payload.tokenEnc);
   if (!tokens) { await wipe(); return 'failed'; }
@@ -78,7 +79,9 @@ export async function revokeYouTubeJob(jobId: string, now = new Date(), terminal
     return 'done';
   } catch (error) {
     if (terminal || error instanceof YouTubeTokenError && error.reason === 'configuration') {
-      await wipe(); await reportFailure(new Error('YouTube revoke could not be completed'), { source: 'social', operation: 'youtube.revoke', provider: 'youtube', ref: row.id, code: 'revoke_failed' }); return 'failed';
+      const [wiped] = await wipe();
+      if (wiped) await reportTerminalFailure(new Error('YouTube revoke could not be completed'), { source: 'social', operation: 'youtube.revoke', provider: 'youtube', ref: row.id, code: 'revoke_failed' });
+      return 'failed';
     }
     return 'retry';
   }

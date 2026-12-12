@@ -1,4 +1,4 @@
-import { reportFailure } from '@/server/observability/failures';
+import { reportFailure, reportTerminalFailure } from '@/server/observability/failures';
 // The publisher: scheduled entry → payload → draft on the platform → publish (02-system.md §7, §12).
 import { canRun } from '../autopilot/guard';
 import { trackSoon } from '@/server/events';
@@ -24,7 +24,7 @@ import { resolveRefreshUrl } from './refreshUrl';
 import { ctxFromRow, type ConnRow } from './store';
 import type { PublishPayload, RemoteDraft } from './types';
 import { newReview } from './reviewState';
-import { assertNoArticleWork, lockArticle } from '../drafting/guard';
+import { assertArticleJobOwned, assertNoArticleWork, lockArticle } from '../drafting/guard';
 
 const abs = (u: string) => (u.startsWith('/') ? env.appUrl + u : u);
 
@@ -110,7 +110,7 @@ export type PublishOutcome = { status: 'published'; url: string } | { status: 'p
  * Publish one entry. Throws only for a transient failure that should be retried (the job queue backs off);
  * the final failure is recorded on the entry as `failed` + publishError.
  */
-export async function publishEntry(entryId: string, o: { attempt: number; maxAttempts: number; manual?: boolean }): Promise<PublishOutcome> {
+export async function publishEntry(entryId: string, o: { attempt: number; maxAttempts: number; manual?: boolean; job?: typeof schema.jobs.$inferSelect }): Promise<PublishOutcome> {
   const row = (await db.select().from(schema.calendarEntries).where(eq(schema.calendarEntries.id, entryId)).limit(1))[0];
   if (!row) return { status: 'skipped', reason: 'missing' };
   if (row.status !== 'scheduled' && row.status !== 'publishing') return { status: 'skipped', reason: 'status ' + row.status };
@@ -132,9 +132,15 @@ export async function publishEntry(entryId: string, o: { attempt: number; maxAtt
   const conn = await connectionFor(b, e.dest);
   const setEntry = async (v: Partial<typeof schema.calendarEntries.$inferInsert>) => { await db.update(schema.calendarEntries).set(v).where(eq(schema.calendarEntries.id, entryId)); await bump(b.id); };
   const fail = async (err: PublishError, type: string | null) => {
-    await reportFailure(err, { source: 'publishing', operation: 'publishing.entry', businessId: b.id, ref: entryId, provider: type || undefined, status: err.http, attempt: o.attempt, maxAttempts: o.maxAttempts, retrying: false });
     const error = { http: err.http, message: err.line, platform: type ? platLabel(type) : '', ...(err.hint ? { hint: err.hint } : {}), ...(err.source ? { source: err.source, diagnostic: err.diagnostic } : {}) };
-    await setEntry({ status: 'failed', publishError: error, publishAttempts: o.attempt });
+    const [failed] = await db.transaction(async tx => {
+      if (o.job) await assertArticleJobOwned(tx, o.job);
+      return tx.update(schema.calendarEntries).set({ status: 'failed', publishError: error, publishAttempts: o.attempt })
+        .where(and(eq(schema.calendarEntries.id, entryId), eq(schema.calendarEntries.status, 'publishing'))).returning({ id: schema.calendarEntries.id });
+    });
+    if (!failed) return { status: 'skipped' as const, reason: 'status changed' };
+    await reportTerminalFailure(err, { source: 'publishing', operation: 'publishing.entry', businessId: b.id, ref: entryId, provider: type || undefined, status: err.http, attempt: o.attempt, maxAttempts: o.maxAttempts, retrying: false });
+    await bump(b.id);
     if (conn && (err.http === 401 || err.http === 403)) await db.update(schema.connections).set({ status: 'error', lastError: err.line }).where(eq(schema.connections.id, conn.id));
     console.error(`[publish] ${entryId} failed on ${type}:`, err.message);
     return { status: 'failed' as const, error };

@@ -3,6 +3,7 @@ vi.hoisted(() => { process.env.RADAR_DEV_STUBS = '1'; process.env.RADAR_SOCIAL_P
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db, schema as S } from '../../../db';
 import { Fixtures, uniq } from '../../../testing/fixtures';
+import * as failures from '../../../observability/failures';
 import { decrypt, encrypt } from '../../../crypto';
 import { getBiz } from '../../../workspace';
 import { summarize } from '../../../events';
@@ -126,12 +127,17 @@ describe.skipIf(!ON)('YouTube scoped lifecycle database boundary', () => {
     expect((await expireYouTubeCaches(now)).accounts).toBe(0); expect(await verifyYouTubeAccount(fresh.id, now)).toBe('fresh');
   });
   it('retains a revoke retry only encrypted and wipes it at expiry and terminal failure', async () => {
+    const alert = vi.spyOn(failures, 'reportTerminalFailure').mockResolvedValue();
     const a = await account(); youtubeRetentionHooks.revoke = vi.fn(async () => { throw new YouTubeTokenError('retry', 503); });
     const out = await db.transaction(q => scrubYouTubeData(q, { bid: biz.id, reason: 'disconnect', now })); const id = out.revokeJobIds[0];
     expect(await revokeYouTubeJob(id, now)).toBe('retry'); let [j] = await db.select().from(S.jobs).where(eq(S.jobs.id, id)); expect(JSON.stringify(j.payload)).not.toContain('synthetic-refresh'); expect(decrypt<Tokens>(j.payload.tokenEnc)?.refresh_token).toBe('synthetic-refresh');
     await expireYouTubeCaches(new Date(now.getTime() + YOUTUBE_REVOKE_MS)); [j] = await db.select().from(S.jobs).where(eq(S.jobs.id, id)); expect(j.payload).toEqual({});
+    expect(alert).not.toHaveBeenCalled();
     await account(); const out2 = await db.transaction(q => scrubYouTubeData(q, { bid: biz.id, reason: 'disconnect', now })); expect(await revokeYouTubeJob(out2.revokeJobIds[0], now, true)).toBe('failed');
     const [terminal] = await db.select().from(S.jobs).where(eq(S.jobs.id, out2.revokeJobIds[0])); expect(terminal.payload).toEqual({});
+    expect(await revokeYouTubeJob(terminal.id, now, true)).toBe('done');
+    expect(alert).toHaveBeenCalledExactlyOnceWith(expect.any(Error), expect.objectContaining({ operation: 'youtube.revoke', ref: terminal.id }));
+    alert.mockRestore();
   });
   it('business delete immediately scrubs YouTube, restore preserves drafts but requires reconnect', async () => {
     const a = await account(); await receipt(a.id); const result = await deleteBusiness(owner.id, biz.id, { domain: biz.domain }); expect(result.id).toBe(biz.id);

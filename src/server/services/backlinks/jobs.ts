@@ -35,7 +35,7 @@ defineJob<{ scope?: 'all' | 'pending' }>({
 });
 
 defineJob<{ proposalId: string; decision: 'approved' | 'rejected'; key: string }>({
-  kind: 'backlinks.notice', maxAttempts: 4,
+  kind: 'backlinks.notice', terminalFailureEmail: true, maxAttempts: 4,
   run: async ctx => runDecisionNotice(ctx.payload),
 });
 

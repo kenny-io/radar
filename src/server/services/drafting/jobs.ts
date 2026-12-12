@@ -95,7 +95,7 @@ defineJob<DraftPayload>({
 });
 
 defineJob<BodyImagesPayload>({
-  kind: 'article.bodyImages', maxAttempts: 2, timeoutMs: 10 * 60e3,
+  kind: 'article.bodyImages', terminalFailureEmail: true, maxAttempts: 2, timeoutMs: 10 * 60e3,
   run: async ctx => {
     const bid = ctx.businessId!; const { entryId } = ctx.payload;
     const snapshot = await db.transaction(async tx => {

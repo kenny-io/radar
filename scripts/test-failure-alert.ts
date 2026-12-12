@@ -10,7 +10,7 @@ async function main() {
   if (!process.env.RESEND_API_KEY || !process.env.MAIL_FROM) throw new Error('Configure RESEND_API_KEY and a verified MAIL_FROM before running this test.');
   const id = randomUUID();
   const event: FailureEvent = {
-    id, timestamp: new Date().toISOString(),
+    id, disposition: 'operator-test', timestamp: new Date().toISOString(),
     environment: sanitizeDiagnostic(process.env.RAILWAY_ENVIRONMENT_NAME || process.env.NODE_ENV || 'development'),
     service: sanitizeDiagnostic(process.env.RAILWAY_SERVICE_NAME || 'operational-smoke-test'),
     context: { source: 'system', operation: 'observability.smoke', ref: id }, rootOperation: 'observability.smoke',

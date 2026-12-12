@@ -2,7 +2,7 @@
 // Implementation divergence (logged): a small in-repo queue instead of Inngest/Trigger.dev/BullMQ — no extra infrastructure.
 import { JOB_OUTCOME, jobProducedOutcome, trackSoon } from '@/server/events';
 import os from 'node:os';
-import { holdAlerts, reportFailure, sanitizeDiagnostic, withFailureContext } from '../observability/failures';
+import { reportFailure, reportTerminalFailure, sanitizeDiagnostic, withFailureContext } from '../observability/failures';
 import { and, eq, inArray, lte, sql } from 'drizzle-orm';
 import { db, pool, schema } from '../db';
 import { RadarError } from '../errors';
@@ -19,7 +19,15 @@ export interface JobCtx<P = any> {
   /** Bump the business revision so clients refetch the workspace. */
   touch: () => Promise<void>;
 }
-export interface JobDef<P = any> { kind: string; run: (ctx: JobCtx<P>) => Promise<any>; maxAttempts?: number; backoffMs?: (attempt: number) => number; timeoutMs?: number }
+export interface JobDef<P = any> {
+  /** This job owns the outcome. No other scheduler, reconciler or fallback can recover its failed work. */
+  terminalFailureEmail?: boolean | ((payload: P) => boolean);
+  kind: string;
+  run: (ctx: JobCtx<P>) => Promise<any>;
+  maxAttempts?: number;
+  backoffMs?: (attempt: number) => number;
+  timeoutMs?: number;
+}
 
 const g = globalThis as unknown as { __radarJobs?: Map<string, JobDef> };
 const registry = (g.__radarJobs ??= new Map());
@@ -28,6 +36,9 @@ export const jobDefs = () => registry;
 
 /** Errors that should not be retried. */
 export class PermanentJobError extends RadarError { constructor(msg: string) { super(msg, 400, 'permanent'); } }
+
+// The queue deadline does not cancel a running handler. Its final outcome is still unknown.
+class JobDeadlineReached extends Error {}
 
 /** `progress` = the job's progress while it is still queued (e.g. `{ quiet: true }`, so the UI ignores a background job
  *  before the worker picks it up). */
@@ -88,13 +99,18 @@ async function skipDeleted(job: JobRow, workerId: string) {
 async function endFailedAttempt(job: JobRow, def: JobDef, workerId: string, e: any, started: number) {
   const permanent = e instanceof PermanentJobError || e?.code === 'permanent';
   const msg = e instanceof RadarError ? e.userMessage : 'Radar couldn’t finish this. Try again.';
-  if (job.kind !== 'observability.alert') await reportFailure(e, { source: 'job', operation: job.kind, retrying: !permanent && job.attempts < job.maxAttempts });
-  else console.error('[radar.alert.retry_failed]', sanitizeDiagnostic(e?.message || 'Alert delivery failed'));
-  if (!permanent && job.attempts < job.maxAttempts) {
+  const retrying = !permanent && job.attempts < job.maxAttempts;
+  const context = { source: 'job' as const, operation: job.kind, retrying };
+  if (job.kind === 'observability.alert') console.error('[radar.alert.retry_failed]', sanitizeDiagnostic(e?.message || 'Alert delivery failed'));
+  else await reportFailure(e, context);
+  if (retrying) {
     const delay = def.backoffMs ? def.backoffMs(job.attempts) : Math.min(15 * 60e3, 5000 * Math.pow(3, job.attempts - 1));
     await db.update(schema.jobs).set({ status: 'queued', runAt: new Date(Date.now() + delay), lockedAt: null, error: msg }).where(owned(job.id, workerId));
   } else {
-    await db.update(schema.jobs).set({ status: 'failed', error: msg, finishedAt: new Date(), lockedAt: null, result: { detail: String(e?.message || e).slice(0, 500) } }).where(owned(job.id, workerId));
+    const failed = await db.update(schema.jobs).set({ status: 'failed', error: msg, finishedAt: new Date(), lockedAt: null, result: { detail: String(e?.message || e).slice(0, 500) } }).where(and(owned(job.id, workerId), eq(schema.jobs.attempts, job.attempts)));
+    if (!failed.rowCount) return; // A different worker may have recovered or finished the job.
+    const ownsOutcome = typeof def.terminalFailureEmail === 'function' ? def.terminalFailureEmail(job.payload) : def.terminalFailureEmail;
+    if (ownsOutcome && !(e instanceof JobDeadlineReached) && job.kind !== 'observability.alert') await reportTerminalFailure(e, context);
     trackSoon(`job.${job.kind}`, { bid: job.businessId, ref: job.ref, props: { status: 'failed', attempt: job.attempts, ms: Date.now() - started, error: String(e?.message || e).slice(0, 200) } });
   }
 }
@@ -133,23 +149,17 @@ async function executeInContext(job: JobRow, workerId: string) {
     progress: async (p) => { await stillThere(); pending = p; if (Date.now() - last > 250) await flush(); else if (!timer) timer = setTimeout(() => { timer = null; flush().catch(() => {}); }, 260); },
     touch: async () => { if (job.businessId) await bump(job.businessId); },
   };
-  // While attempts remain, whether a failure inside this one matters to an operator depends on how the attempt ends.
-  const settle = job.kind !== 'observability.alert' && job.attempts < job.maxAttempts ? holdAlerts() : null;
   try {
-    const result = await (def.timeoutMs ? Promise.race([def.run(ctx), new Promise((_, rej) => setTimeout(() => rej(new Error('Job timed out')), def.timeoutMs))]) : def.run(ctx));
-    await settle?.(true); // finished, so anything reported on the way was not retried: email it
+    const result = await (def.timeoutMs ? Promise.race([def.run(ctx), new Promise((_, rej) => setTimeout(() => rej(new JobDeadlineReached('Job timed out')), def.timeoutMs))]) : def.run(ctx));
     if (timer) clearTimeout(timer); await flush();
     await db.update(schema.jobs).set({ status: 'done', result: result ?? null, finishedAt: new Date(), lockedAt: null }).where(owned(job.id, workerId));
     trackSoon(`job.${job.kind}`, { bid: job.businessId, ref: job.ref, props: { status: 'done', attempt: job.attempts, ms: Date.now() - started, result } });
     if (jobProducedOutcome(job.kind, result)) trackSoon(JOB_OUTCOME[job.kind], { bid: job.businessId, ref: job.ref, props: { ...(result && typeof result === 'object' ? result : {}), auto: job.kind === 'social.autoRun' || undefined } });
   } catch (e: any) {
     if (timer) clearTimeout(timer); await flush().catch(() => {});
-    // Whatever a job of a deleted business ran into is not an incident: it is closed as skipped, the alerts it held
-    // are dropped unsent, and nothing is reported. If the state cannot be read, the failure is handled as any other.
+    // A deleted business is closed as skipped. If the state cannot be read, preserve the ordinary retry policy.
     stopped = !!job.businessId && await isBusinessDeleted(job.businessId).catch(() => false);
-    if (stopped) { await skipDeleted(job, workerId); return; }   // `settle` is never called: what it held is never sent
-    const permanent = e instanceof PermanentJobError || e?.code === 'permanent';
-    await settle?.(permanent, e); // ended for good: email what was held; retried: drop only the alerts for the failure being retried
+    if (stopped) { await skipDeleted(job, workerId); return; }
     await endFailedAttempt(job, def, workerId, e, started);
   } finally {
     if (job.businessId && !stopped) await bump(job.businessId).catch(() => {});

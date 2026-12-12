@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const delivery = vi.hoisted(() => vi.fn(async (..._args: any[]) => {}));
 vi.mock('./delivery', () => ({ persistAndDeliverAlert: delivery }));
-import { failureAlertsEnabled, reportFailure, sanitizeDiagnostic, shouldReportFailure, withFailureContext } from './failures';
+import { failureAlertsEnabled, reportFailure, reportTerminalFailure, sanitizeDiagnostic, shouldReportFailure, withFailureContext } from './failures';
 import { RadarError } from '../errors';
 import { publishingDiagnosticText } from '../services/publishing/http';
 
@@ -16,17 +16,26 @@ describe('operational failure reporting', () => {
     await withFailureContext({ source: 'job', operation: 'article.draft', businessId: 'biz', jobId: 'job', attempt: 1 }, async () => {
       await reportFailure(Object.assign(new Error('Insufficient credits'), { status: 402, code: 'insufficient_quota' }), { source: 'ai', operation: 'article.outline', provider: 'openrouter', model: 'model', businessId: undefined, payload: { prompt: 'PRIVATE' } } as any);
     });
-    const event = delivery.mock.calls[0][0] as any;
+    expect(delivery).not.toHaveBeenCalled();
+    const event = JSON.parse(vi.mocked(console.error).mock.calls[0][1] as string);
     expect(event.context).toMatchObject({ businessId: 'biz', jobId: 'job', attempt: 1, provider: 'openrouter' });
     expect(event.rootOperation).toBe('article.draft'); expect(event.error.status).toBe(402); expect(event.hint).toContain('balance');
     expect(JSON.stringify(event)).not.toContain('PRIVATE'); expect(event.timestamp).toMatch(/Z$/);
+  });
+  it('only logs repeated worker queue connection failures', async () => {
+    const error = Object.assign(new AggregateError([]), { code: 'ECONNREFUSED' });
+    for (let i = 0; i < 3; i++) await reportFailure(error, { source: 'system', operation: 'worker.claim', incidentKey: 'worker.claim' });
+    expect(delivery).not.toHaveBeenCalled();
+    const logs = vi.mocked(console.error).mock.calls;
+    expect(logs).toHaveLength(3);
+    expect(JSON.parse(logs[0][1] as string).error.message).toBe('ECONNREFUSED');
   });
   it('deduplicates the same cause across nested catches but reports distinct failures', async () => {
     const provider = new Error('Provider down'); const parent = Object.assign(new Error('Radar failed'), { cause: provider });
     await withFailureContext({ source: 'action', operation: 'social.generate' }, async () => {
       await reportFailure(provider, { source: 'ai', operation: 'social.copy' });
-      await reportFailure(parent, { source: 'action', operation: 'social.generate' });
-      await reportFailure(new Error('Storage failed'), { source: 'image', operation: 'image.store' });
+      await reportTerminalFailure(parent, { source: 'action', operation: 'social.generate' });
+      await reportTerminalFailure(new Error('Storage failed'), { source: 'image', operation: 'image.store' });
     });
     expect(delivery).toHaveBeenCalledTimes(2);
   });
@@ -38,22 +47,22 @@ describe('operational failure reporting', () => {
       expect(vi.mocked(console.error).mock.calls.filter(c => c[0] === '[radar.failure]')).toHaveLength(1);
       // Nothing else could be tried: the same error ends the call, and the job then fails with it wrapped.
       await reportFailure(provider, { source: 'ai', operation: 'article.outline', provider: 'openrouter', retrying: false });
-      await reportFailure(Object.assign(new Error('Radar failed'), { cause: provider }), { source: 'job', operation: 'article.draft', retrying: false });
+      await reportTerminalFailure(Object.assign(new Error('Radar failed'), { cause: provider }), { source: 'job', operation: 'article.draft', retrying: false });
     });
     expect(delivery).toHaveBeenCalledTimes(1);
     expect((delivery.mock.calls[0][0] as any).context).toMatchObject({ operation: 'article.outline', provider: 'openrouter', retrying: false });
   });
   it('isolates concurrent request contexts', async () => {
     await Promise.all(['one', 'two'].map(businessId => withFailureContext({ source: 'action', operation: 'generate', businessId }, async () => {
-      await Promise.resolve(); await reportFailure(new Error('down'), { source: 'ai', operation: 'writing' });
+      await Promise.resolve(); await reportTerminalFailure(new Error('down'), { source: 'ai', operation: 'writing' });
     })));
     expect({ deliveries: delivery.mock.calls.map(call => (call[0] as any).context.businessId).sort(), logs: vi.mocked(console.error).mock.calls.filter(c => c[0] !== '[radar.failure]') }).toEqual({ deliveries: ['one', 'two'], logs: [] });
   });
   it('never rejects when alert delivery or logging fails', async () => {
     delivery.mockRejectedValueOnce(new Error('Mail unavailable'));
-    await expect(reportFailure(new Error('original'), { source: 'system', operation: 'test' })).resolves.toBeUndefined();
+    await expect(reportTerminalFailure(new Error('original'), { source: 'system', operation: 'test' })).resolves.toBeUndefined();
     vi.mocked(console.error).mockImplementation(() => { throw new Error('logging failed'); });
-    await expect(reportFailure(new Error('original'), { source: 'system', operation: 'test' })).resolves.toBeUndefined();
+    await expect(reportTerminalFailure(new Error('original'), { source: 'system', operation: 'test' })).resolves.toBeUndefined();
   });
   it('disables nonproduction/stub emails while production defaults on and supports an explicit kill switch', async () => {
     vi.stubEnv('RADAR_FAILURE_ALERTS', ''); expect(failureAlertsEnabled()).toBe(false);
@@ -70,8 +79,8 @@ describe('operational failure reporting', () => {
   });
   it('keeps incident grouping stable within a five minute window', async () => {
     vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-09T12:01:00Z'));
-    await reportFailure(new Error('credits'), { source: 'ai', operation: 'outline', incidentKey: 'provider:402' });
-    await reportFailure(new Error('credits'), { source: 'ai', operation: 'outline', incidentKey: 'provider:402' });
+    await reportTerminalFailure(new Error('credits'), { source: 'ai', operation: 'outline', incidentKey: 'provider:402' });
+    await reportTerminalFailure(new Error('credits'), { source: 'ai', operation: 'outline', incidentKey: 'provider:402' });
     expect(delivery.mock.calls[0][1]).toBe(delivery.mock.calls[1][1]); vi.useRealTimers();
   });
 });

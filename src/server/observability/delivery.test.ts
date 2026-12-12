@@ -3,7 +3,7 @@ const query = vi.hoisted(() => vi.fn());
 vi.mock('../db', () => ({ pool: { query } }));
 import { ALERT_MAX_AGE_MS, alertEnvelope, deliverAlert, persistAndDeliverAlert } from './delivery';
 import type { FailureEvent } from './failures';
-const event = (): FailureEvent => ({ id: 'event', timestamp: new Date().toISOString(), environment: 'test', service: 'worker', rootOperation: 'article.draft', context: { source: 'ai', operation: 'article.outline', provider: 'openrouter', businessId: 'biz' }, error: { name: 'Error', message: 'credits exhausted', status: 402 }, hint: 'Top up credits' });
+const event = (): FailureEvent => ({ disposition: 'manual-intervention', id: 'event', timestamp: new Date().toISOString(), environment: 'test', service: 'worker', rootOperation: 'article.draft', context: { source: 'ai', operation: 'article.outline', provider: 'openrouter', businessId: 'biz' }, error: { name: 'Error', message: 'credits exhausted', status: 402 }, hint: 'Top up credits' });
 let fetcher: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   vi.stubEnv('NODE_ENV', 'test'); vi.stubEnv('RADAR_FAILURE_ALERTS', 'on'); vi.stubEnv('RADAR_DEV_STUBS', '0'); vi.stubEnv('RESEND_API_KEY', 'test-only'); vi.stubEnv('MAIL_FROM', 'Radar <radar@thally.io>'); vi.stubEnv('RADAR_FAILURE_ALERT_EMAIL', '');
@@ -51,7 +51,14 @@ describe('immediate and durable failure alert delivery', () => {
     expect(fetcher.mock.calls[1][1].headers['Idempotency-Key']).toBe('stable-key');
     expect(fetcher.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
   });
-  it('keeps legacy queued envelopes exactly text-only without rendering new presentation', async () => {
+  it('skips a queued legacy failure before contacting the provider or retrying it', async () => {
+    const legacy = event(); delete legacy.disposition;
+    const result = await deliverAlert(alertEnvelope(legacy, 'old-key'));
+    expect(result).toEqual({ accepted: false, skipped: 'unconfirmed-outcome' });
+    await persistAndDeliverAlert(legacy, 'old-key');
+    expect(query).not.toHaveBeenCalled(); expect(fetcher).not.toHaveBeenCalled();
+  });
+  it('keeps eligible text-only envelopes exactly text-only without rendering new presentation', async () => {
     const { html: _html, ...envelope } = alertEnvelope(event(), 'legacy-key');
     envelope.subject = '[Radar production] Failure: article.outline (openrouter)'; envelope.text = 'Original persisted legacy text\nwith original spacing';
     await deliverAlert(envelope);
