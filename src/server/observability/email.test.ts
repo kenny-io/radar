@@ -21,6 +21,12 @@ describe('readable operational email presentation', () => {
     expect(result.text).toContain('\n\nNEXT STEP\nTop up provider credits'); expect(result.text).toContain('10 Nov 2026, 09:05:02 UTC');
     expect(result.text).toContain('Operation: article.draft'); expect(result.text).not.toContain('Root operation: article.draft');
   });
+  it('names an unmapped terminal operation and explains why the operator is receiving it', () => {
+    const result = renderFailureEmail(event({ disposition: 'manual-intervention', rootOperation: 'analysis.site', context: { source: 'job', operation: 'analysis.site' } }));
+    expect(result.subject).toBe('[Radar] analysis.site failed');
+    expect(result.text).toContain('Radar has stopped trying');
+    expect(load(result.html)('body').text()).toContain('It needs manual attention');
+  });
   it('shows a cautious fallback note only for relevant continuing provider attempts', () => {
     const fallback = renderFailureEmail(event({ context: { source: 'ai', operation: 'article.draft', provider: 'openrouter', degraded: true, retrying: true } }));
     expect(fallback.html).toContain('Provider fallback'); expect(fallback.text).toContain('Radar is trying an alternative'); expect(fallback.text).not.toContain('fallback succeeded');

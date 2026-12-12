@@ -30,7 +30,7 @@ defineJob<{ entryId: string; manual?: boolean }>({
   timeoutMs: SANDBOX_BUDGET.jobTimeoutMs,
   run: async ctx => {
     await ctx.progress({ attempt: ctx.attempt });
-    return publishEntry(ctx.payload.entryId, { attempt: ctx.attempt, maxAttempts: ctx.job.maxAttempts, manual: ctx.payload.manual });
+    return publishEntry(ctx.payload.entryId, { attempt: ctx.attempt, maxAttempts: ctx.job.maxAttempts, manual: ctx.payload.manual, job: ctx.job });
   },
 });
 

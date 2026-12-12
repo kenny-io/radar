@@ -1,7 +1,7 @@
-import { reportFailure } from '@/server/observability/failures';
+import { reportFailure, reportTerminalFailure } from '@/server/observability/failures';
 // Search Console sync (02-system.md §4): 16-month backfill month by month (newest first, with a resumable cursor),
 // daily incremental pulls, query+page aggregate for suggestions, and error/resume handling that keeps existing data.
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db, schema } from '../../db';
 import { getBiz, bizToday, bump } from '../../workspace';
 import { notify } from '../../notify';
@@ -88,11 +88,13 @@ export function monthChunks(start: string, end: string): [string, string][] {
 }
 const sixteenMonthsBefore = (end: string) => { const d = new Date(end + 'T12:00'); d.setMonth(d.getMonth() - 16); return addDays([d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'), 1); };
 
-async function fail(bid: string, e: any) {
-  await reportFailure(e, { source: 'system', operation: 'gsc.sync', businessId: bid, provider: 'Google Search Console' });
+async function fail(bid: string, property: string, e: any) {
   const msg = e instanceof GscApiError ? e.message : String(e?.cause?.message || e?.message || e);
   console.error('[gsc] sync paused', bid, msg);
-  await setConn(bid, { status: 'error', error: msg.slice(0, 500) });
+  const [paused] = await db.update(C).set({ status: 'error', error: msg.slice(0, 500), updatedAt: new Date() })
+    .where(and(eq(C.businessId, bid), eq(C.property, property), inArray(C.status, ['syncing', 'connected']))).returning({ id: C.businessId });
+  if (!paused) return;
+  await reportTerminalFailure(e, { source: 'system', operation: 'gsc.sync', businessId: bid, provider: 'Google Search Console' });
   await bump(bid).catch(() => {});
 }
 
@@ -131,7 +133,7 @@ export async function runBackfill(bid: string, onProgress: (pct: number) => Prom
     await onProgress(100);
     await notify(bid, 'Search Console synced. Recommendations updated.', { tone: 'ok' });
     return { through };
-  } catch (e) { await fail(bid, e); return { paused: true }; }
+  } catch (e) { await fail(bid, conn.property, e); return { paused: true }; }
 }
 
 export async function runIncremental(bid: string) {
@@ -154,5 +156,5 @@ export async function runIncremental(bid: string) {
     if (!latest || Date.now() - new Date(latest).getTime() > 7 * 864e5) await enqueue('suggestions.generate', {}, { businessId: bid, ref: bid, singletonKey: 'sugg:' + bid });
     await bump(bid);
     return { through };
-  } catch (e) { await fail(bid, e); return { paused: true }; }
+  } catch (e) { await fail(bid, conn.property, e); return { paused: true }; }
 }

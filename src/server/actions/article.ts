@@ -1,7 +1,7 @@
 // Actions for the Article workspace (01-screens.md §6, 02-system.md §7, CONTRACTS.md content area).
 import { z } from 'zod';
 import { and, eq, notInArray } from 'drizzle-orm';
-import { action, type ActionMap } from './define';
+import { action, manualGeneration, type ActionMap } from './define';
 import { db, schema } from '../db';
 import { RadarError, notFound } from '../errors';
 import { articleV, calendarSettingsOf, entryFromRow } from '../workspace';
@@ -166,7 +166,7 @@ export const actions: ActionMap = {
     } else if (neutralAlt !== undefined) img = { ...img, alt: neutralAlt };
     // A person asked for a new picture: a model style, and "Generate from prompt" in any style, never answers with the
     // template. Strict for this request only; nothing is stored that makes later renders strict. On failure the cover is kept.
-    try { img = await render(ctx.bid, ctx.biz, e.title, { ...a, img }, { strict: modelStyle || pressed }); }
+    try { img = await manualGeneration(render(ctx.bid, ctx.biz, e.title, { ...a, img }, { strict: modelStyle || pressed }), 'article.regenerateImage', ctx.bid, entryId); }
     catch (error: any) { console.error('[article] cover generation failed', error?.message); if (error instanceof RadarError) throw error; throw new RadarError('Radar couldn’t generate this image. Your previous cover is kept. Try again.', 502, 'image_failed'); }
     await save(ctx.bid, entryId, latest => {
       if (latest.img.seed !== a.img.seed || latest.img.style !== a.img.style || latest.img.prompt !== a.img.prompt || latest.img.url !== a.img.url) throw new RadarError('The cover changed while Radar was rendering it. Try again.', 409, 'article_changed');
@@ -232,7 +232,7 @@ export const actions: ActionMap = {
   'article.rewrite': action({ read: true, role: 'Editor', input: z.object({ entryId: z.string(), mode: z.enum(['rewrite', 'shorter', 'simpler', 'expand']), selection: z.string().min(1).max(4000), before: z.string().max(2000).default(''), after: z.string().max(2000).default('') }), run: async (ctx, i) => {
     const { e, a } = await load(ctx.bid, i.entryId);
     const allowedNumbers = a.sources.filter(s => !s.removed).flatMap(s => (s.notes || []).flatMap(statNumbers));
-    const text = await rewriteSelection(ctx.bid, profileOf(ctx.biz), { ...i, title: e.title, allowedNumbers });
+    const text = await manualGeneration(rewriteSelection(ctx.bid, profileOf(ctx.biz), { ...i, title: e.title, allowedNumbers }), 'article.rewrite', ctx.bid, i.entryId);
     return { text };
   } }),
 

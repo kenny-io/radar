@@ -21,7 +21,7 @@ export const BRIEF_IMG_W = 1200, BRIEF_IMG_H = 675;
 
 interface VisualsPayload { date: string; id: string; seed: number; request?: string }
 
-defineJob<VisualsPayload>({ kind: 'brief.visuals', maxAttempts: 1, timeoutMs: 15 * 60e3, run: async (ctx: JobCtx<VisualsPayload>) => {
+defineJob<VisualsPayload>({ kind: 'brief.visuals', terminalFailureEmail: true, maxAttempts: 1, timeoutMs: 15 * 60e3, run: async (ctx: JobCtx<VisualsPayload>) => {
   const bid = ctx.businessId!; const { date, id, seed, request } = ctx.payload;
   const b = await getBiz(bid); const p = b.profile as Profile;
   const day = await withDay(bid, date, row => ({ ret: (row.items as BriefItem[]).find(i => i.id === id) || null }));

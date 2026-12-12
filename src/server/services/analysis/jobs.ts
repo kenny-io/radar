@@ -20,7 +20,7 @@ import type { Keyword, Profile } from '@/lib/types';
 const pace = () => (env.devStubs ? new Promise(r => setTimeout(r, 650 + Math.random() * 450)) : Promise.resolve());
 
 defineJob<{ keepEdits?: boolean }>({
-  kind: 'analysis.site', maxAttempts: 2, backoffMs: () => 3000, timeoutMs: 15 * 60e3,
+  kind: 'analysis.site', terminalFailureEmail: true, maxAttempts: 2, backoffMs: () => 3000, timeoutMs: 15 * 60e3,
   run: async ctx => {
     const bid = ctx.businessId!;
     const b = (await db.select().from(schema.businesses).where(eq(schema.businesses.id, bid)).limit(1))[0];

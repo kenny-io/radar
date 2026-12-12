@@ -12,7 +12,7 @@ const operations: Record<string, string> = {
   'visibility.collect': 'AI visibility check', 'visibility.run': 'AI visibility check', 'mail.send': 'Email delivery', 'mail.auth': 'Confirmation email',
 };
 function operationName(event: FailureEvent): string {
-  return operations[event.context.operation] || operations[event.rootOperation] || (event.context.source === 'image' ? 'Image generation' : event.context.source === 'ai' ? 'AI generation' : 'Radar action');
+  return operations[event.context.operation] || operations[event.rootOperation] || (event.context.source === 'image' ? 'Image generation' : event.context.source === 'ai' ? 'AI generation' : plain(event.rootOperation || event.context.operation));
 }
 function utcTime(timestamp: string): string {
   const date = new Date(timestamp);
@@ -31,7 +31,7 @@ export function renderFailureEmail(event: FailureEvent): { subject: string; text
   const status = test ? 'Test alert' : fallback ? 'Provider fallback' : degraded ? 'Needs attention' : 'Action failed';
   const title = test ? 'Your test alert has arrived' : fallback ? `${operation} needs a fallback` : degraded ? `${operation} needs attention` : `${operation} failed`;
   const subject = test ? '[Radar] Test alert' : plain(`[Radar] ${operation} ${fallback ? 'needs a fallback' : degraded ? 'needs attention' : 'failed'}${provider ? ` (${provider})` : ''}`).slice(0, 220);
-  const summary = test ? 'This is a test of Radar’s operational alerts. No customer action or AI provider failed.' : fallback ? 'A provider attempt failed. Radar is trying an alternative; this does not confirm that the overall action failed.' : degraded ? 'Part of this action needs attention. Some work may already be saved or completed; the issue below needs investigation.' : 'Radar could not complete this action. The issue is recorded below so you can investigate.';
+  const summary = test ? 'This is a test of Radar’s operational alerts. No customer action or AI provider failed.' : event.disposition === 'manual-intervention' ? 'Radar has stopped trying to complete this operation. It needs manual attention.' : fallback ? 'A provider attempt failed. Radar is trying an alternative; this does not confirm that the overall action failed.' : degraded ? 'Part of this action needs attention. Some work may already be saved or completed; the issue below needs investigation.' : 'Radar could not complete this action. The issue is recorded below so you can investigate.';
   const nextStep = test ? `No action needed. This confirms Radar can send alerts from ${plain(event.service)} in ${plain(event.environment)}.` : event.hint;
   const time = utcTime(event.timestamp);
   const facts: Detail[] = [['Environment', event.environment], ['Service', event.service], ['Time', time]];

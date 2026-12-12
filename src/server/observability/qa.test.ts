@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { reportFailure, sanitizeDiagnostic, withFailureContext } from './failures';
+import { reportFailure, reportTerminalFailure, sanitizeDiagnostic, withFailureContext } from './failures';
 import { handle, requestJson } from '../http/handle';
 import { RadarError } from '../errors';
 
@@ -31,7 +31,7 @@ describe('independent API outcome and diagnostic acceptance', () => {
     expect(serializedLogs).toContain('requestId');
     expect(serializedLogs).toContain('/api/invites/[token]');
     expect(serializedLogs).not.toMatch(/private-credential|private-invite-token|private-query/);
-    if (databaseEnabled) expect(JSON.parse(fetcher.mock.calls[0][1].body).to).toEqual(['kenny@thally.io']);
+    expect(fetcher).not.toHaveBeenCalled(); // A failed GET alone does not establish manual recovery is needed.
   });
 
   it('does not alert for ordinary unauthorized or invalid field responses', async () => {
@@ -74,7 +74,7 @@ describe.skipIf(!databaseEnabled)('independent durable failure delivery against 
     const { defineJob, enqueue, runJobNow } = await import('../jobs/queue');
     await import('./jobs');
     const kind = 'qa.failure.' + randomUUID();
-    defineJob({ kind, maxAttempts: 3, run: async () => { throw new Error('Operation broke'); } });
+    defineJob({ kind, terminalFailureEmail: true, maxAttempts: 3, run: async () => { throw new Error('Operation broke'); } });
     const original = await enqueue(kind, { privateInput: 'CUSTOMER SECRET INPUT' }, { maxAttempts: 3 });
     await pool.query("UPDATE jobs SET attempts=1,status='running' WHERE id=$1", [original]);
     fetcher.mockImplementation(async () => {
@@ -126,7 +126,7 @@ describe.skipIf(!databaseEnabled)('independent durable failure delivery against 
     await import('./jobs');
     const operation = 'qa.sender.' + randomUUID();
     vi.stubEnv('MAIL_FROM', '');
-    await reportFailure(new Error('Operation failed while mail was unconfigured'), { source: 'system', operation });
+    await reportTerminalFailure(new Error('Operation failed while mail was unconfigured'), { source: 'system', operation });
     expect(fetcher).not.toHaveBeenCalled();
     const pending = await pool.query("SELECT * FROM jobs WHERE kind='observability.alert' AND payload->'event'->>'rootOperation'=$1", [operation]);
     const alert = pending.rows[0];
@@ -149,8 +149,8 @@ describe.skipIf(!databaseEnabled)('independent durable failure delivery against 
     await withFailureContext({ source: 'action', operation: action, businessId: 'business-test', requestId: 'request-test' }, async () => {
       const error = new Error('Provider credits exhausted');
       await reportFailure(error, { source: 'ai', operation: 'article.research', provider: 'openrouter', model: 'model-test', status: 402 });
-      await reportFailure(Object.assign(new RadarError('Try again', 502), { cause: error }), { source: 'action', operation: action });
-      await reportFailure(new Error('Storage failed separately'), { source: 'image', operation: 'image.store', businessId: undefined });
+      await reportTerminalFailure(Object.assign(new RadarError('Try again', 502), { cause: error }), { source: 'action', operation: action });
+      await reportTerminalFailure(new Error('Storage failed separately'), { source: 'image', operation: 'image.store', businessId: undefined });
     });
     const rows = await pool.query("SELECT payload FROM jobs WHERE kind='observability.alert' AND payload->'event'->>'rootOperation'=$1", [action]);
     expect(rows.rows).toHaveLength(2);
@@ -168,7 +168,8 @@ describe.skipIf(!databaseEnabled)('independent durable failure delivery against 
     await tick();
     expect(later).toHaveBeenCalledTimes(1);
     const rows = await pool.query("SELECT payload FROM jobs WHERE kind='observability.alert' AND payload->'event'->>'rootOperation'=$1", [operation]);
-    expect(rows.rows).toHaveLength(1);
-    expect(rows.rows[0].payload.event.context.source).toBe('cron');
+    expect(rows.rows).toHaveLength(0);
+    const logs = vi.mocked(console.error).mock.calls.filter(c => c[0] === '[radar.failure]');
+    expect(logs.some(c => JSON.parse(c[1] as string).context.operation === operation)).toBe(true);
   });
 });

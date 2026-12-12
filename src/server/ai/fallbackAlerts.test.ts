@@ -1,5 +1,4 @@
-// The owner's rule for operator alerts: a provider that fails while a fallback or a retry is still to come is the system
-// working as designed, so it is logged and nothing is emailed. One alert goes out when the whole call fails.
+// These calls report provider diagnostics. Only the enclosing operation can establish a terminal failure.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCanvas } from '@napi-rs/canvas';
 
@@ -39,7 +38,7 @@ function providers(answer: { openrouter: () => Response; openai: () => Response;
   }));
   return called;
 }
-const alerts = () => M.deliver.mock.calls.map(c => (c[0] as any).context);
+
 
 describe('operator alerts across the AI fallback chain', () => {
   it('OpenRouter and OpenAI are out of credit, Claude writes it: both failures are logged and no alert is sent', async () => {
@@ -49,42 +48,42 @@ describe('operator alerts across the AI fallback chain', () => {
     await expect(run('writing', { purpose: 'article.draft', prompt: 'Write it' }, { businessId: 'bid', retries: 0 })).resolves.toMatchObject({ text: 'written by Claude', provider: 'Anthropic' });
     expect(called).toEqual(['openrouter', 'openai', 'anthropic']);
     expect(logged.map(e => [e.context.provider, e.error.status, e.context.retrying])).toEqual([['openrouter', 402, true], ['OpenAI', 402, true]]);
-    expect(alerts()).toEqual([]);
+    expect(M.deliver).not.toHaveBeenCalled();
   });
 
-  it('every provider is out of credit: exactly one alert, for the failure that ended the call', async () => {
+  it('every provider is out of credit and the final route is logged', async () => {
     await configured({ openrouterKey: 'router-test', openaiKey: 'openai-test', anthropicKey: 'anthropic-test' });
     const called = providers({ openrouter: noCredit, openai: noCredit, anthropic: noCredit });
     const { run } = await import('./index');
     await expect(run('writing', { purpose: 'article.draft', prompt: 'Write it' }, { businessId: 'bid', retries: 0 })).rejects.toMatchObject({ code: 'ai_failed' });
     expect(called).toEqual(['openrouter', 'openai', 'anthropic']);
-    expect(alerts()).toHaveLength(1);
-    expect(alerts()[0]).toMatchObject({ source: 'ai', operation: 'article.draft', businessId: 'bid', provider: 'Anthropic', retrying: false });
-    expect((M.deliver.mock.calls[0][0] as any).error.status).toBe(402);
+    expect(M.deliver).not.toHaveBeenCalled();
+    expect(logged.at(-1).context).toMatchObject({ source: 'ai', operation: 'article.draft', businessId: 'bid', provider: 'Anthropic', retrying: false });
+    expect(logged.at(-1).error.status).toBe(402);
   });
 
-  it('OpenRouter is the only provider and is out of credit: the routes after it are skipped, and one alert is still sent', async () => {
+  it('only OpenRouter is configured and its exhausted route is logged', async () => {
     await configured({ openrouterKey: 'router-test' });
     const called = providers({ openrouter: noCredit, openai: noCredit, anthropic: noCredit });
     const { run } = await import('./index');
     await expect(run('writing', { purpose: 'article.draft', prompt: 'Write it' }, { businessId: 'bid', retries: 0 })).rejects.toMatchObject({ code: 'ai_failed' });
     expect(called).toEqual(['openrouter']);
     expect(logged.map(e => e.context.retrying)).toEqual([true, false]);
-    expect(alerts()).toHaveLength(1);
-    expect(alerts()[0]).toMatchObject({ provider: 'openrouter', retrying: false });
+    expect(M.deliver).not.toHaveBeenCalled();
+    expect(logged.at(-1).context).toMatchObject({ provider: 'openrouter', retrying: false });
   });
-  it('a transient error that succeeds on the retry sends no alert; one that fails every retry sends one', async () => {
+  it('a provider retry and its final exhausted attempt remain diagnostic', async () => {
     await configured({ openaiKey: 'openai-test' });
     let n = 0;
     const ok = () => Response.json({ output: [{ type: 'message', content: [{ type: 'output_text', text: 'second try' }] }] });
     providers({ openrouter: noCredit, anthropic: noCredit, openai: () => n++ ? ok() : Response.json({ error: { message: 'overloaded' } }, { status: 503 }) });
     const { run } = await import('./index');
     await expect(run('writing', { purpose: 'social.copy', prompt: 'Write it' }, { retries: 1 })).resolves.toMatchObject({ text: 'second try' });
-    expect(logged).toHaveLength(1); expect(alerts()).toEqual([]);
+    expect(logged).toHaveLength(1); expect(M.deliver).not.toHaveBeenCalled();
     providers({ openrouter: noCredit, anthropic: noCredit, openai: () => Response.json({ error: { message: 'overloaded' } }, { status: 503 }) });
     await expect(run('writing', { purpose: 'social.copy', prompt: 'Write it' }, { retries: 1 })).rejects.toMatchObject({ code: 'ai_failed' });
-    expect(alerts()).toHaveLength(1);
-    expect(alerts()[0]).toMatchObject({ provider: 'OpenAI', attempt: 2, maxAttempts: 2, retrying: false });
+    expect(M.deliver).not.toHaveBeenCalled();
+    expect(logged.at(-1).context).toMatchObject({ provider: 'OpenAI', attempt: 2, maxAttempts: 2, retrying: false });
   }, 15_000);
 });
 
@@ -94,30 +93,30 @@ describe('operator alerts across the image and AI visibility fallbacks', () => {
   /** Production reports always run inside a job or action scope, which is what collapses nested reports of one failure. */
   const inJob = async <T,>(fn: () => Promise<T>) => { const { withFailureContext } = await import('../observability/failures'); return withFailureContext({ source: 'job', operation: 'test.job' }, fn); };
 
-  it('an image OpenRouter cannot pay for is made by OpenAI: no alert; when OpenAI fails too: one alert', async () => {
+  it('OpenAI generates the image after the OpenRouter credit failure', async () => {
     await configured({ openrouterKey: 'router-test', openaiKey: 'openai-test' });
     providers({ openrouter: noCredit, openai: image, anthropic: noCredit });
     const { renderImageFile } = await import('../services/images');
     await expect(inJob(() => renderImageFile(req as any))).resolves.toMatchObject({ url: '/image.png' });
     expect(logged.map(e => [e.context.provider, e.context.retrying])).toEqual([['openrouter', true]]);
-    expect(alerts()).toEqual([]);
+    expect(M.deliver).not.toHaveBeenCalled();
   });
-  it('every image provider fails: one alert', async () => {
+  it('every image provider fails and the last failed provider is recorded', async () => {
     await configured({ openrouterKey: 'router-test', openaiKey: 'openai-test' });
     providers({ openrouter: () => new Response('unavailable', { status: 503 }), openai: () => new Response('unavailable', { status: 503 }), anthropic: noCredit });
     const { renderImageFile } = await import('../services/images');
     await expect(inJob(() => renderImageFile(req as any))).rejects.toBeTruthy();
-    expect(alerts()).toHaveLength(1);
-    expect(alerts()[0]).toMatchObject({ source: 'image', provider: 'openai', retrying: false });
+    expect(M.deliver).not.toHaveBeenCalled();
+    expect(logged.at(-1).context).toMatchObject({ source: 'image', provider: 'openai', retrying: false });
   });
   const ctx = { stub: { bid: 'bid', profile: {}, pages: [], manual: true } };
-  it('every image provider is out of credit: one alert, not one for the provider and another for the action', async () => {
+  it('every image provider is out of credit and the caller receives the failure', async () => {
     await configured({ openrouterKey: 'router-test', openaiKey: 'openai-test' });
     providers({ openrouter: noCredit, openai: noCredit, anthropic: noCredit });
     const { renderImageFile } = await import('../services/images');
     await expect(inJob(() => renderImageFile(req as any))).rejects.toMatchObject({ code: 'image_unavailable' });
-    expect(alerts()).toHaveLength(1);
-    expect(alerts()[0]).toMatchObject({ source: 'image', provider: 'openai', retrying: false });
+    expect(M.deliver).not.toHaveBeenCalled();
+    expect(logged.at(-1).context).toMatchObject({ source: 'image', provider: 'openai', retrying: false });
   });
   it('an AI visibility question OpenRouter cannot answer is answered by the official API: no alert', async () => {
     await configured({ openrouterKey: 'router-test', openaiKey: 'openai-test' });
@@ -125,17 +124,17 @@ describe('operator alerts across the image and AI visibility fallbacks', () => {
     const { askEngine } = await import('../services/visibility/engines');
     await expect(inJob(() => askEngine('ChatGPT', 'Who is best?', ctx))).resolves.toMatchObject({ text: 'direct answer' });
     expect(logged.map(e => [e.context.provider, e.context.retrying])).toEqual([['openrouter', true]]);
-    expect(alerts()).toEqual([]);
+    expect(M.deliver).not.toHaveBeenCalled();
   });
-  it('OpenRouter and the official API both fail an AI visibility question: one alert', async () => {
+  it('both visibility providers fail and the failed question remains diagnostic', async () => {
     await configured({ openrouterKey: 'router-test', openaiKey: 'openai-test' });
     const called = providers({ openrouter: () => new Response('unavailable', { status: 503 }), anthropic: noCredit, openai: () => new Response('unavailable', { status: 503 }) });
     const { askEngine } = await import('../services/visibility/engines');
     await expect(inJob(() => askEngine('ChatGPT', 'Who is best?', ctx))).rejects.toBeTruthy();
     expect(called).toEqual(['openrouter', 'openai']);
-    expect(alerts()).toHaveLength(1);
-    expect(alerts()[0]).toMatchObject({ source: 'visibility', provider: 'ChatGPT' });
-    expect(alerts()[0].retrying).not.toBe(true);
+    expect(M.deliver).not.toHaveBeenCalled();
+    expect(logged.at(-1).context).toMatchObject({ source: 'visibility', provider: 'ChatGPT' });
+    expect(logged.at(-1).context.retrying).not.toBe(true);
   });
 });
 

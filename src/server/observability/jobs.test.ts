@@ -8,7 +8,7 @@ beforeEach(() => { state.deliver.mockReset(); });
 describe('queued operational email delivery receipts', () => {
   it('retains the accepted provider message ID from queued delivery', async () => {
     const envelope = { key: 'stable-key', text: 'sanitized' };
-    state.deliver.mockResolvedValueOnce({ providerMessageId: 'resend-queued-message' });
+    state.deliver.mockResolvedValueOnce({ accepted: true, providerMessageId: 'resend-queued-message' });
     await expect(state.def.run({ payload: envelope })).resolves.toEqual({ accepted: true, providerMessageId: 'resend-queued-message' });
     expect(state.deliver).toHaveBeenCalledWith(envelope);
   });

@@ -13,9 +13,13 @@ export interface FailureEvent {
   id: string; timestamp: string; environment: string; service: string;
   context: FailureContext; rootOperation: string; error: { name: string; message: string; status?: number; code?: string; cause?: string };
   hint: string;
+  /** Absent from diagnostic events and older persisted envelopes. */
+  disposition?: 'manual-intervention' | 'operator-test';
 }
-interface Held { open: boolean; alerts: Array<{ error: unknown; send: () => Promise<void> }> }
-interface Scope { context: FailureContext; rootOperation: string; seen: WeakSet<object>; id: string; held?: Held }
+interface Scope {
+  context: FailureContext; rootOperation: string;
+  diagnostics: WeakMap<object, FailureEvent>; alerted: WeakSet<object>;
+}
 const scope = new AsyncLocalStorage<Scope>();
 let deliveryModule: Promise<typeof import('./delivery')> | undefined;
 const defined = (context: Partial<FailureContext>) => Object.fromEntries(Object.entries(context).filter(([, value]) => value !== undefined));
@@ -67,54 +71,60 @@ export function shouldReportFailure(error: unknown): boolean {
 }
 export function withFailureContext<T>(context: FailureContext, run: () => Promise<T>): Promise<T> {
   const parent = scope.getStore();
-  return scope.run({ context: { ...parent?.context, ...defined(context) } as FailureContext, rootOperation: context.source === 'action' || context.source === 'job' ? context.operation : parent?.rootOperation || context.operation, seen: parent?.seen || new WeakSet(), id: parent?.id || randomUUID(), held: parent?.held }, run);
-}
-/** Hold the current scope's alerts until the caller knows how the work ended. `settle(true)` emails them all. A job
- *  attempt that will be retried is not an operator incident: `settle(false, thrown)` drops the alerts for the failure
- *  the retry is for (the thrown error and its causes; each is already logged). A failure the attempt had worked around
- *  is still emailed, because the retry may find that work saved and never meet it again. Reports made after settling
- *  are emailed at once. Outside a scope nothing is held. */
-export function holdAlerts(): (send: boolean, thrown?: unknown) => Promise<void> {
-  const current = scope.getStore();
-  if (!current) return async () => {};
-  const held: Held = { open: true, alerts: [] }; current.held = held;
-  return async (send, thrown) => {
-    held.open = false;
-    const retried = new Set<unknown>();
-    for (let e: unknown = thrown, depth = 0; !send && e && typeof e === 'object' && depth < 8; e = eCause(e), depth++) retried.add(e);
-    for (const alert of held.alerts.splice(0)) if (!retried.has(alert.error)) await alert.send().catch(e => { try { console.error('[radar.alert.delivery_failed]', sanitizeDiagnostic(e?.message)); } catch { /* never replaces the job's outcome */ } });
-  };
+  return scope.run({
+    context: { ...parent?.context, ...defined(context) } as FailureContext,
+    rootOperation: context.source === 'action' || context.source === 'job' ? context.operation : parent?.rootOperation || context.operation,
+    diagnostics: parent?.diagnostics || new WeakMap(), alerted: parent?.alerted || new WeakSet(),
+  }, run);
 }
 function statusOf(error: any): number | undefined {
   const value = Number(error?.status || error?.http || error?.statusCode || String(error?.message || '').match(/(?:HTTP\s*|image\s+|Resend\s+)([45]\d\d)/i)?.[1]);
   return value >= 400 && value <= 599 ? value : undefined;
 }
-function hint(status: number | undefined, message: string): string {
+function hint(status: number | undefined, message: string, context: FailureContext): string {
+  if (context.operation === 'social.publish') {
+    if (context.code === 'unknown') return 'Check the connected account for the post before attempting another send. A previous send may have reached the platform.';
+    if (context.code === 'auth') return 'Reconnect the affected social account and check the publication in Radar.';
+    if (context.code === 'stale') return 'Review the overdue post in Radar and choose a new time if it should still be published.';
+  }
+  if (context.operation === 'gsc.sync') return 'Open Search Console settings for this business. Reconnect Google if prompted, then resume the paused sync.';
   if (status === 402 || /credit|billing|insufficient_quota|spend.*limit|payment required/i.test(message)) return 'Check the provider account balance, billing and spending limits; replenish credits or use a healthy configured fallback.';
   if (status === 401 || status === 403) return 'Check the provider credentials and permissions; rotate or reconnect the affected integration if needed.';
   if (status === 429) return 'Check provider quota and rate limits; reduce concurrency or request more capacity.';
-  if (status && status >= 500 || /timeout|timed out|fetch failed|ECONN|ENOTFOUND|overload|unavailable/i.test(message)) return 'Check the provider status and Radar service/network logs. Existing action retry/failover behavior is preserved.';
+  if (status && status >= 500 || /timeout|timed out|fetch failed|ECONN|ENOTFOUND|overload|unavailable/i.test(message)) return 'Check the service logs for this operation and confirm its dependency is reachable before retrying.';
   return 'Inspect the correlated operation and service logs. Check integration configuration and retry the failed action when safe.';
 }
 
-const eCause = (error: unknown): object | undefined => { const cause = (error as any)?.cause; return cause && typeof cause === 'object' ? cause : undefined; };
+/** Only the component that knows the final outcome can authorize an operational email. */
+export function reportTerminalFailure(error: unknown, context: FailureContext): Promise<void> {
+  return recordFailure(error, context, true);
+}
+export function reportFailure(error: unknown, context: FailureContext): Promise<void> {
+  return recordFailure(error, context, false);
+}
 
-/** Immediate, best-effort reporting. It never changes the caller's outcome or recursively reports delivery errors.
- *  Every report is logged; an operator alert goes out only for a failure nothing will retry (`retrying` is not true). */
-export async function reportFailure(error: unknown, context: FailureContext): Promise<void> {
+export function eligibleForFailureEmail(event: FailureEvent | undefined): boolean {
+  if (event?.context?.retrying === true) return false;
+  return event?.disposition === 'manual-intervention' ||
+    (event?.disposition === 'operator-test' && event.context?.operation === 'observability.smoke' && event.error?.name === 'SyntheticTest');
+}
+
+async function recordFailure(error: unknown, context: FailureContext, terminal: boolean): Promise<void> {
   try {
     const current = scope.getStore();
-    const object = error && typeof error === 'object' ? error as object : null;
-    let cause = eCause(error);
-    if (object && current?.seen.has(object)) return;
-    for (let depth = 0; cause && depth < 6; depth++, cause = eCause(cause)) if (current?.seen.has(cause)) { if (object) current.seen.add(object); return; }
-    // A failure that will be retried or handed to a fallback is logged for diagnosis and never emailed: the system is
-    // working as designed. It stays out of `seen` so the report that ends the action still alerts.
-    const interim = context.retrying === true;
-    if (object && !interim) current?.seen.add(object);
+    const causes: object[] = [];
+    let prior: FailureEvent | undefined;
+    for (let e = error; e && typeof e === 'object' && causes.length < 8; e = (e as Error).cause) {
+      if (current?.alerted.has(e)) return;
+      causes.push(e);
+      prior ??= current?.diagnostics.get(e);
+    }
+    if (prior && !terminal && !prior.context.retrying) return;
     const e = error as any;
     const merged = safeContext({ ...current?.context, ...defined(context) } as FailureContext);
-    const message = e?.name === 'SyntaxError' ? 'Invalid JSON response' : sanitizeDiagnostic(typeof e?.message === 'string' ? e.message : typeof error === 'string' ? error : 'Unknown error');
+    const description = typeof error === 'string' ? error : e?.message;
+    const detail = typeof description === 'string' && description.trim() ? description : e?.code || e?.name || 'Unknown error';
+    const message = e?.name === 'SyntaxError' ? 'Invalid JSON response' : sanitizeDiagnostic(detail);
     const status = context.status || statusOf(e);
     const event: FailureEvent = {
       id: randomUUID(), timestamp: new Date().toISOString(),
@@ -122,16 +132,31 @@ export async function reportFailure(error: unknown, context: FailureContext): Pr
       service: sanitizeDiagnostic(process.env.RAILWAY_SERVICE_NAME || (process.argv.some(v => v.includes('worker')) ? 'worker' : 'web')),
       context: merged, rootOperation: sanitizeDiagnostic(current?.rootOperation || context.operation),
       error: { name: sanitizeDiagnostic(e?.name || 'Error'), message, ...(status ? { status } : {}), ...(e?.code || context.code ? { code: sanitizeDiagnostic(String(e?.code || context.code)).slice(0, 120) } : {}), ...(e?.cause ? { cause: e.cause?.name === 'SyntaxError' ? 'Invalid JSON response' : sanitizeDiagnostic(e.cause?.message || String(e.cause)) } : {}) },
-      hint: hint(status, message),
+      hint: hint(status, message, merged),
     };
+    // Keep the provider detail tied to the thrown error when its owner commits the terminal outcome.
+    if (prior && terminal) {
+      event.error = prior.error;
+      event.hint = prior.hint;
+      event.rootOperation = prior.rootOperation;
+      event.context = { ...merged, ...prior.context,
+        ...defined({ jobId: merged.jobId, requestId: merged.requestId, attempt: merged.attempt, maxAttempts: merged.maxAttempts }),
+      };
+    }
+    if (terminal && merged.retrying !== true) {
+      event.disposition = 'manual-intervention';
+      event.context.retrying = false;
+    }
+    for (const cause of causes) current?.diagnostics.set(cause, event);
     try { console.error('[radar.failure]', JSON.stringify(event)); } catch { /* Logging failure must not block email. */ }
-    if (interim || !failureAlertsEnabled()) return;
-    // Group explicitly keyed provider incidents for five minutes, never unrelated action failures.
-    const identity = merged.incidentKey ? `${event.environment}:${event.service}:${merged.incidentKey}:${Math.floor(Date.now() / 300_000)}` : event.id;
+    if (!eligibleForFailureEmail(event) || !failureAlertsEnabled()) return;
+    for (const cause of causes) current?.alerted.add(cause);
+    let identity = event.id;
+    if (context.source === 'job' && merged.jobId) identity = `job:${merged.jobId}:attempt:${merged.attempt}`;
+    else if (merged.incidentKey) identity = `${event.environment}:${event.service}:${merged.incidentKey}:${Math.floor(Date.now() / 300_000)}`;
     const key = `radar-failure/${createHash('sha256').update(identity).digest('hex')}`;
-    const deliver = async () => { const { persistAndDeliverAlert } = await (deliveryModule ??= import('./delivery')); await persistAndDeliverAlert(event, key); };
-    if (current?.held?.open) { current.held.alerts.push({ error, send: deliver }); return; }
-    await deliver();
+    const { persistAndDeliverAlert } = await (deliveryModule ??= import('./delivery'));
+    await persistAndDeliverAlert(event, key);
   } catch (deliveryError) {
     try { console.error('[radar.alert.delivery_failed]', sanitizeDiagnostic((deliveryError as any)?.message)); } catch { /* Reporting must never replace the original failure. */ }
   }

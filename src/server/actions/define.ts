@@ -1,3 +1,4 @@
+import { reportTerminalFailure, shouldReportFailure } from '../observability/failures';
 import type { z } from 'zod';
 import type { Role, User } from '@/lib/types';
 import type { BizRow } from '../workspace';
@@ -19,3 +20,13 @@ export interface ActionDef<I = any, O = any> {
 }
 export const action = <I, O>(d: ActionDef<I, O>) => d;
 export type ActionMap = Record<string, ActionDef>;
+
+/** The editor requested one result and the generator has finished its own retries. */
+export async function manualGeneration<T>(work: Promise<T>, operation: string, businessId: string, ref: string): Promise<T> {
+  try {
+    return await work;
+  } catch (error) {
+    if (shouldReportFailure(error)) await reportTerminalFailure(error, { source: 'action', operation, businessId, ref });
+    throw error;
+  }
+}

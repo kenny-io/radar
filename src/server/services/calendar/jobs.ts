@@ -26,7 +26,7 @@ export type PoolItem = Pick<Candidate, 'kw' | 'vol' | 'kd' | 'facts' | 'measured
 const MIN_PHASE_MS = 520; // lets each real phase register visually; never fakes a result
 
 defineJob<CalGenPayload>({
-  kind: 'calendar.generate', maxAttempts: 2, timeoutMs: 10 * 60e3,
+  kind: 'calendar.generate', terminalFailureEmail: payload => !!payload?.settings && typeof payload.keep === 'boolean' && payload.autopilotActivationId === undefined, maxAttempts: 2, timeoutMs: 10 * 60e3,
   run: async (ctx) => {
     const bid = ctx.businessId!; const { settings, keep, autopilotActivationId } = ctx.payload;
     if (autopilotActivationId && !(await canRun(bid, autopilotActivationId))) return { skipped: 'autopilot_off' };

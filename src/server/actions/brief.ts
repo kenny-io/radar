@@ -2,7 +2,7 @@
 import { trackSoon } from '@/server/events';
 import { z } from 'zod';
 import { and, eq } from 'drizzle-orm';
-import { action, type ActionMap } from './define';
+import { action, manualGeneration, type ActionMap } from './define';
 import { db, schema } from '../db';
 import { RadarError } from '../errors';
 import { randomToken } from '../crypto';
@@ -176,7 +176,7 @@ export const actions: ActionMap = {
       // Rewrite the variant the user was looking at when they asked.
       const view: BriefItem = it.kind === 'reply' ? (acctOf(it) === 'company' ? it : { ...it, mention: input.v === 'mention' }) : { ...it, pl: input.v as any };
       let text: string;
-      try { text = await rewriteItem({ ...(ctx.biz.profile as Profile), domain: ctx.biz.domain }, view, input.text, input.instruction, ctx.bid); }
+      try { text = await manualGeneration(rewriteItem({ ...(ctx.biz.profile as Profile), domain: ctx.biz.domain }, view, input.text, input.instruction, ctx.bid), 'brief.rewrite', ctx.bid, input.id); }
       catch (e: any) { console.error('[brief.rewrite]', e?.message || e); throw new RadarError(REWRITE_ERROR, 502, 'rewrite_failed'); }
       await withDay(ctx.bid, input.date, r => {
         const items = r.items as BriefItem[]; const i = items.findIndex(x => x.id === input.id);

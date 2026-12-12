@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import { VIDEO_STYLE_IDS, legacyVideoStyle } from '@/lib/videoStyles';
 import { and, eq, ne } from 'drizzle-orm';
-import { action, type ActionMap, type ActCtx } from './define';
+import { action, manualGeneration, type ActionMap, type ActCtx } from './define';
 import { db, schema } from '../db';
 import { enqueue } from '../jobs/queue';
 import { RadarError, notFound } from '../errors';
@@ -59,7 +59,7 @@ async function changeImage(ctx: ActCtx, i: { packId: string; platform: Platform;
   const contextHash = regenerationContentHash(reserved);
   const q = postOr404(reserved, i.platform); const seed = (q.seed || 1) + 11; const style = i.style || q.style;
   let result;
-  try { result = await renderPostImage(ctx.bid, profileOf(ctx.biz), i.platform, { style, seed, imagePrompt: q.imagePrompt, text: q.text }, reserved.headline || reserved.source.label, reserved.custom, undefined, { texts: Object.values(reserved.posts).map(post => post!.text), grounding: reserved.grounding?.brief }); }
+  try { result = await manualGeneration(renderPostImage(ctx.bid, profileOf(ctx.biz), i.platform, { style, seed, imagePrompt: q.imagePrompt, text: q.text }, reserved.headline || reserved.source.label, reserved.custom, undefined, { texts: Object.values(reserved.posts).map(post => post!.text), grounding: reserved.grounding?.brief }), i.style ? 'social.style' : 'social.regenImage', ctx.bid, i.packId); }
   catch (e: any) { console.error('[social] render failed', e?.message); if (e instanceof RadarError) throw e; throw new RadarError('Radar couldn’t generate this image. Your previous image is kept. Try again.', 502, 'image_failed'); }
   await updatePack(ctx.bid, i.packId, async p => {
     await mediaEditable();
@@ -182,7 +182,7 @@ export const actions: ActionMap = {
       await editable(ctx, i.packId, i.platform);
       const p = await packOr404(ctx.bid, i.packId); refuseCustom(p); const q = postOr404(p, i.platform); const v = (q.v || 0) + 1;
       const g = { headline: p.headline || p.source.label, brief: p.grounding?.brief || `Idea from the user: ${p.source.label}`, link: p.grounding?.link ?? null };
-      const text = await writePost(ctx.bid, profileOf(ctx.biz), i.platform, { kind: p.source.kind, label: p.source.label, g, voice: p.voice, v: v + (q.seed || 0), previous: q.text });
+      const text = await manualGeneration(writePost(ctx.bid, profileOf(ctx.biz), i.platform, { kind: p.source.kind, label: p.source.label, g, voice: p.voice, v: v + (q.seed || 0), previous: q.text }), 'social.regenText', ctx.bid, i.packId);
       await updatePack(ctx.bid, i.packId, async current => {
         await editable(ctx, i.packId, i.platform);
         const latest = postOr404(current, i.platform);

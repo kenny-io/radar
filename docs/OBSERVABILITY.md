@@ -1,14 +1,9 @@
 # Radar failure alerts
 
-Radar attempts an operational email to `kenny@thally.io` when a running action fails and nothing is left to retry it.
-A failure that a retry or a fallback will still handle (`retrying: true`: a provider route with another route behind
-it, a job attempt with attempts left, a publication that will be sent again) is logged as `[radar.failure]` and is not
-emailed; if every retry and fallback then fails, the failure that ended the action is emailed once. Failures that
-finish with partial success (a template instead of a generated image, a brief without one source) are still emailed.
-Inside a background job attempt that has attempts left, alerts are held until the attempt ends. When the job finished
-or failed for good they are emailed. When the job will be retried, the alert for the failure being retried (the thrown
-error and its causes) is dropped, and an alert for a failure the attempt had worked around is still emailed. A report
-made after the attempt has ended, for example by a handler that timed out and kept running, is emailed at once.
+Radar emails the configured operator when the code responsible for an operation confirms that automatic recovery has ended and someone needs to act. Ordinary failure reports write a structured diagnostic. An exhausted provider call can still recover through a job retry, a scheduler, or a fallback.
+
+For example, a refused database connection during `worker.claim` stays in the worker logs. The worker polls the queue again automatically. A one-time generation job can send an email after its worker saves a final failure. Publishing can send an email after it records that the publication failed or requires a manual reconnect. A successful fallback, an HTTP error of unknown outcome, or a job that a scheduler will recreate stays in the logs.
+
 Reporting never replaces the existing result, user-safe error, retry or publishing safeguards. New alerts include a formatted
 HTML email and a sectioned plain-text alternative. They contain UTC time, environment/service, operation, available
 business/user/job/resource/request IDs,
@@ -29,13 +24,13 @@ Structured `[radar.failure]` logs are emitted even with email disabled. New aler
 secrets, credential assignments, authorization values, signed URL query/fragment values and known secret routes.
 This does not retrospectively sanitize historical application logs or every pre-existing application log line.
 
-## Covered operations
+## Operations covered by diagnostic logging
 
 | Boundary | Failures observed |
 | --- | --- |
 | Requests and RPC actions | Unexpected exceptions and operational server errors, with authorized action/business/user correlation |
 | Next.js Node request error hook | Render/route errors outside the standard request wrapper |
-| Background jobs | The final failed attempt (earlier attempts are logged only), timeouts and unexpected bookkeeping/worker errors |
+| Background jobs | Failed attempts, timeouts and unexpected bookkeeping or worker errors |
 | Scheduler | Failed hook, database lock/tick and scheduler failures |
 | AI writing/research | The call failing on every configured route: credits, auth, rate limits, downtime and invalid output. A route that fails before a successful retry or failover is logged only |
 | Images | Every provider failing, template degradation, required-model unavailability and render/storage failure. A provider that fails before another one succeeds is logged only |
@@ -48,7 +43,7 @@ This does not retrospectively sanitize historical application logs or every pre-
 
 Invalid inputs, denied access, expired application sessions, user cancellations, unconfigured **optional** engines,
 normal crawler misses and a measured missing backlink are expected states. They do not page the owner by themselves.
-A configured external provider failing authentication is an incident. Source HTTP status is included where available;
+A provider authentication error is logged and can lead to an email when the operation requires intervention. Source HTTP status is included where available;
 not every existing provider adapter exposes a provider request ID.
 
 ## Sandbox publisher
@@ -125,9 +120,9 @@ this once per in-flight entry after `RADAR_SECRET_KEY` is rotated and for commit
 Gate failures leave nothing behind: no tree, commit, ref or pull request is written. GitHub's own errors (401, 403,
 404, 422, rate limits) keep their existing meaning and retry behavior.
 
-Two operations are reported outside the entry's own failure:
+Two additional operations produce diagnostic logs:
 
-- `publishing.sandbox.config` (`degraded: true`, grouped by incident key for five minutes): the switch selects the
+- `publishing.sandbox.config` (`degraded: true`): the switch selects the
   sandbox for a business but a variable is missing or invalid. The message lists variable names only. The attempt
   used the planner, so publishing continued; fix the worker's variables or turn the switch off.
 - `publishing.sandbox.teardown` (code `sandbox-teardown-failed`, `provider: daytona`, `ref` = the entry): a sandbox was
@@ -144,8 +139,7 @@ Two operations are reported outside the entry's own failure:
     with the new sandbox and its model capability expires with its own attempt.
 
   Each message names at most five sandboxes with their state and Daytona's error, and counts the rest. Daytona's
-  30-minute TTL bounds every one of them, and the next attempt for the same entry tries to delete leftovers again. One
-  alert needs no action. Repeated alerts mean the Daytona API is failing or sandboxes are stuck: list sandboxes
+  30-minute TTL bounds every one of them, and the next attempt for the same entry tries to delete leftovers again. Repeated teardown failures in the logs can mean the Daytona API is failing or sandboxes are stuck: list sandboxes
   labelled `workload=radar-publisher` in the organization and delete any older than 30 minutes, since those also count
   against its concurrency limit.
 
@@ -192,14 +186,11 @@ still attempts direct email and logs the persistence failure.
 The first queued retry is due after 30 seconds; subsequent retries back off to 15 minutes. Actual processing depends
 on worker availability and queue load. Attempts use the same persisted sender, recipient, subject, text, optional
 HTML and Resend
-idempotency key. Previously queued text-only envelopes remain text-only on replay; HTML is never added to an
-existing idempotency key. If the original sender was absent or a known local/example placeholder, Radar atomically binds
+idempotency key. The worker skips envelopes from before the terminal-only policy because they lack a confirmed outcome. Their job result records `accepted: false` and `skipped: unconfirmed-outcome`. If the original sender was absent or a known local/example placeholder, Radar atomically binds
 the corrected configured sender before the first provider attempt; concurrent retries use the winning payload. Automatic delivery stops when the alert is 23 hours old, within Resend's documented
 [24-hour idempotency window](https://resend.com/changelog/idempotency-keys). Failed rows are retained by the existing
 14-day housekeeping policy. Missing credentials or sender are failures, never a successful log-only delivery.
-Delivery errors cannot create more alert jobs. Explicit incident keys group repeated worker infrastructure errors
-in five-minute windows; distinct failed operations remain independent. Same error/cause seen by nested boundaries
-within one action/job is reported once.
+Delivery errors cannot create more alert jobs. A terminal queue alert uses the job ID and attempt for idempotency. The reporter can attach provider diagnostics from the same error or cause to the final alert.
 
 Inspect delivery state with an authorized database connection:
 
