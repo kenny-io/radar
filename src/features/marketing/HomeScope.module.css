@@ -141,21 +141,6 @@
   color: var(--ink2);
   letter-spacing: 0;
 }
-.caption button {
-  border: 1px solid var(--line);
-  background: white;
-  box-shadow: 0 1px 3px #1b1e2512;
-  border-radius: 50%;
-  width: 26px;
-  height: 26px;
-  cursor: pointer;
-  display: grid;
-  padding: 0;
-  place-items: center;
-  position: relative;
-}
-.caption button::after { content:''; position: absolute; inset: -8px; }
-.caption button:hover { color: var(--sig-ink); }
 @media (prefers-reduced-motion: no-preference) {
   .mention > div { animation: settle .4s ease-out; }
   .node, .metric, .mention, .hub { animation: rise .65s cubic-bezier(.15,.8,.2,1) backwards; }

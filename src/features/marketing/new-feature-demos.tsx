@@ -21,8 +21,8 @@ export function DailyBriefDemo() {
     } catch { if (current === revision.current) setMessage('Copy unavailable. Select the reply text and copy it manually.'); }
     finally { if (current === revision.current) setCopying(false); }
   };
-  return <div className={`demo br${stage === 'posted' ? ' posted' : ''}`} id="br" aria-label="Illustrative Daily Brief reply">
-    <div className="br-m"><Logo k="reddit" s={16} /><span>r/freelance · 3h · 41 comments</span><span className="br-o">Open thread ↗</span></div>
+  return <div className={`demo br${stage === 'posted' ? ' posted' : ''}`} id="br" role="group" aria-label="Daily Brief reply demo">
+    <div className="br-m"><Logo k="reddit" s={23} /><span>r/freelance · 3h · 41 comments</span></div>
     <p className="br-t">How do you track time without a timer running all day?</p>
     <p className="br-w">Freelance designers forgetting to start timers is a buyer need in your Business Profile.</p>
     <div className="br-c"><div className="br-ch"><span>Your reply</span><div className="seg2" role="group" aria-label="Reply style">{['Just help', 'Mention Fieldnote'].map((label, i) => <button type="button" key={label} aria-pressed={mode === i} onClick={() => { setMode(i); reset(); }}>{label}</button>)}</div></div>
@@ -30,7 +30,7 @@ export function DailyBriefDemo() {
       <div className="br-a"><button className="mbtn mbtn-k" ref={action} type="button" id="br-b" onClick={copy} disabled={copying}>{copying ? 'Copying…' : stage === 'copied' ? 'I posted it' : 'Copy reply'}</button><span className={`br-st${stage === 'copied' ? ' cp' : stage === 'posted' ? ' ok' : ''}`} aria-live="polite">{stage !== 'ready' && <><i className="dot" />{stage === 'copied' ? 'Copied' : 'Posted'}</>}</span><button className="br-u" ref={undo} type="button" onClick={() => { reset(); requestAnimationFrame(() => action.current?.focus()); }}>Undo</button></div>
       <p className="br-f">{mode === 0 ? 'Reddit drafts never include links.' : 'Reddit drafts never include links, and always disclose that you work on Fieldnote.'}</p>
       {message && <p className="br-f" role="status">{message}</p>}
-    </div><p className="demo-note">Illustrative demo. No reply is posted.</p>
+    </div><p className="demo-note">Only you can post a reply.</p>
   </div>;
 }
 
@@ -72,11 +72,11 @@ export function SocialMarketingDemo() {
       const url = URL.createObjectURL(blob), link = document.createElement('a'); link.href = url; link.download = `fieldnote-${post.name.toLowerCase()}-demo.png`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); setStatus('Image downloaded');
     } catch { setStatus('Image download unavailable in this browser.'); }
   };
-  return <div ref={root} className="demo sx" id="sx" aria-label="Illustrative social pack" onClickCapture={stop} onKeyDownCapture={stop}>
-    <div className="sx-tabs" role="tablist" aria-label="Platform">{SOCIAL_POSTS.map((item, i) => <button key={item.name} type="button" role="tab" ref={node => { tabs.current[i] = node; }} id={`sx-tab-${i}`} aria-selected={current === i} aria-controls="sx-panel" tabIndex={current === i ? 0 : -1} onClick={() => choose(i)} onKeyDown={event => moveTab(event, current, SOCIAL_POSTS.length, choose, tabs.current)}>{item.name}</button>)}</div>
-    <div className="sx-p" id="sx-panel" role="tabpanel" aria-labelledby={`sx-tab-${current}`} tabIndex={0}><div className="sx-h"><span className="bp-lg" aria-hidden="true">F</span><span className="who"><b>Fieldnote</b><span>{post.name} preview</span></span></div><p className="sx-x swap" key={current} aria-live="polite">{post.text}</p><div className="sx-v" style={{ '--r': post.ratio } as React.CSSProperties} aria-hidden="true"><b>Fifteen minutes on Friday beats chasing gaps.</b><span>Fieldnote</span></div></div>
+  return <div ref={root} className="demo sx" id="sx" role="group" aria-label="Social post demo" onFocusCapture={stop} onClickCapture={stop} onKeyDownCapture={stop}>
+    <div className="sx-tabs" role="tablist" aria-label="Platform">{SOCIAL_POSTS.map((item, i) => <button key={item.name} type="button" role="tab" ref={node => { tabs.current[i] = node; }} id={`sx-tab-${i}`} aria-selected={current === i} aria-controls="sx-panel" tabIndex={current === i ? 0 : -1} onClick={() => choose(i)} onKeyDown={event => moveTab(event, current, SOCIAL_POSTS.length, choose, tabs.current)} aria-label={item.name}><Logo k={item.name.toLowerCase()} s={18} /><span>{item.name}</span></button>)}</div>
+    <div className="sx-p" id="sx-panel" role="tabpanel" aria-labelledby={`sx-tab-${current}`} tabIndex={0}><div className="sx-h"><span className="bp-lg" aria-hidden="true">F</span><span className="who"><b>Fieldnote</b><span>{post.name} preview</span></span></div><p className="sx-x swap" key={current} aria-live={auto ? 'off' : 'polite'}>{post.text}</p><div className="sx-v" style={{ '--r': post.ratio } as React.CSSProperties} aria-hidden="true"><b>Fifteen minutes on Friday beats chasing gaps.</b><span>Fieldnote</span></div></div>
     <div className="sx-f"><span>{post.limit ? `${post.text.length.toLocaleString('en-US')} / ${post.limit.toLocaleString('en-US')}` : `Copy and paste for ${post.name}`}</span><span className="sx-b">{post.limit ? <><button type="button" className="pill k" onClick={() => setStatus('Demo only. No post was sent.')}>Post now</button><button type="button" className="pill" onClick={() => setStatus('Demo only. No post was scheduled.')}>Schedule</button></> : <><button type="button" className="pill k" onClick={copy}>Copy text</button><button type="button" className="pill" onClick={download}>Download image</button></>}</span></div>
-    <p className="demo-note" role="status">{status || 'Illustrative demo. No connected accounts or real posting.'}</p>
+    <p className="demo-note" role="status">{status || 'No accounts connected. Nothing will be posted.'}</p>
   </div>;
 }
 
@@ -99,12 +99,11 @@ export function PerformanceDemo() {
     const frame = requestAnimationFrame(() => { node.style.transition = 'stroke-dashoffset 1.2s cubic-bezier(.2,.7,.2,1)'; node.style.strokeDashoffset = '0'; });
     return () => cancelAnimationFrame(frame);
   }, [metric, seen, motion]);
-  return <div className="demo pm" id="pm" ref={root} aria-label="Illustrative Search Console performance for fieldnote.app">
-    <div className="pm-h"><span>Search · last 28 days</span><span className="tag">Measured · fieldnote.app</span></div>
+  return <div className="demo pm" id="pm" ref={root} role="group" aria-label="Search Console demo for fieldnote.app">
+    <div className="pm-h"><span>Search · last 28 days</span><span className="tag">fieldnote.app</span></div>
     <div className="pm-k" role="tablist" aria-label="Metric">{METRICS.map(([label, value, delta], i) => <button key={label} type="button" role="tab" ref={node => { tabs.current[i] = node; }} id={`pm-tab-${i}`} aria-controls="pm-panel" aria-selected={metric === i} tabIndex={metric === i ? 0 : -1} onClick={() => setMetric(i)} onKeyDown={event => moveTab(event, metric, METRICS.length, setMetric, tabs.current)}><span>{label}</span><b>{value}</b><em className="up">{delta}</em></button>)}</div>
-    <div id="pm-panel" role="tabpanel" aria-labelledby={`pm-tab-${metric}`}><span className="sr" aria-live="polite">Illustrative {METRICS[metric][0]} trend. {metric === 3 ? 'Lower position values appear higher on the chart.' : 'Larger values appear higher on the chart.'}</span><svg className={`pm-c${seen || motion ? ' on' : ''}`} viewBox="0 0 520 150" preserveAspectRatio="none" aria-hidden="true"><path className="ar" d={`${path} L520 150 L0 150 Z`} /><path ref={line} className="ln" d={path} /></svg></div>
+    <div id="pm-panel" role="tabpanel" aria-labelledby={`pm-tab-${metric}`}><span className="sr" aria-live="polite">{METRICS[metric][0]} trend in the demo. {metric === 3 ? 'Lower position values appear higher on the chart.' : 'Larger values appear higher on the chart.'}</span><svg className={`pm-c${seen || motion ? ' on' : ''}`} viewBox="0 0 520 150" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="fp-area" x1="0" y1="0" x2="0" y2="1"><stop stopColor="var(--sig)" stopOpacity=".3" /><stop offset="1" stopColor="var(--sig)" stopOpacity=".01" /></linearGradient></defs><path className="ar" d={`${path} L520 150 L0 150 Z`} /><path ref={line} className="ln" d={path} /></svg></div>
     <div className="pm-x" aria-hidden="true"><span>Oct 6</span><span>Oct 19</span><span>Nov 2</span></div>
     <div className="pm-s"><p className="pm-sh">What to improve<span>Ranked by expected impact</span></p><div className="pm-r"><span className="pr hi"><i className="dot" />High</span><span><b>Refresh “freelance invoice template”</b><small>Position 11.4 · 9,200 impressions · few clicks</small></span></div><div className="pm-r"><span className="pr md"><i className="dot" />Medium</span><span><b>Answer “how to estimate design projects”</b><small>Impressions, but no page for it yet</small></span></div></div>
-    <p className="demo-note">Illustrative example. No customer data.</p>
   </div>;
 }

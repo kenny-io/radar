@@ -2,12 +2,11 @@
 // Client behavior for the marketing pages: a port of prototype/home.js (nav state, website fields, scroll reveals) and the
 // shared parts of features/feature.js. Each effect cleans up on unmount.
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import './public-fonts.css';
+import s from './Home.module.css';
 import { createField, type Field } from './field';
 import { cleanSite, startHref, SITE_ERROR, SITE_NOTE } from './domain';
-import { RadarMark } from './mark';
-import { FEATURE_LINKS } from './marketing-links';
+export { HomeNavigation as Nav } from './HomeNavigation';
 
 type Kind = 'home' | 'fp';
 interface Mk { kind: Kind; value: string; setValue: (v: string) => void; field: React.RefObject<Field | null>; setNogl: (v: boolean) => void }
@@ -27,7 +26,9 @@ export function MkRoot({ kind, children }: { kind: Kind; children: React.ReactNo
     return () => io.disconnect();
   }, [kind]);
   return <MkCtx.Provider value={{ kind, value, setValue, field, setNogl }}>
-    <div ref={ref} className={`mk ${kind}${nogl ? ' nogl' : ''}`}>{children}</div>
+    <div ref={ref} className={`mk ${kind}${nogl ? ' nogl' : ''}`}>
+      <div id="top" className={s.page}>{children}</div>
+    </div>
     <noscript><style>{'.mk .rv{opacity:1;transform:none}'}</style></noscript>
   </MkCtx.Provider>;
 }
@@ -46,41 +47,9 @@ export function HeroField() {
   return <div ref={host} />;
 }
 
-/** Fixed nav. Home: white over the dark hero, `.day` once over the light sheet (until the closing band), `.sc` once scrolled.
- *  Feature pages: always `.day`. */
-export function Nav() {
-  const { kind } = useMk(); const home = kind === 'home';
-  const pathname = usePathname();
-  const [day, setDay] = useState(!home); const [sc, setSc] = useState(false);
-  useEffect(() => {
-    let HH = innerHeight, ET = 1e9, q = 0;
-    const upd = () => { const y = scrollY; if (home) setDay(y > HH - 60 && y < ET - 60); setSc(y > 8); };
-    const measure = () => { if (home) { HH = document.getElementById('top')?.offsetHeight || innerHeight; const end = document.getElementById('begin'); ET = end ? end.getBoundingClientRect().top + scrollY : 1e9; } upd(); };
-    const onScroll = () => { if (!q) q = requestAnimationFrame(() => { q = 0; upd(); }); };
-    measure(); addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', measure); addEventListener('load', measure);
-    document.fonts?.ready.then(measure);
-    const ro = new ResizeObserver(measure); ro.observe(document.body);
-    return () => { removeEventListener('scroll', onScroll); removeEventListener('resize', measure); removeEventListener('load', measure); ro.disconnect(); cancelAnimationFrame(q); };
-  }, [home]);
-  return <header className={`nav${day ? ' day' : ''}${sc ? ' sc' : ''}`} id="nav">
-    <div className="wrap nav-in">
-      <Link className="brand" href={home ? '#top' : '/'} aria-label="Radar home"><RadarMark s={22} /><span>Radar</span></Link>
-      <nav className="nav-r" aria-label="Primary">
-        {home && <a className="lnk mhide-sm" href="#how">How it works</a>}
-        <div className="dd mhide-sm">
-          <Link className="lnk" href={home ? '#features' : '/#features'} aria-current={pathname?.startsWith('/features/') ? 'page' : undefined}>Features<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></Link>
-          <div className="dd-p">{FEATURE_LINKS.map(item => <Link key={item.href} href={item.href} aria-current={pathname === item.href ? 'page' : undefined}><b>{item.name}</b><span>{item.line}</span></Link>)}</div>
-        </div>
-        <Link className="lnk mhide-sm" href={home ? '#pricing' : '/#pricing'}>Pricing</Link>
-        <Link className="lnk mhide-sm" href="/blog" aria-current={pathname?.startsWith('/blog') ? 'page' : undefined}>Blog</Link>
-        <a className="lnk" href="/signin">Sign in</a><a className="mbtn mbtn-solid" href="/signup">Get started</a>
-      </nav>
-    </div></header>;
-}
-
 /** Website field → /start?domain={cleaned} (UPDATE-2026-10-25 §2). Never prefilled. Invalid input swaps the note for the hint and
  *  refocuses; the next keystroke restores the note. */
-export function DomainForm({ id, light, note = SITE_NOTE }: { id: string; light?: boolean; note?: string }) {
+export function DomainForm({ id, light }: { id: string; light?: boolean }) {
   const { value, setValue, field } = useMk(); const input = useRef<HTMLInputElement>(null); const [err, setErr] = useState(false);
   return <>
     <form className={light ? 'dom lt' : 'dom'} noValidate onSubmit={e => {
@@ -94,6 +63,6 @@ export function DomainForm({ id, light, note = SITE_NOTE }: { id: string; light?
         onChange={e => { const v = e.target.value; setValue(v); field.current?.setName(cleanSite(v)); if (err) setErr(false); field.current?.kick(); }} />
       <button className={light ? 'mbtn mbtn-k' : 'mbtn mbtn-solid'} type="submit">Analyze website</button>
     </form>
-    <p id={id + '-note'} className={err ? 'dom-note err' : 'dom-note'} aria-live="polite">{err ? SITE_ERROR : note}</p>
+    <p id={id + '-note'} className={err ? 'dom-note err' : 'dom-note'} aria-live="polite">{err ? SITE_ERROR : SITE_NOTE}</p>
   </>;
 }

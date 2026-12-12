@@ -3,6 +3,7 @@
 // AI answers, backlink proposal). With reduced motion every demo shows its end state straight away.
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { reducedMotion } from './MkRoot';
+import { Logo } from './parts';
 
 /** Runs `fn` once when `el` is `th` visible (or at once with reduced motion). */
 function useOnce(ref: React.RefObject<HTMLElement | null>, th: number, fn: () => void | (() => void)) {
@@ -52,7 +53,7 @@ export function ObDemo() {
   useOnce(ref, .5, run);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const done = phase === 'done';
-  return <div ref={ref} className={'ob rv' + (phase ? ' in' : '') + (phase && phase !== 'in' ? ' ' + phase : '')} id="ob" role="group" aria-label="Illustrative example of Radar analyzing a website">
+  return <div ref={ref} className={'ob rv' + (phase ? ' in' : '') + (phase && phase !== 'in' ? ' ' + phase : '')} id="ob" role="group" aria-label="Website analysis demo">
     <p className="ob-t">Let’s get to know your business.</p>
     <div className="ob-f"><span className="pre">https://</span><span className="ob-in" id="ob-in">{typed}</span><span className="ob-caret" aria-hidden="true"></span><span className="ob-b" id="ob-b">Analyze website</span></div>
     <ol className="ob-steps" id="ob-steps">{OB_STEPS.map(([a, b], k) => <li key={a} className={steps[k] || undefined}><i aria-hidden="true"></i><span>{a}</span><em>{b}</em></li>)}</ol>
@@ -75,31 +76,38 @@ const word = (x: string) => { const m = x.match(/^\[(.+?)\](.*)$/); return m ? <
  *  between tabs. */
 export function AiDemo() {
   const ref = useRef<HTMLDivElement>(null); const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [cur, setCur] = useState(0); const [n, setN] = useState(0); const [on, setOn] = useState(false); const [auto, setAuto] = useState(true);
-  const st = useRef({ cur: 0, auto: true, seen: false, t: undefined as ReturnType<typeof setTimeout> | undefined });
-  const show = useCallback((i: number) => {
-    const s = st.current; s.cur = i; setCur(i); setN(x => x + 1); setOn(false); clearTimeout(s.t);
-    const rm = reducedMotion(); const w = AI[i].a.split(' ').length;
-    s.t = setTimeout(() => { setOn(true); if (s.auto && !rm) s.t = setTimeout(() => show((s.cur + 1) % 5), 4200); }, rm ? 0 : w * 30 + 400);
+  const [cur, setCur] = useState(0);
+  const [auto, setAuto] = useState(true);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    const change = () => { if (media.matches) setAuto(false); };
+    change();
+    media.addEventListener('change', change);
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.intersectionRatio >= .35), { threshold: .35 });
+    observer.observe(ref.current!);
+    return () => { observer.disconnect(); media.removeEventListener('change', change); };
   }, []);
   useEffect(() => {
-    const s = st.current; if (reducedMotion()) { s.seen = true; show(s.cur); }
-    const io = new IntersectionObserver(es => es.forEach(e => {
-      if (e.isIntersecting && !s.seen) { s.seen = true; show(s.cur); } else if (!e.isIntersecting && s.auto) { clearTimeout(s.t); s.seen = false; }
-    }), { threshold: .35 });
-    io.observe(ref.current!);
-    return () => { io.disconnect(); clearTimeout(s.t); };
-  }, [show]);
-  const pick = (i: number) => { st.current.auto = false; setAuto(false); show(i); };
-  const d = AI[cur]; const rm = n > 0 && reducedMotion();
-  return <div className="ai" id="ai-demo" ref={ref}>
+    if (!auto || !visible || reducedMotion()) return;
+    const timer = setTimeout(() => setCur((cur + 1) % AI.length), 4200);
+    return () => clearTimeout(timer);
+  }, [auto, visible, cur]);
+  const pick = (i: number) => { setAuto(false); setCur(i); };
+  const d = AI[cur];
+  return <div className="ai" id="ai-demo" ref={ref} onFocusCapture={() => setAuto(false)}>
     <div className="ai-tabs" role="tablist" aria-label="Assistant">{AI_ENGINES.map((e, j) => <button key={e} ref={b => { tabs.current[j] = b; }} role="tab" id={'ai-tab-' + j} aria-controls="ai-panel" aria-selected={j === cur} tabIndex={j === cur ? 0 : -1} type="button"
-      onClick={() => pick(j)} onKeyDown={ev => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); const k = (st.current.cur + (ev.key === 'ArrowRight' ? 1 : 4)) % 5; pick(k); tabs.current[k]?.focus(); } }}>{e}</button>)}</div>
+      aria-label={e} onClick={() => pick(j)} onKeyDown={ev => {
+        if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(ev.key)) return;
+        ev.preventDefault();
+        const k = ev.key === 'Home' ? 0 : ev.key === 'End' ? AI.length - 1 : (j + (ev.key === 'ArrowRight' ? 1 : AI.length - 1)) % AI.length;
+        pick(k); tabs.current[k]?.focus();
+      }}><Logo k={e.toLowerCase()} s={18} /><span>{e}</span></button>)}</div>
     {/* Announced only once the user has picked a tab, so the auto-advance doesn't read out every 4.2s. */}
-    <div className="ai-body" role="tabpanel" id="ai-panel" aria-labelledby={'ai-tab-' + cur} aria-live={auto ? 'off' : 'polite'}><p className="ai-q">What’s the best time tracking app for freelance designers?</p>
-      <p className="ai-a" id="ai-a" key={n}>{n > 0 && d.a.split(' ').map((x, k) => <Fragment key={k}>{k ? ' ' : ''}<span className="w" style={{ animationDelay: (rm ? 0 : k * 30) + 'ms' }}>{word(x)}</span></Fragment>)}</p>
-      <p className={'ai-src' + (on ? ' on' : '')} id="ai-src">{n > 0 && d.src.map((s, k) => <span key={s} className={s === 'fieldnote.app' ? 'me' : undefined}>{k + 1 + '  ' + s + (s === 'fieldnote.app' ? ' · your site' : '')}</span>)}</p></div>
-    <p className={'ai-res' + (on ? ' on' : '')} id="ai-res">{n > 0 && (d.pos
+    <div className="ai-body" role="tabpanel" id="ai-panel" tabIndex={0} aria-labelledby={'ai-tab-' + cur} aria-live={auto ? 'off' : 'polite'}><p className="ai-q">What’s the best time tracking app for freelance designers?</p>
+      <p className="ai-a" id="ai-a" key={cur}>{d.a.split(' ').map((x, k) => <Fragment key={k}>{k ? ' ' : ''}{word(x)}</Fragment>)}</p>
+      <p className="ai-src on" id="ai-src">{d.src.map((s, k) => <span key={s} className={s === 'fieldnote.app' ? 'me' : undefined}>{k + 1 + '  ' + s + (s === 'fieldnote.app' ? ' · your site' : '')}</span>)}</p></div>
+    <p className="ai-res on" id="ai-res">{(d.pos
       ? <><span className="st-ok"><i className="dot"></i>Mentioned · #{d.pos}</span><span>{d.cite ? 'Cited your site' : 'Your site wasn’t cited'}</span></>
       : <><span className="st-no"><i className="dot" style={{ color: '#a7a9ae' }}></i>Not mentioned</span><span>Articles that answer this question directly tend to be cited.</span></>)}</p>
   </div>;
@@ -110,7 +118,7 @@ export function ProposalDemo() {
   const [st, setSt] = useState<'' | 'ok' | 'no'>(''); const undo = useRef<HTMLButtonElement>(null); const approve = useRef<HTMLButtonElement>(null); const moved = useRef(false);
   useEffect(() => { if (!moved.current) return; (st ? undo : approve).current?.focus(); }, [st]);
   const set = (v: '' | 'ok' | 'no') => { moved.current = true; setSt(v); };
-  return <div className={'demo bp' + (st ? ' ' + st : '')} role="group" aria-label="Illustrative backlink proposal">
+  return <div className="demo bp" role="group" aria-label="Backlink proposal demo">
     <div className="bp-top"><span className="bp-lg" aria-hidden="true">P</span><span className="who"><b>Paper &amp; Pixel</b><span>paperandpixel.example</span></span><span className="bp-auth"><b>48</b>Authority</span></div>
     <p className="bp-sent"><small>On “How to price your first design project”</small>Once you’ve agreed on a price, send a clear invoice. <u>A simple freelance invoice template</u> saves you from chasing payments later.</p>
     <ul className="bp-meta"><li><span>Links to</span><span>fieldnote.app/invoice-template</span></li><li><span>Marked</span><span><code>rel=&quot;sponsored&quot;</code> · Partner link</span></li><li><span>Why it fits</span><span>Their readers are freelance designers pricing projects.</span></li></ul>

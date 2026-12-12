@@ -5,8 +5,8 @@ import { HomeCheck } from './HomeCheck';
 import { HomeHero } from './HomeScope';
 import { PLATFORMS } from '@/lib/constants';
 import { PRICING } from '@/lib/seo';
-import { Arrow, Check, Footer, Logo } from './parts';
-import { MkRoot, DomainForm } from './MkRoot';
+import { Arrow, Check, Closing, Footer, Logo } from './parts';
+import { MkRoot } from './MkRoot';
 import { HOME_FAQS } from './home-faq';
 import { HomeNavigation } from './HomeNavigation';
 import { ObservatoryTour } from './ObservatoryTour';
@@ -73,36 +73,24 @@ function Questions() {
 
 export function Home() {
   return <MkRoot kind="home">
-    <div id="top" className={s.page}>
-      <a href="#main" className="skip">Skip to content</a>
-      <HomeNavigation />
-      <main id="main">
-        <HomeHero>
-          <p>Radar checks five AI assistants every week. See who mentions you, find conversations to join and publish answers to your customers’ questions.</p>
-          <div className={s.actions}>
-            <HomeCheck />
-            <a className={s.secondary} href="#how">See how it works <Arrow /></a>
-          </div>
-          <small>Review your business profile before you sign up</small>
-        </HomeHero>
-        <ObservatoryTour />
-        <HomeFeatures />
-        <Platforms />
-        <Pricing />
-        <Questions />
-        <section id="begin" className={s.closing} aria-labelledby="end-t">
-          <div className={s.wrap}>
-            <span className={s.closingIcon} aria-hidden="true" />
-            <h2 id="end-t" className={s.heading}>Put yourself <em>on the radar.</em></h2>
-            <DomainForm id="dom-fin" light
-              note={`${PRICING.trialDays}-day trial, then $${PRICING.monthly}/month. We credit your $${PRICING.confirmation} payment toward the first month.`} />
-            <noscript>
-              <p>Enable JavaScript to analyze your website, or <a href="#how">see how Radar works</a>.</p>
-            </noscript>
-          </div>
-        </section>
-      </main>
-      <Footer bot />
-    </div>
+    <a href="#main" className="skip">Skip to content</a>
+    <HomeNavigation />
+    <main id="main">
+      <HomeHero>
+        <p>Radar checks five AI assistants every week. See who mentions you, find conversations to join and publish answers to your customers’ questions.</p>
+        <div className={s.actions}>
+          <HomeCheck />
+          <a className={s.secondary} href="#how">See how it works <Arrow /></a>
+        </div>
+        <small>Review your business profile before you sign up</small>
+      </HomeHero>
+      <ObservatoryTour />
+      <HomeFeatures />
+      <Platforms />
+      <Pricing />
+      <Questions />
+      <Closing />
+    </main>
+    <Footer bot />
   </MkRoot>;
 }

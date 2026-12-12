@@ -96,7 +96,7 @@ function HomeScope({ playing, ready, paused, reduced, setPaused }: ScopeProps) {
   }, [playing]);
 
   const { name, text, topic } = assistants[current];
-  return <div className={s.scope} role="group" aria-label="AI visibility. Choose an assistant." data-playing={playing}>
+  return <div className={s.scope} role="group" aria-label="AI visibility. Choose an assistant." aria-describedby="assistant-help" data-playing={playing}>
     <div className={s.dial}>
       <div className={s.glow} />
       <div className={s.sweep} />
@@ -104,7 +104,7 @@ function HomeScope({ playing, ready, paused, reduced, setPaused }: ScopeProps) {
       <div className={s.hub} aria-hidden="true" />
       {assistants.map((r,i) =>
         <button type="button" disabled={!ready} key={r.name} className={s.node} style={{ left: r.x+'%', top: r.y+'%' }} aria-label={r.name}
-          aria-pressed={current === i} onClick={() => { setCurrent(i); setPaused(true); }}>
+          aria-pressed={current === i} onClick={() => { setCurrent(i); setPaused(!paused || i !== current); }}>
           <BrandIcon k={r.name} s={38} />
         </button>)}
       <Schedule />
@@ -116,11 +116,9 @@ function HomeScope({ playing, ready, paused, reduced, setPaused }: ScopeProps) {
           <p>{text}</p>
         </div>
       </div>
-      <div className={s.caption}>
-        {!reduced && <button type="button" aria-label={paused ? 'Play headline and radar' : 'Pause headline and radar'} onClick={() => setPaused(!paused)}>
-          <svg width="13" height="13" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d={paused ? 'M3 1.5v11L12 7Z' : 'M3 2h3v10H3zm5 0h3v10H8z'} /></svg>
-        </button>}
-        Explore the assistants
+      <div id="assistant-help" className={s.caption}>
+        {paused && !reduced ? 'Select ' + name + ' again to resume' : 'Explore the assistants'}
+        {!paused && !reduced && <span className="sr">Select an assistant to pause the headline and radar.</span>}
       </div>
     </div>
   </div>;

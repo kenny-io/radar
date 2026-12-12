@@ -6,8 +6,7 @@
    - #gl/#fx/#labels → .fgl/.ffx/.flabels; html.nogl → .mk.nogl; keyframes are prefixed mk-;
    - html/body backgrounds use :has(.mk…) so they only apply while a marketing page is mounted.
    Rules the four pages never use (the older story/chapters layout, testimonials) were dropped. */
-html:has(.mk.home),body:has(.mk.home){background:#111318}
-html:has(.mk.fp),body:has(.mk.fp){background:#efeeeb}
+html:has(.mk),body:has(.mk){background:#fff}
 /* ── from prototype/home.css ── */
 .mk{--night:#111318;--paper:#faf9f6;--surface:#fff;--ink:#1b1e25;--ink2:#454a55;--mute:#62666f;--line:#e3e3e6;--line2:#eeeef0;--sig:#ed6018;--sig-ink:#b4440e;--ok:#17803d;--n-ink:#f3f4f6;--n-mute:#a3a8b3;--sans:var(--font-geist-sans),"Geist",ui-sans-serif,system-ui,-apple-system,sans-serif;--mono:var(--font-geist-mono),"Geist Mono",ui-monospace,Menlo,monospace;--ease:cubic-bezier(.2,.8,.2,1)}
 .mk *{box-sizing:border-box}
@@ -425,7 +424,6 @@ html:root:has(.mk){-webkit-text-size-adjust:100%;scroll-padding-top:72px;color-s
 .mk.fp .fp-more a:hover .go svg{transform:translateX(3px)}
 .mk.fp .faq-grid .pg-l{margin-top:12px}
 .mk.fp .end{background:var(--pg);padding-top:clamp(96px,11vw,150px)}
-.mk.fp .foot{background:#0b0b0d}
 /* mini visuals */
 .mk.fp .rl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .mk.fp .rl li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:12px;align-items:center;padding:9px 0;border-top:1px solid #ebe9e4;color:var(--mute);transition:color .3s}

@@ -56,7 +56,7 @@ function RankANewWebsite() { return <>
 <p>That’s not a reason to stop writing. It’s a reason to choose topics differently. The goal for the first months isn’t traffic from the biggest keywords. It’s a steady set of pages that rank for smaller, specific searches, and earn the trust that makes bigger ones possible later.</p>
 <h2 id="ceiling">Find your difficulty ceiling</h2>
 <p>Most keyword tools give each keyword a difficulty score from 0 to 100, estimated from how strong the pages currently ranking for it are. The scores are rough, and they vary between tools, but they’re useful for one decision: what to skip.</p>
-<p>Use difficulty as a planning estimate, not a Google score. The ceiling of 34 below is illustrative, not a threshold every new domain should use. Compare actual search results and your ability to provide a better answer before choosing a topic.</p>
+<p>Use difficulty as a planning estimate, not a Google score. This example uses a ceiling of 34. Choose a threshold that fits your own site. Compare actual search results and your ability to provide a better answer before choosing a topic.</p>
 <Figure2 />
 <p>Specific searches can be valuable when they match the problem you solve. Evaluate relevance and results rather than assuming a particular number of articles will produce a particular amount of traffic.</p>
 <h2 id="intent">Pick keywords with a buyer behind them</h2>

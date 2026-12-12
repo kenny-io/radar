@@ -1,5 +1,7 @@
 # Verification
 
+## Initial homepage pass
+
 Tested the integrated homepage on macOS with Node 22.18.0 and Chromium 156. Base 1e278322. SHA-256 of the sorted checksum manifest for changed, present files under src and public was `fcf0f47a77602fc97c6f4785defb83ea2cf45fbf7ef9f0aa4b6628a5ba584a5a`. The removed files were HomeStory.tsx and home-redesign.css. The optimized build ID was `nzyD_LCuyIh105ETWSIG_`.
 
 - `npm run typecheck -- --incremental false` and `npm run build` passed. The final build included type checking.
@@ -10,3 +12,16 @@ Tested the integrated homepage on macOS with Node 22.18.0 and Chromium 156. Base
 - The browser test initially assumed hover retained the resting gradient and inspected one long word during its entrance. It now measures the actual hover colors and waits for animations to finish. The real-time cycle and the controlled-clock regression test both passed.
 
 The tests intercepted /start after checking the cleaned domain. They did not create accounts, trigger provider requests, run billing, or exercise an authenticated session. The redirect for signed-in users is unchanged. Accessibility checks covered the public homepage only.
+
+## Public site extension
+
+The integrated release candidate used build `YXqG2UeQLSGBvx-TaXBhs`. The SHA-256 of the sorted manifest of the 87 added or modified files under src, public and scripts was `e58f7c912148d3f8ca506b203c6d27477bd3b1df6c1ee2730925079c0e705f06`.
+
+- `npm run seo:cards` regenerated all 18 share images. The metadata, discovery and email branding checks cover Fairspleet and the existing contact addresses.
+- `npm run build` and `npm run typecheck -- --incremental false` passed. All 120 tests across 13 files passed with `npm test -- src/features/marketing src/features/billing src/lib/seo.test.ts src/lib/marketing-posts.test.ts src/lib/visibilityCadenceCopy.test.ts src/server/services/lifecycle/templates.test.ts src/server/services/lifecycle/educationContent.test.ts`.
+- After building, run `npm run start -- --port 3980`. In another terminal run `node .factory/home-observatory/smoke.mjs` and `node .factory/home-observatory/site-smoke.mjs`. The scripts exercise the restored chart, all 12 words, the assistant selection hold and resume interaction, reduced motion, responsive feature forms, Undo, contents links and guest navigation.
+- Independent browser QA on the optimized site covered 18 page routes, seven discovery responses, 57 interaction cases, 23 content, hero and account checks, 50 article link cases, 48 policy anchor cases, 12 keyboard traversals and 36 rendered contrast checks. It found a clipped Undo action and inaccurate article section tracking. Both were corrected and retested. Timed-out development server checks were repeated against the production build.
+- Follow-up accessibility review put the Radar home link inside the account entry header and gave four named demos explicit group roles. The standalone hero pause button is gone. Selecting an assistant holds the motion and selecting it again resumes it.
+- The final build passed both smoke scripts and the independent browser suite. Axe reported zero violations over 42 scans of 21 routes at 320 and 1440 pixels. Color contrast still required manual review. A separate pixel check compared the rendered backgrounds with the text colors of 511 samples, with no failures. These automated results do not establish full accessibility conformance.
+
+These checks cover guest pages and locally rendered demos. They exclude live provider traffic, account creation, signed-in sessions, outgoing email and payments.

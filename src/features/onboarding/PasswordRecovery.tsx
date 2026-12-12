@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Btn, Field, Status } from '@/components/ui';
 import { api, ApiError } from '@/client/api';
 import { EMAIL_RE } from '@/lib/format';
-import { AuthShell } from './Signup';
+import { EntryShell } from './EntryShell';
 
 export function PasswordRecovery({ mode }: { mode: 'request' | 'reset' }) {
   const reset = mode === 'reset';
@@ -65,7 +65,7 @@ export function PasswordRecovery({ mode }: { mode: 'request' | 'reset' }) {
     }
   };
 
-  return <AuthShell energy={.2} art={<><span style={{ fontSize: 'clamp(32px,4.4vw,56px)', lineHeight: 1.02, fontWeight: 600, letterSpacing: '-0.045em' }}>A fresh way back in.</span><span style={{ color: 'var(--ink2)', marginTop: 14, fontSize: 15 }}>Keep your account secure and return to your next steps.</span></>}>
+  return <EntryShell>
     <form className="col enter" style={{ gap: 18, maxWidth: 380, width: '100%', margin: '0 auto', position: 'relative' }} onSubmit={submit} noValidate>
       <div className="col" style={{ gap: 8 }}><h1 className="h1">{done ? reset ? 'Password updated' : 'Check your email' : reset ? 'Reset your password' : 'Forgot your password?'}</h1>
         <p className="sub">{done
@@ -83,5 +83,5 @@ export function PasswordRecovery({ mode }: { mode: 'request' | 'reset' }) {
       <a href="/signin" className="small" style={{ textAlign: 'center' }}>Back to sign in</a>
       <p className="xs sub" style={{ textAlign: 'center' }}>Need help? <a href="mailto:support@thally.io">Contact support</a></p>
     </form>
-  </AuthShell>;
+  </EntryShell>;
 }

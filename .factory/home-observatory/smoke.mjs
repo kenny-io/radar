@@ -162,10 +162,15 @@ try {
   }
   assert.equal(terms.size, 12);
   for (const term of ['brand', 'product', 'tool', 'CRM', 'company']) assert(terms.has(term));
-  await motion.getByRole('button', { name: 'Pause headline and radar' }).press('Space');
+  assert.equal(await motion.locator('button[aria-label$="headline and radar"]').count(), 0);
+  const assistant = motion.getByRole('button', { name: 'Claude', exact: true });
+  await assistant.press('Space');
+  await motion.locator('[data-playing="false"]').waitFor();
   const paused = await word.textContent();
   await motion.clock.fastForward(5600);
   assert.equal(await word.textContent(), paused);
+  await assistant.press('Space');
+  await motion.locator('[data-playing="true"]').waitFor();
   await motion.close();
   console.log('rotation and pause passed');
 
@@ -173,7 +178,7 @@ try {
   await staticPage.goto(origin);
   assert.equal(await staticPage.locator('#hero-t [data-word]').textContent(), 'brand');
   assert(await staticPage.locator('#begin form').isHidden());
-  await staticPage.locator('#begin a[href="#how"]').click();
+  await staticPage.locator('#begin a[href="/#how"]').click();
   await staticPage.locator('#how nav a[href="#join"]').click();
   assert(await staticPage.locator('#tour-join').isVisible());
   console.log('no-JS fallback passed');

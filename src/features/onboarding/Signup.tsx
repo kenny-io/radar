@@ -1,10 +1,10 @@
 'use client';
-// Port of Signup (prototype/radar-onboarding.jsx). Sign in (mode="signin") is not designed — built from the same parts (DIVERGENCES #5).
 // `pending` (UPDATE-2026-10-25 §4, AC-S2): a guest with a saved Business Profile sees "Save your Business Profile".
 // The server decides where the account lands (AuthResult.next): onboarding, the trial page, an invite, or the app.
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Btn, Field, Icon, LogoTile, Mark, Status } from '@/components/ui';
+import { EntryShell } from './EntryShell';
 import { GoogleButton } from '@/components/brand';
 import { RadarField } from '@/components/RadarField';
 import { api, ApiError } from '@/client/api';
@@ -53,12 +53,12 @@ export function Signup({ mode = 'signup', pending = null, turnstileRequired, tur
   const google = () => { if (!mounted || busy) return; setBusy(true); window.location.href = '/api/auth/google/start?next=' + encodeURIComponent(next); };
   const hint = (k: string) => err[k] && <span role="alert" style={{ color: 'var(--bad)' }}>{err[k]}</span>;
   const q = rawNext ? '?next=' + encodeURIComponent(next) : '';
-  return <AuthShell energy={.35} art={<><span style={{ fontSize: 'clamp(32px,4.4vw,56px)', lineHeight: 1.02, fontWeight: 600, letterSpacing: '-0.045em', textWrap: 'balance' } as React.CSSProperties}>Be found by the people looking for you.</span><span style={{ color: 'var(--ink2)', marginTop: 14, fontSize: 15 }}>Search and social marketing that runs on what makes your business yours.</span></>}>
+  return <EntryShell>
     {verification ? <VerificationRequest turnstileRequired={turnstileRequired} turnstileSiteKey={turnstileSiteKey} devStubs={devStubs} initialEmail={f.email} initialSent={verification === 'sent'} next={safeNext} hasDraft={!!pending} /> : <form className="col enter" style={{ gap: 18, maxWidth: 380, width: '100%', minWidth: 0, margin: '0 auto', position: 'relative' }} onSubmit={submit} noValidate aria-busy={busy}>
       {pending && <BackLink href="/start" />}
       {signin
         ? <div className="col" style={{ gap: 6, marginBottom: 6 }}><h1 className="h1">Sign in</h1></div>
-        : <div className="col" style={{ gap: 6, marginBottom: 6 }}><h1 className="h1">{pending ? 'Save your Business Profile' : 'Create your account'}</h1><p className="sub">{pending ? <>Create an account to keep <span style={{ color: 'var(--ink)', fontWeight: 500 }}>{pending.name}</span> and open your dashboard.</> : 'Set up your Business Profile, then start your 3-day free trial.'}</p></div>}
+        : <div className="col" style={{ gap: 6, marginBottom: 6 }}><h1 className="h1">{pending ? 'Save your Business Profile' : 'Create your account'}</h1><p className="sub">{pending ? <>Create an account to keep <span style={{ color: 'var(--ink)', fontWeight: 500 }}>{pending.name}</span> and open your dashboard.</> : 'Set up your business profile, then start your 3‑day trial.'}</p></div>}
       {pending && !signin && <div className="row" style={{ gap: 12, padding: '12px 14px', borderRadius: 14, background: 'var(--surface)', boxShadow: '0 0 0 1px var(--line)' }}><LogoTile brand={pending.brand} s={34} /><span className="col grow" style={{ minWidth: 0, lineHeight: 1.3 }}><span className="small trunc" style={{ fontWeight: 500 }}>{pending.name}</span><span className="xs sub trunc">{pending.domain}</span></span><Status tone="ok">Ready</Status></div>}
       {err.form && <p className="small" role="alert" style={{ color: 'var(--bad)' }}>{err.form}</p>}
       <GoogleButton onClick={google} disabled={!mounted || busy}>Continue with Google</GoogleButton>
@@ -77,7 +77,7 @@ export function Signup({ mode = 'signup', pending = null, turnstileRequired, tur
         ? <><a href="/privacy" style={{ color: 'inherit' }}>Privacy</a> · <a href="/terms" style={{ color: 'inherit' }}>Terms</a></>
         : <>By creating an account or continuing with Google, you agree to the <a href="/terms" style={{ color: 'inherit' }}>Terms</a> and acknowledge the <a href="/privacy" style={{ color: 'inherit' }}>Privacy Policy</a>.</>}</p>
     </form>}
-  </AuthShell>;
+  </EntryShell>;
 }
 
 /** "Back to your profile" (small, --sub, back icon). A full navigation: the destination's server guard resumes the Save step. */
