@@ -20,7 +20,7 @@ export function Closing({ headline }: { headline?: React.ReactNode } = {}) {
 export function Footer({ bot: _bot }: { bot?: boolean }) {
   return <footer className="foot">
     <div className="wrap foot-g">
-      <div className="foot-b"><span className="brand"><RadarMark s={18} />Radar</span><p className="foot-c">A product of <a href="https://thally.io">Thally</a>. Product images show illustrative data.</p></div>
+      <div className="foot-b"><span className="brand"><RadarMark s={18} />Radar</span><p className="foot-c">A product of <a href="https://thally.io">Thally</a>.</p></div>
       <nav className="foot-col" aria-label="Features"><p>Features</p>{FEATURE_LINKS.map(item => <Link key={item.href} href={item.href}>{item.name}</Link>)}</nav>
       <nav className="foot-col" aria-label="Resources"><p>Resources</p><Link href="/blog">Blog</Link><Link href="/#pricing">Pricing</Link><Link href="/#faq">Questions</Link></nav>
       <nav className="foot-col" aria-label="Company"><p>Company</p><a href="/signin">Sign in</a><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/bot">RadarBot</Link></nav>

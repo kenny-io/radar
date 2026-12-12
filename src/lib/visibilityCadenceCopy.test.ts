@@ -14,11 +14,18 @@ const source = (file: string) => readFileSync(fileURLToPath(new URL('../' + file
 
 describe('AI Visibility cadence copy says weekly', () => {
   it('marketing pages: the home page, its story section and the AI visibility page', () => {
-    const home = source('features/marketing/Home.tsx'), story = source('features/marketing/HomeStory.tsx'), page = source('features/marketing/AiVisibility.tsx');
-    for (const s of ['Checked every week across five', 'Weekly checks across ChatGPT, Perplexity, Gemini, Claude and Grok.', 'Radar checks five assistants every week and turns every gap into a topic.', 'Yes. Radar checks your prompts every week across ChatGPT, Perplexity, Gemini, Claude and Grok,']) expect(home).toContain(s);
-    expect(story).toContain('Every week, Radar asks five assistants what your customers ask, and shows where you stand.');
+    const home = source('features/marketing/Home.tsx');
+    const story = source('features/marketing/ObservatoryTour.tsx');
+    const scope = source('features/marketing/HomeScope.tsx');
+    const faq = source('features/marketing/home-faq.ts');
+    const page = source('features/marketing/AiVisibility.tsx');
+    expect(home).toContain('Radar checks five AI assistants every week.');
+    expect(home).toContain('Weekly AI checks and search performance');
+    expect(story).toContain('Checked every week');
+    expect(scope).toContain('<strong>Weekly</strong>');
+    expect(faq).toContain('Radar checks your prompts every week across ChatGPT, Perplexity, Gemini, Claude and Grok.');
     for (const s of ['Every week, Radar asks ChatGPT, Perplexity, Gemini, Claude and Grok the questions your customers ask,', '<span className="fv">Every week</span>', 'Five assistants answer, every week.', 'For each assistant, every week.', 'Once a week. Collect now runs a check on demand.']) expect(page).toContain(s);
-    for (const [name, text] of [['Home.tsx', home], ['HomeStory.tsx', story], ['AiVisibility.tsx', page]]) expect([name, NIGHT.test(text)]).toEqual([name, false]);
+    for (const [name, text] of [['Home.tsx', home], ['ObservatoryTour.tsx', story], ['HomeScope.tsx', scope], ['home-faq.ts', faq], ['HomeFeatures.tsx', source('features/marketing/HomeFeatures.tsx')], ['AiVisibility.tsx', page]]) expect([name, NIGHT.test(text)]).toEqual([name, false]);
   });
 
   it('page metadata and social card text, and the blog call to action', () => {

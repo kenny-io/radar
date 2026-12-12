@@ -6,7 +6,7 @@ import { Home } from '@/features/marketing/Home';
 
 export const dynamic = 'force-dynamic';
 export const metadata = metadataFor('/');
-export const viewport: Viewport = { themeColor: '#111318', colorScheme: 'light' };
+export const viewport: Viewport = { themeColor: '#ffffff', colorScheme: 'light' };
 
 // Signed-in users go straight to the app (D3); everyone else sees the marketing home. A failed session lookup still
 // renders the public page (as the root layout does).

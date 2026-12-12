@@ -1,0 +1,31 @@
+.line, .heading em { white-space: nowrap; }
+.line, .line span { display: inline-block; }
+.line [data-word] { position: relative; isolation: isolate; }
+.line [data-word]::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline: -.035em;
+  bottom: .055em;
+  height: .125em;
+  background: var(--sig);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 12' preserveAspectRatio='none'%3E%3Cpath d='M2 9C55 1 159-3 233 4Q245 6 236 8C161 5 86 6 6 12Q-3 12 2 9Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+@media (forced-colors: active) {
+  .line [data-word] { text-decoration: underline; text-underline-offset: .08em; }
+  .line [data-word]::after { display: none; }
+}
+.line [data-word="company"] { letter-spacing: -.05em; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .enter { animation: enter 350ms var(--ease) backwards; }
+}
+
+/* Let the centered line move in from the edge before the longer words appear. */
+@media (max-width: 840px) {
+  .enter { animation-delay: 64ms; }
+}
+
+@keyframes enter {
+  from { transform: translateY(-.16em); opacity: 0; }
+}

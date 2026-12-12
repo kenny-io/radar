@@ -80,7 +80,7 @@ export function Nav() {
 
 /** Website field → /start?domain={cleaned} (UPDATE-2026-10-25 §2). Never prefilled. Invalid input swaps the note for the hint and
  *  refocuses; the next keystroke restores the note. */
-export function DomainForm({ id, light }: { id: string; light?: boolean }) {
+export function DomainForm({ id, light, note = SITE_NOTE }: { id: string; light?: boolean; note?: string }) {
   const { value, setValue, field } = useMk(); const input = useRef<HTMLInputElement>(null); const [err, setErr] = useState(false);
   return <>
     <form className={light ? 'dom lt' : 'dom'} noValidate onSubmit={e => {
@@ -90,9 +90,10 @@ export function DomainForm({ id, light }: { id: string; light?: boolean }) {
     }}>
       <label className="sr" htmlFor={id}>Your website</label><span className="pre" aria-hidden="true">https://</span>
       <input ref={input} id={id} name="domain" type="text" inputMode="url" autoComplete="url" autoCapitalize="off" spellCheck={false} placeholder="yourcompany.com" value={value}
+        aria-describedby={id + '-note'} aria-invalid={err} required
         onChange={e => { const v = e.target.value; setValue(v); field.current?.setName(cleanSite(v)); if (err) setErr(false); field.current?.kick(); }} />
       <button className={light ? 'mbtn mbtn-k' : 'mbtn mbtn-solid'} type="submit">Analyze website</button>
     </form>
-    <p className={err ? 'dom-note err' : 'dom-note'} aria-live="polite">{err ? SITE_ERROR : SITE_NOTE}</p>
+    <p id={id + '-note'} className={err ? 'dom-note err' : 'dom-note'} aria-live="polite">{err ? SITE_ERROR : note}</p>
   </>;
 }
