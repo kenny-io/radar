@@ -77,7 +77,7 @@ export function Home() {
     <HomeNavigation />
     <main id="main">
       <HomeHero>
-        <p>Radar helps solo founders reach their first customers through Google Search and AI recommendations, without a marketing team or ad budget.</p>
+        <p>Radar helps founders and early products reach their first customers through Google Search and AI recommendations, without a marketing team or ad budget.</p>
         <div className={s.actions}>
           <HomeCheck />
           <a className={s.secondary} href="#how">See how it works <Arrow /></a>

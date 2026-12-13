@@ -49,9 +49,7 @@ try {
     assert.match(copy, /Checked every week/);
     const hero = page.locator('section[aria-labelledby="hero-t"]');
     const intro = await hero.locator('h1 + p').innerText();
-    assert.match(intro, /solo founders reach their first customers/);
-    assert.match(intro, /Google Search and AI recommendations/);
-    assert.match(intro, /without a marketing team or ad budget/);
+    assert.equal(intro, 'Radar helps founders and early products reach their first customers through Google Search and AI recommendations, without a marketing team or ad budget.');
     assert.doesNotMatch(await hero.textContent(), /customer questions|your customers|sales calls/i);
     assert.doesNotMatch(await hero.innerText(), /weekly|AI visibility checks/i);
     const bars = await page.locator('footer .brand rect').evaluateAll(els => els.map(el => getComputedStyle(el).fill));
