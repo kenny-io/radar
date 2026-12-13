@@ -26,7 +26,8 @@ describe('AI Visibility cadence copy says weekly', () => {
       expect(text).not.toMatch(/daily (?:AI |visibility )?checks?|checks? (?:daily|every day|once a day)/i);
     }
     expect(faq).toContain('Radar checks your prompts every week across ChatGPT, Perplexity, Gemini, Claude and Grok.');
-    for (const s of ['Every week, Radar asks ChatGPT, Perplexity, Gemini, Claude and Grok the questions your customers ask,', '<span className="fv">Every week</span>', 'Five assistants answer, every week.', 'For each assistant, every week.', 'Once a week. Collect now runs a check on demand.']) expect(page).toContain(s);
+    expect(page).toContain('Every week, Radar asks ChatGPT, Perplexity, Gemini, Claude and Grok the questions your customers ask,');
+    expect(page).toContain('Once a week. Collect now runs a check on demand.');
     for (const [name, text] of [['Home.tsx', home], ['ObservatoryTour.tsx', story], ['HomeScope.tsx', scope], ['home-faq.ts', faq], ['HomeFeatures.tsx', source('features/marketing/HomeFeatures.tsx')], ['AiVisibility.tsx', page]]) expect([name, NIGHT.test(text)]).toEqual([name, false]);
   });
 

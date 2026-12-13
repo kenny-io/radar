@@ -39,9 +39,33 @@ try {
     for (const path of features) {
       await visit(path);
       const form = page.locator('#dom-hero');
+      assert(await page.locator('main a[href="/signup"]:visible').first().isVisible(), path);
+      await form.fill('invalid');
+      await page.locator('form').filter({ has: form }).getByRole('button', { name: 'Analyze website' }).click();
+      assert.equal(await form.getAttribute('aria-invalid'), 'true', path);
       await form.fill('example.com');
       assert.equal(await page.locator('#dom-fin').inputValue(), 'example.com');
-      if (path === '/features/backlinks') {
+      if (path === '/features/ai-visibility') {
+        await page.getByRole('tab', { name: 'ChatGPT' }).press('End');
+        assert.match(await page.locator('#ai-res').innerText(), /Not mentioned/);
+      } else if (path === '/features/performance') {
+        await page.getByRole('tab', { name: /Clicks/ }).press('ArrowDown');
+        const cursor = page.getByRole('slider', { name: /impressions/ });
+        await cursor.press('End');
+        assert.match(await cursor.getAttribute('aria-valuetext'), /Nov 2/);
+        await page.getByRole('button', { name: /How to estimate design projects/ }).click();
+        assert.match(await page.locator('#edit-preview').innerText(), /Write a new article/);
+      } else if (path === '/features/daily-brief') {
+        await page.getByRole('button', { name: 'Skip', exact: true }).click();
+        assert.match(await page.getByRole('group', { name: 'Select a thread' }).innerText(), /Skipped/);
+        await page.getByRole('button', { name: 'Undo' }).press('Enter');
+      } else if (path === '/features/organic-search') {
+        await page.getByRole('button', { name: 'Approve topic' }).click();
+        await page.getByRole('button', { name: 'Undo approval' }).press('Enter');
+      } else if (path === '/features/social-marketing') {
+        await page.getByRole('tab', { name: 'Reddit' }).click();
+        assert.match(await page.locator('#sx-panel').innerText(), /Disclosure/);
+      } else if (path === '/features/backlinks') {
         await page.getByRole('button', { name: 'Approve', exact: true }).click();
         const undo = page.getByRole('button', { name: 'Undo', exact: true });
         assert(await undo.evaluate(el => el.getBoundingClientRect().right <= innerWidth));

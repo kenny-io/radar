@@ -16,3 +16,13 @@ Work started from main at 1e278322. The feature record covers the approved visua
 - Q7 verified · independent QA · S1–S6 · tested desktop and phone layouts, content, links, forms, keyboard operation and demos on the optimized site.
 
 Review the draft against main. Signed-in workflows, billing logic and deployment are outside the scope of this change.
+
+## Feature page design pass
+
+- A9 verified · architecture · F1–F5 · identified the six workflows and shared route, domain form and accessibility contracts.
+- E9 verified · engineering · F3 · implemented the editorial calendar, keyword control and social post studio.
+- E10 verified · engineering · F2 · implemented the morning thread list, reply editor and linked article approval.
+- P9 verified · PM · F1–F5 · reviewed the signed-in local product, implemented the assistant comparison and interactive trends, integrated the six routes and extended the smoke test.
+- Q9 verified · independent QA · F4–F5 · reproduced issues, retested fixes and provided browser coverage for the production pass.
+
+Based on ba0b0ca0. The optimized build and integration results are in verification.md. The draft PR remains open for review.

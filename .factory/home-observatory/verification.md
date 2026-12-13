@@ -29,3 +29,14 @@ These checks cover guest pages and locally rendered demos. They exclude live pro
 ## Hero refinement
 
 Build `URC4wertjL6af1erhn5X-` passed all 120 focused tests and both browser smoke scripts. Assistant details now open on selection and clear on reselection. The rest state has no schedule card. The five logos and selected detail panel stayed clear of each other at 12 viewport widths from 320 to 1440 pixels. Axe found no violations in the resting or selected hero at 320, 390, 1163 and 1440 pixels. The rendered contrast check passed for 24 samples across four widths, including the new text link on hover.
+
+## Distinct feature layouts
+
+Reviewed the dashboard and six workflows using the repository's Fieldnote fixture with a disposable local Postgres database and stubbed integrations. Populated product captures complement the initial account states. All public demos run locally. The temporary development server and database were stopped after review.
+
+On top of ba0b0ca0 the SHA-256 of the sorted manifest of the 21 added or changed source files is `499adf6fc77d4cf17c16452abb87d41c4d318c3f302bb3da17d18b2ad6ad54b6`. FeatureHero.tsx and new-feature-demos.tsx were removed. Optimized build `jN_ka3x03VMFXcvlqpTO0` prerendered all six features.
+
+- Type checking, production build and all 120 focused tests passed with the commands above.
+- Both browser smoke scripts passed against the optimized build. The expanded site smoke test checks each demo, local form validation and trial links. An ambiguous test selector originally matched both analysis forms. The test now scopes the button to the form under test.
+- The independent browser suite found a decorative layer intercepting clicks, two missing trial links, hidden mobile thread statuses, clipped chart tooltips and inactive controls with scripting off. These were fixed and retested.
+- All 128 production browser checks passed across layouts, interactions, fallback rendering, accessibility and chart navigation. Coverage included 12 axe scans and 12 keyboard traversals. The suite intercepted 24 analysis handoffs locally. The focused keyboard and automated checks do not establish full accessibility conformance.

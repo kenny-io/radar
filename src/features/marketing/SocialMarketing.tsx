@@ -1,26 +1,66 @@
-import { FeatureHero } from './FeatureHero';
+import Link from 'next/link';
+import { FeatureForm, FurtherReading } from './FeatureParts';
 import { MkRoot, Nav } from './MkRoot';
 import { Closing, Footer } from './parts';
-import { SocialMarketingDemo } from './new-feature-demos';
+import { SocialStudio } from './SocialStudio';
+import s from './SocialStudio.module.css';
 
 export function SocialMarketing() {
-  return <MkRoot kind="fp"><a className="skip" href="#main">Skip to content</a><Nav />
-<main id="main" className="feature-page">
-<FeatureHero
-      feature="Social marketing"
-      title={<>One idea, <em>five platforms.</em></>}
-      description="Turn an idea, link or article into posts and visuals tailored to LinkedIn, X, Facebook, Reddit and Quora. Keep your voice across all five."
-    >
-      <SocialMarketingDemo />
-    </FeatureHero>
-<section aria-label="At a glance"><div className="wrap"><ul className="fp-facts rv"><li><span className="fv">5 platforms</span><span className="fd">Each post written for how that platform reads.</span></li><li><span className="fv">5 image styles</span><span className="fd">Photography, illustration, branded graphic, infographic, or your own direction.</span></li><li><span className="fv">Your brand</span><span className="fd">Logo, colors and voice from your Business Profile.</span></li></ul></div></section>
-<section className="pg-sec" aria-labelledby="why-t"><div className="wrap"><div className="pg-head rv"><h2 className="pg-t" id="why-t">Why posting everywhere feels like a second job</h2><p className="pg-l">The writing is the easy part. Adapting it five times isn’t.</p></div><div className="fp-why"><article className="bc rv"><h3 className="bt3">Every platform reads differently.</h3><p className="bd">A LinkedIn post, a tweet and a Reddit answer need different lengths, tones and openings.</p></article><article className="bc rv"><h3 className="bt3">Visuals take longer than words.</h3><p className="bd">Each platform wants its own image size, and a design tool is one more thing to learn.</p></article><article className="bc rv"><h3 className="bt3">Off-brand posts cost trust.</h3><p className="bd">A post that doesn’t look or sound like you is easy to scroll past.</p></article></div></div></section>
-<section className="pg-sec" aria-labelledby="how-t"><div className="wrap"><div className="pg-head rv"><h2 className="pg-t" id="how-t">From idea to post pack</h2><a className="mbtn mbtn-k" href="/signup">Start 3-day trial</a></div><div className="fp-steps"><article className="bc rv"><div className="sv" aria-hidden="true"><div className="gap"><div className="q"><b style={{"fontWeight":"500"} as React.CSSProperties}>Why most freelancers undercharge</b><p style={{"fontSize":"12px","marginTop":"2px"} as React.CSSProperties}>“freelance design rates” · 6,600 searches a month · not ranking</p></div><div className="q"><b style={{"fontWeight":"500"} as React.CSSProperties}>Time tracking for designers</b><p style={{"fontSize":"12px","marginTop":"2px"} as React.CSSProperties}>position 9.4 · 18.2k impressions</p></div><p style={{"fontSize":"12.5px"} as React.CSSProperties}>Ranked by search impact</p></div></div><p className="sn">01</p><h3 className="bt3">Start from anything.</h3><p className="bd">An idea, an article URL, a Radar article, or ideas Radar suggests from your search data.</p></article><article className="bc rv"><div className="sv" aria-hidden="true"><ul className="cn"><li><b>LinkedIn</b><span className="st ok"><i className="dot"></i>Included</span></li><li><b>X</b><span className="st ok"><i className="dot"></i>Included</span></li><li><b>Reddit</b><span className="st ok"><i className="dot"></i>Included</span></li><li><b>Facebook</b><span className="st off">Off</span></li><li><b>Quora</b><span className="st off">Off</span></li></ul><p className="cn-n">Image style · Branded graphic</p></div><p className="sn">02</p><h3 className="bt3">Pick platforms and a look.</h3><p className="bd">Choose where it goes and an image style. Your logo, colors and voice are applied automatically.</p></article><article className="bc rv"><div className="sv" aria-hidden="true"><ul className="cn ll"><li><span><b>LinkedIn</b><small>Fri, Nov 6 · 9:00 AM</small></span><span className="st ok"><i className="dot"></i>Scheduled</span></li><li><span><b>X</b><small>Fri, Nov 6 · 12:30 PM</small></span><span className="st ok"><i className="dot"></i>Scheduled</span></li><li><span><b>Reddit</b><small>r/freelance</small></span><span className="st mute">Copy and paste</span></li></ul></div><p className="sn">03</p><h3 className="bt3">Copy, post or schedule.</h3><p className="bd">Where enabled in your workspace, schedule X and LinkedIn from Radar once they’re connected. Everything else is a copy and a download away.</p></article></div></div></section>
-<section className="pg-sec" aria-labelledby="shot-t"><div className="wrap"><div className="pg-head rv"><h2 className="pg-t" id="shot-t">A pack, ready to go.</h2><p className="pg-l">Every platform’s copy and visual, side by side, editable before anything goes out.</p></div><figure className="fp-frame rv"><img src="/marketing/shots/p-social.webp" width="2000" height="1444" loading="lazy" decoding="async" alt="A social pack in Radar: a LinkedIn preview with editable text and an on-brand visual, and a panel to post now or schedule." /></figure><p className="pg-cap">Social Marketing demo · Edit your post and choose when it goes live.</p></div></section>
-<section className="pg-sec" aria-labelledby="spec-t"><div className="wrap"><div className="pg-head rv"><h2 className="pg-t" id="spec-t">Inside every pack</h2></div><ul className="fp-spec"><li className="rv"><b>Sources</b><span>An idea, an article URL, a Radar article, or suggested ideas ranked by search impact.</span></li><li className="rv"><b>Platforms</b><span>LinkedIn, X, Facebook, Reddit and Quora, each with its own tone and length.</span></li><li className="rv"><b>Image sizes</b><span>1.91:1 for LinkedIn, Facebook and Quora. 16:9 for X. 4:3 for Reddit.</span></li><li className="rv"><b>Checks</b><span>Character and image limits are checked before posting: 280 and 4 on X, 3,000 and 9 on LinkedIn.</span></li><li className="rv"><b>Scheduling</b><span>Any day in the next two weeks, in 30-minute steps, in your time zone.</span></li><li className="rv"><b>Schedule all</b><span>One day for the whole pack, staggered per platform or all at once.</span></li><li className="rv"><b>Automatic</b><span>Optional. New packs daily or Monday, Wednesday and Friday, saved to your library.</span></li><li className="rv"><b>Download all</b><span>All the copy as text, plus one image per platform.</span></li></ul></div></section>
-<section className="pg-sec" aria-labelledby="pr-t"><div className="wrap"><div className="pg-head rv"><h2 className="pg-t" id="pr-t">Sounds like you. Looks like you.</h2></div><div className="vals"><article className="bc rv"><h3 className="bt3">Your voice, from day one.</h3><p className="bd">Packs draft from the voice in your Business Profile, and every word stays editable.</p></article><article className="bc rv"><h3 className="bt3">Review first, or opt in to scheduling.</h3><p className="bd">Review posts before choosing Post now or Schedule. Automatic generation can save packs to your library, or schedule supported channels when you explicitly enable that option.</p></article><article className="bc rv"><h3 className="bt3">Right for each community.</h3><p className="bd">Reddit posts lead with help and disclose who you are. No hard sell, anywhere.</p></article></div></div></section>
-<section className="pg-sec" id="faq" aria-labelledby="faq-t"><div className="wrap faq-grid"><div className="faq-side rv"><h2 className="pg-t" id="faq-t">Common <em>questions.</em></h2><p className="pg-l">More answers on the <a href="/#faq">Radar home page</a>.</p></div><div className="faq"><details><summary>Does Radar post to social media for me?</summary><p>For X and LinkedIn, once you connect them. Posting and scheduling is rolling out to an opt-in group first. Facebook, Reddit and Quora are copy and paste.</p></details><details><summary>Can I edit posts before they go out?</summary><p>Yes. Every post and visual is editable. Edits to a scheduled post are included until it sends.</p></details><details><summary>Can it turn my blog posts into social posts?</summary><p>Yes. Paste an article URL, or pick any article Radar wrote for you.</p></details><details><summary>Which image styles are there?</summary><p>Photography, illustration, branded graphic and infographic, or describe your own direction.</p></details><details><summary>Can Radar create packs automatically?</summary><p>Yes, if you turn it on. Choose daily or Monday, Wednesday and Friday, and a time. Save to library keeps new packs for review. Where publishing is enabled, Schedule posts queues supported channels for the next day without another approval.</p></details><details><summary>Can I post as my company page?</summary><p>Yes. Connect a LinkedIn page alongside your profile and choose which one each post goes out as.</p></details></div></div></section>
-<section className="pg-sec" aria-labelledby="more-t"><div className="wrap"><div className="pg-head rv"><h2 className="pg-t" id="more-t">More ways to <em>get found.</em></h2></div><div className="fp-more three"><a className="bc rv" href="/features/daily-brief"><p className="bk">Daily Brief</p><h3 className="bt2">Be there when people ask.</h3><span className="go">Learn more<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"></path></svg></span></a><a className="bc rv" href="/features/organic-search"><p className="bk">Organic search</p><h3 className="bt2">Found without a famous name.</h3><span className="go">Learn more<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"></path></svg></span></a><a className="bc rv" href="/blog/reddit-without-getting-banned"><p className="bk">Guide</p><h3 className="bt2">How to market on Reddit without getting banned.</h3><span className="go">Read the guide<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"></path></svg></span></a></div></div></section>
+  return <MkRoot kind="fp">
+    <a className="skip" href="#main">Skip to content</a><Nav />
+    <main id="main" className="feature-page">
+      <section className={s.intro} aria-labelledby="hero-t">
+        <div className={'fp-lead ' + s.head}>
+          <p className="crumb"><Link href="/#features">Features</Link> / <b>Social marketing</b></p>
+          <h1 id="hero-t">One article. <em>Five social posts.</em></h1>
+          <p>See how Radar turns a guide to tracking billable hours into a different caption and visual for each platform.</p>
+        </div>
+        <SocialStudio />
+        <div className={'fp-lead ' + s.form}>
+          <h2>Try it with <em>your site.</em></h2>
+          <FeatureForm />
+        </div>
+      </section>
+      <section className={s.workflow} aria-labelledby="how-t">
+        <header>
+          <h2 id="how-t">Make every post <em>your own.</em></h2>
+          <p>Start with an idea, paste a link or pick an article Radar wrote for you. If you need inspiration, Radar ranks suggestions by their potential search impact.</p>
+        </header>
+        <figure>
+          <img src="/marketing/shots/p-social.webp" width="2000" height="1444" loading="lazy" decoding="async"
+            alt="A LinkedIn draft in Radar with editable text, a custom visual and a panel to post now or schedule." />
+          <figcaption>Social marketing demo · Edit a post before it goes live</figcaption>
+        </figure>
+        <div className={s.notes}>
+          <div>
+            <h3>Set the art direction.</h3>
+            <p>Radar draws on your logo, colors and voice from your Business Profile. Pick photography, illustration, a branded graphic, an infographic or describe your own style.</p>
+            <p>Images fit each feed. LinkedIn, Facebook and Quora get 1.91:1, X gets 16:9 and Reddit gets 4:3.</p>
+          </div>
+          <div>
+            <h3>Review the details.</h3>
+            <p>Edit every word and visual. Reddit drafts lead with advice and disclose your connection to the product.</p>
+            <p>Before publishing, Radar checks for up to 280 characters and four images on X, or 3,000 characters and nine images on LinkedIn.</p>
+          </div>
+        </div>
+      </section>
+      <section className={s.delivery} aria-labelledby="spec-t">
+        <div>
+          <h2 id="spec-t">Ready to <em>share?</em></h2>
+          <a className="mbtn mbtn-k" href="/signup">Start 3-day trial</a>
+        </div>
+        <div>
+          <h3>Save the whole pack</h3>
+          <p>Download all five captions as text, plus one image per platform. For Facebook, Reddit and Quora, copy the post and share it yourself.</p>
+          <h3>Schedule LinkedIn and X</h3>
+          <p>Publishing is rolling out to an opt-in group. Connect an account to post now or schedule up to two weeks ahead, in 30-minute steps in your time zone. Schedule both channels together or stagger them on the same day.</p>
+        </div>
+      </section>
+<section className="pg-sec" id="faq" aria-labelledby="faq-t"><div className="wrap faq-grid"><div className="faq-side rv"><h2 className="pg-t" id="faq-t">Social marketing <em>questions.</em></h2><p className="pg-l">More answers on the <a href="/#faq">Radar home page</a>.</p></div><div className="faq"><details><summary>Does Radar post to social media for me?</summary><p>For X and LinkedIn, once you connect them. Posting and scheduling is rolling out to an opt-in group first. Facebook, Reddit and Quora are copy and paste.</p></details><details><summary>Can I edit posts before they go out?</summary><p>Yes. Every post and visual is editable. Edits to a scheduled post are included until it sends.</p></details><details><summary>Can it turn my blog posts into social posts?</summary><p>Yes. Paste an article URL, or pick any article Radar wrote for you.</p></details><details><summary>Which image styles are there?</summary><p>Photography, illustration, branded graphic and infographic, or describe your own direction.</p></details><details><summary>Can Radar create packs automatically?</summary><p>Yes, if you turn it on. Choose daily or Monday, Wednesday and Friday, and a time. Save to library keeps new packs for review. Where publishing is enabled, Schedule posts queues supported channels for the next day without another approval.</p></details><details><summary>Can I post as my company page?</summary><p>Yes. Connect a LinkedIn page alongside your profile and choose which one each post goes out as.</p></details></div></div></section>
+      <FurtherReading guide="reddit-without-getting-banned" links={[
+        ['/features/daily-brief', 'Find conversations worth joining'],
+        ['/features/organic-search', 'Turn search queries into articles'],
+      ]} />
 <Closing />
 </main>
 <Footer /></MkRoot>;
