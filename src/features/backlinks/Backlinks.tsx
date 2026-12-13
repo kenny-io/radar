@@ -2,7 +2,7 @@
 // Backlinks network — port of prototype/radar-backlinks.jsx. Real proposals, decisions, live links and preferences.
 import React, { useState } from 'react';
 import { useApp } from '@/client/app';
-import { Btn, Empty, Field, Modal, PageHead, Seg, Status, Tabs, Toggle } from '@/components/ui';
+import { Btn, Icon, Empty, Field, Modal, PageHead, Seg, Status, Tabs, Toggle } from '@/components/ui';
 import { fmtD } from '@/lib/format';
 import type { BacklinkPrefs, LiveLink, Proposal, Workspace } from '@/lib/types';
 
@@ -17,10 +17,27 @@ export function Backlinks() {
   if (!B) return null;
   const bl = B.backlinks;
   if (!bl.joined) return <div className="page">
-    <PageHead title="Backlinks" sub="An optional network of businesses that link to each other only where it genuinely helps readers." />
-    <div style={{ maxWidth: 720 }}>
-      <div className="col">{PRINCIPLES.map(([h, d], i) => <div key={h} className="row" style={{ padding: '20px 0', borderTop: '1px solid var(--line' + (i ? '2' : '') + ')', alignItems: 'flex-start', gap: 20 }}><span className="mono sub" style={{ width: 24, flex: 'none', paddingTop: 3 }}>0{i + 1}</span><span className="col" style={{ gap: 4 }}><span className="h3">{h}</span><span className="sub small">{d}</span></span></div>)}</div>
-      <div className="row" style={{ marginTop: 30, gap: 16, flexWrap: 'wrap' }}><Btn kind="primary" size="lg" onClick={() => setJoin(true)}>Join the network</Btn><span className="small sub">Free. Leave anytime and request removal of any link.</span></div>
+    <PageHead title="Backlinks" sub="Reach new readers through relevant links in partner articles." />
+    <div className="network-join">
+      <section className="network-overview insight-panel">
+        <div className="link-map" aria-hidden="true">
+          <div className="link-origin"><Icon n="doc" />Partner article</div>
+          <svg viewBox="0 0 300 148" fill="none"><path d="M91 34V54Q91 74 111 74H189Q209 74 209 94V116" stroke="currentColor" strokeDasharray="3 4" strokeWidth="1.5" /></svg>
+          <span><Icon n="link" s={24} /></span>
+          <div className="link-target"><Icon n="globe" /><span className="trunc">{B.profile.domain}</span></div>
+        </div>
+        <h2>Partner network</h2>
+        <p className="sub small">Radar looks for relevant articles every week. Review the exact sentence before agreeing to a link.</p>
+        <Btn kind="primary" iconR="arrow" onClick={() => setJoin(true)}>Join the network</Btn>
+        <p className="xs sub">Free to join. Leave anytime and request removal of any link.</p>
+      </section>
+      <section className="link-principles">
+        <h2 className="h2">How placements work</h2>
+        {PRINCIPLES.map(([h, d], i) => <div key={h}>
+          <span><Icon n={(['check', 'edit', 'eye', 'link'] as const)[i]} s={18} /></span>
+          <div><h3 className="h3">{h}</h3><p className="sub small">{d}</p></div>
+        </div>)}
+      </section>
     </div>
     <JoinModal open={join} onClose={() => setJoin(false)} />
   </div>;

@@ -103,7 +103,7 @@ export function SettingsPage() {
   const pane: Record<SetKey, React.ReactNode> = {
     autopilot: <AutopilotSettings key={B.id} onSection={setTab} />,
     writing: <WritingInstructionsSettings key={B.id} />,
-    gsc: <Section title="Search Console" style={{ marginTop: 0 }}>
+    gsc: <Section title={<span className="row"><BrandIcon k="gsc" s={21} />Google Search Console</span>} style={{ marginTop: 0 }}>
       <Row t="Connection" d="Read-only access to search performance.">
         {g.status === 'connected' || g.status === 'syncing' || g.status === 'error' ? <div className="row" style={{ gap: 14, flexWrap: 'wrap' }}>
           <span className="row grow" style={{ gap: 8, minWidth: 0 }}><BrandIcon k="gsc" s={16} /><span className="mono trunc" style={{ fontSize: 13 }}>{g.property}</span></span>
@@ -146,7 +146,7 @@ export function SettingsPage() {
           {items.map(([k, l]) => <button key={k} type="button" className={'set-i' + (tab === k ? ' on' : '')} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{l}</button>)}
         </div>)}
       </nav>
-      <div className="set-pane" key={tab}>{pane[tab]}</div>
+      <div className="set-pane insight-panel" key={tab}>{pane[tab]}</div>
     </div>
   </div>;
 }

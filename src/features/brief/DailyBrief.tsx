@@ -500,18 +500,46 @@ function BriefVisualsModal({ open, onClose, brand, name, title, text, platform, 
   </div></Modal>;
 }
 
+const briefSources = Object.keys(BPLAT) as BriefPlatform[];
+
 function BriefPlatforms({ value, onChange }: { value: BriefPlatform[]; onChange: (v: BriefPlatform[]) => void }) {
-  return <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{(Object.keys(BPLAT) as BriefPlatform[]).map(k => { const on = value.includes(k); return <button key={k} type="button" aria-pressed={on} onClick={() => onChange(on ? value.filter(x => x !== k) : [...value, k])} className="brief-chip" data-on={on}><PlatLogo k={k} s={15} />{BPLAT[k]}</button>; })}</div>;
+  return <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{briefSources.map(k => { const on = value.includes(k); return <button key={k} type="button" aria-pressed={on} onClick={() => onChange(on ? value.filter(x => x !== k) : [...value, k])} className="brief-chip" data-on={on}><PlatLogo k={k} s={15} />{BPLAT[k]}</button>; })}</div>;
 }
 
 function BriefSetup({ onRun }: { onRun: (st: { platforms: BriefPlatform[]; time: string }) => void }) {
   const { B } = useApp(); const [st, setSt] = useState({ platforms: [...BRIEF_DEFAULT.platforms], time: BRIEF_DEFAULT.time }); const name = B!.profile.business.name;
-  return <div className="page" style={{ maxWidth: 640 }}>
-    <PageHead title="Daily Brief" sub={`Every morning, Radar reads public conversations where ${name} can genuinely help, and drafts replies in your voice. You decide what to post.`} />
-    <div className="col" style={{ gap: 30 }}>
-      <Field label="Where to look"><BriefPlatforms value={st.platforms} onChange={p => setSt({ ...st, platforms: p })} /></Field>
-      <Field label="Have it ready by" hint={`${B!.tz ? B!.tz.replace(/_/g, ' ') : 'Your time zone'}. Topics come from your Business Profile.`}><input type="time" className="input" style={{ width: 140 }} value={st.time} onChange={e => setSt({ ...st, time: e.target.value })} /></Field>
-      <div className="row" style={{ gap: 16, paddingTop: 6 }}><Btn kind="primary" size="lg" disabled={!st.platforms.length} onClick={() => onRun(st)}>Run first scan</Btn><span className="small sub">Takes about a minute.</span></div>
+  return <div className="page">
+    <PageHead title="Daily Brief" sub={`Find people looking for what ${name} offers. Radar drafts a reply for each relevant conversation, and you decide what to post.`} />
+    <div className="brief-setup enter">
+      <div className="brief-config">
+        <fieldset>
+          <legend>Where to look</legend>
+          {briefSources.map(k => {
+            const on = st.platforms.includes(k);
+            return <button key={k} type="button" aria-pressed={on} onClick={() => setSt({ ...st, platforms: on ? st.platforms.filter(x => x !== k) : [...st.platforms, k] })}>
+              <span aria-hidden="true"><PlatLogo k={k} s={20} /></span>{BPLAT[k]}
+              <span className="brief-tick">{on && <Icon n="check" s={14} />}</span>
+            </button>;
+          })}
+        </fieldset>
+        <label className="brief-clock">
+          <span>Have it ready by<small>{B!.tz?.replace(/_/g, ' ') || 'Your time zone'}</small></span>
+          <input type="time" required className="input" value={st.time} onChange={e => setSt({ ...st, time: e.target.value })} />
+        </label>
+        <div className="row" style={{ flexWrap: 'wrap' }}>
+          <Btn kind="primary" iconR="arrow" disabled={!st.platforms.length || !st.time} onClick={() => onRun(st)}>Run first scan</Btn>
+          <span className="small sub" role="status">{!st.platforms.length ? 'Choose a source.' : !st.time ? 'Choose a time.' : 'Takes about a minute.'}</span>
+        </div>
+      </div>
+      <div className="brief-preview" aria-hidden="true">
+        <div className="brief-orbit">
+          {briefSources.map(k => <span key={k} data-on={st.platforms.includes(k)}><PlatLogo k={k} s={24} /></span>)}
+        </div>
+        <div className="brief-forecast">
+          <strong>{st.platforms.length ? `${st.platforms.length} ${st.platforms.length === 1 ? 'source' : 'sources'}` : 'Select sources'}{st.time && ` · ${fmtTime(st.time)}`}</strong>
+          <p>Radar uses your Business Profile to decide which conversations to bring you each day.</p>
+        </div>
+      </div>
     </div>
   </div>;
 }

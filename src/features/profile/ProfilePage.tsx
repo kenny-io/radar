@@ -2,10 +2,12 @@
 // Port of ProfilePage (prototype/radar-app.jsx). Autosaves through profile.update; Re-analyze runs job analysis.site keeping edits.
 import React, { useEffect, useState } from 'react';
 import { useApp } from '@/client/app';
-import { Btn, PageHead } from '@/components/ui';
+import { Btn, LogoTile, PageHead } from '@/components/ui';
 import { PROFILE_FIELDS, inferredLeft, type ProfileGroupKey } from '@/lib/constants';
 import { ProfileGroup } from './ProfileGroup';
 import type { Profile, Workspace } from '@/lib/types';
+
+const groups = [['business', 'Business'], ['audience', 'Audience'], ['keywords', 'Keywords'], ['brand', 'Brand']] as const;
 
 export function ProfilePage() {
   const app = useApp(); const B = app.B!;
@@ -36,6 +38,12 @@ export function ProfilePage() {
       <span className="xs sub">{saved ? 'All changes saved' : ''}</span>
       <Btn icon="refresh" loading={!!run} onClick={reanalyze}>Re-analyze website</Btn>
     </PageHead>
-    {([['business', 'Business'], ['audience', 'Audience'], ['keywords', 'Keywords'], ['brand', 'Brand']] as const).map(([g, l]) => <section key={g} style={{ padding: '34px 0', borderTop: '1px solid var(--line)' }}><h2 className="h2" style={{ marginBottom: 22 }}>{l}</h2><ProfileGroup group={g} profile={B.profile} edited={B.edited} onChange={onChange} gsc={B.gsc.status} measured={B.measured} suggestions={B.kwSuggestions} voiceMore={g === 'brand' ? voiceMore : undefined} /></section>)}
+    <nav className="profile-jump" aria-label="Profile sections">
+      <span className="row"><LogoTile brand={B.profile.brand} s={28} /><span className="trunc">{B.profile.domain}</span></span>
+      {groups.map(([g,l]) => <a key={g} href={'#profile-' + g}>{l}</a>)}
+    </nav>
+    {groups.map(([g, l]) => <section key={g} id={'profile-' + g} className="insight-panel profile-group">
+      <h2 className="h2">{l}</h2>
+      <ProfileGroup group={g} profile={B.profile} edited={B.edited} onChange={onChange} gsc={B.gsc.status} measured={B.measured} suggestions={B.kwSuggestions} voiceMore={g === 'brand' ? voiceMore : undefined} /></section>)}
   </div>;
 }

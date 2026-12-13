@@ -90,10 +90,7 @@ export function ContentCalendar() {
   if (!entries.length) return <div className="page">
     <PageHead title="Content Calendar" sub="A month of articles researched from your Business Profile, existing content, and search data." />
     {failLine}
-    <div className="col enter" style={{ alignItems: 'flex-start', gap: 20, padding: '48px 0', borderTop: '1px solid var(--line)' }}>
-      <Btn kind="primary" size="lg" icon="calendar" onClick={() => setSetup(true)} style={{ height: 56, padding: '0 26px', fontSize: 16 }}>Generate 30-day content calendar</Btn>
-      <span className="small sub">{cal.settings.market} · {cal.settings.language} · starts {fmtD(startFrom(cal.settings, B.today).start)} · {cadenceLabel(cal.settings)} · <a href="#" onClick={e => { e.preventDefault(); setSetup(true); }}>Change</a></span>
-    </div>
+    <CalendarPreview settings={startFrom(cal.settings, B.today)} onSetup={() => setSetup(true)} />
     <CalSetup open={setup} onClose={() => setSetup(false)} app={app} onGenerate={generate} />
   </div>;
   // Regenerate replaces every proposed topic; Approve all takes only those dated today or later (CM-10).
@@ -162,6 +159,35 @@ export function ContentCalendar() {
       <div className="row" style={{ justifyContent: 'flex-end', marginTop: 8, flexWrap: 'wrap', gap: 10 }}><Btn kind="ghost" disabled={rolling === 'busy'} onClick={() => setRolling(null)}>Cancel</Btn><Btn kind="primary" icon="arrow" loading={rolling === 'busy'} onClick={rollForward}>Move {nArticles(overdue.length)}</Btn></div>
     </div></Modal>
     <CalSetup open={setup} onClose={() => setSetup(false)} app={app} onGenerate={s => generate(s, true)} />
+  </div>;
+}
+
+function CalendarPreview({ settings, onSetup }: { settings: CalendarSettings; onSetup: () => void }) {
+  const { market, language, start } = settings;
+  const month = monthOf(start);
+  return <div className="plan-setup enter">
+    <div className="plan-paper" aria-hidden="true">
+      <div className="plan-leaf">
+        <strong>{monthLabel(month)}</strong>
+        <div className="plan-dates">
+          {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((label, i) => <b key={i}>{label}</b>)}
+          {monthDays(month).map(day => <span key={day} data-start={day === start} data-other={monthOf(day) !== month}>{Number(day.slice(-2))}</span>)}
+        </div>
+      </div>
+    </div>
+    <div className="plan-choices">
+      <div className="row">
+        <h2 className="h2 grow">Your publishing schedule</h2>
+        <Btn kind="link" size="sm" onClick={onSetup}>Change</Btn>
+      </div>
+      <dl>
+        <div><dt>Start date</dt><dd>{fmtDW(start)}</dd></div>
+        <div><dt>Frequency</dt><dd>{cadenceLabel(settings)}</dd></div>
+        <div><dt>Market</dt><dd>{market}</dd></div>
+        <div><dt>Language</dt><dd>{language}</dd></div>
+      </dl>
+      <Btn kind="primary" icon="calendar" onClick={onSetup}>Generate 30-day content calendar</Btn>
+    </div>
   </div>;
 }
 
@@ -251,12 +277,12 @@ function CalList({ entries, filter, setFilter, onOpen }: { entries: Entries; fil
   return <div>
     <div className="row" style={{ marginBottom: 12 }}><Seg<CalFilter> wrap value={filter} onChange={setFilter} options={[{ v: 'all', l: 'All' }, { v: 'proposed', l: 'Proposed' }, { v: 'review', l: 'Ready for review' }, { v: 'approved', l: 'Approved' }]} /></div>
     <style>{`@media(max-width:640px){.cl-row{flex-wrap:wrap;gap:6px 12px!important;padding:14px 4px!important}.cl-date{width:auto!important}.cl-st{width:auto!important;margin-left:auto}.cl-main{order:3;flex-basis:100%!important}.cl-main .cl-t{white-space:normal}}`}</style>
-    <div style={{ borderTop: '1px solid var(--line)' }}>{fl.map(e => <div key={e.id} className="row tap cl-row" onClick={() => onOpen(e.id)} style={{ padding: '14px 10px', borderBottom: '1px solid var(--line2)', gap: 18, cursor: 'pointer' }}>
+    <div style={{ borderTop: '1px solid var(--line)' }}>{fl.map(e => <button key={e.id} type="button" className="row tap cl-row" onClick={() => onOpen(e.id)} style={{ padding: '14px 10px', borderBottom: '1px solid var(--line2)', gap: 18, cursor: 'pointer' }}>
       <span className="mono sub cl-date" style={{ width: 84, flex: 'none' }}>{fmtDW(e.date)}</span>
       <span className="col grow cl-main" style={{ minWidth: 0 }}><span className="trunc cl-t" style={{ fontWeight: 500 }}>{e.title}</span><span className="xs sub trunc">{e.kw}</span></span>
       <span className="small sub hide-sm" style={{ width: 110 }}>{e.mode === 'refresh' ? 'Refresh' : e.type}</span>
       <span className="cl-st" style={{ width: 200, flex: 'none' }}><EntryStatus s={e.status} /></span>
-    </div>)}{!fl.length && <p className="sub small" style={{ padding: 20 }}>Nothing here.</p>}</div>
+    </button>)}{!fl.length && <p className="sub small" style={{ padding: 20 }}>No articles match this filter.</p>}</div>
   </div>;
 }
 

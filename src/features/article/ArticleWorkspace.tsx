@@ -153,8 +153,8 @@ export function ArticleWorkspace() {
     catch { setBodyStarting(false); /* app.act displays the failure */ }
   };
 
-  return <div className="art-wrap" style={{ margin: '-44px clamp(-56px,-4vw,-20px) 0' }}>
-    <div className="row art-bar" style={{ position: 'sticky', top: 0, zIndex: 20, padding: '12px clamp(16px,3vw,32px)', background: 'color-mix(in oklch,var(--paper) 88%,transparent)', backdropFilter: 'blur(14px)', borderBottom: '1px solid var(--line)', gap: 14, flexWrap: 'wrap' }}>
+  return <div className="art-wrap">
+    <div className="row art-bar">
       <Btn kind="ghost" size="sm" icon="back" onClick={back}>{backUrl.startsWith('/dashboard') ? 'Dashboard' : 'Calendar'}</Btn>
       <span className="grow row" style={{ gap: 14, minWidth: 'min(220px,40vw)' }}><span className="trunc hide-sm" style={{ fontWeight: 500, minWidth: 0 }}>{e.title}</span><span style={st === 'pr_open' ? { flex: '0 1 auto', minWidth: 0, display: 'inline-flex' } : { flex: 'none' }}>{statusLine}</span></span>
       {conns.length > 1 && !['published', 'publishing', 'pr_open'].includes(st) && <select className="input hide-sm" aria-label="Publish to" style={{ width: 'auto', height: 34, fontSize: 13, paddingLeft: 12 }} value={e.dest || blog.defaultId || ''} onChange={ev => { const v = ev.target.value; app.act('article.dest', { entryId: id, dest: v }, { optimistic: patchEntry(id, { dest: v }) }).catch(() => {}); }}>{conns.map(c => <option key={c.id} value={c.id}>To {platLabel(c.type)}{c.id === blog.defaultId ? ' (default)' : ''}</option>)}</select>}
@@ -173,9 +173,8 @@ export function ArticleWorkspace() {
     {st === 'failed' && <PublishFailure entryId={id} onRetry={B.role !== 'Viewer' ? () => publishNow(true) : undefined} />}
     {st === 'pr_open' && <PrOpenNotice e={e} />}
     {st === 'pr_closed' && <PrClosedBanner key={id} entryId={id} e={e} onPublishAgain={B.role !== 'Viewer' ? () => publishNow(true) : undefined} />}
-    <div className="art-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 360px', minHeight: 'calc(100vh - 62px)' }}>
-      <style>{`@media(max-width:1100px){.art-grid{grid-template-columns:minmax(0,1fr)!important}.art-side{border-left:0!important;border-top:1px solid var(--line)}}@media(max-width:900px){.art-wrap{margin-top:-28px!important}.art-bar{top:61px!important;gap:10px!important}}@media(max-width:640px){.art-wrap{margin-left:-16px!important;margin-right:-16px!important}.art-h1{font-size:30px!important}.art-side{padding:20px 20px 60px!important}}`}</style>
-      <div className="art-main" style={{ padding: '48px clamp(20px,5vw,72px) 120px' }}>
+    <div className="art-grid">
+      <div className="art-main">
         <article style={{ maxWidth: 700, margin: '0 auto' }}>
           {!A.generated && !gen ? <div className="col enter" style={{ gap: 22, paddingTop: 24 }}>
             <span className="eyebrow">{e.mode === 'refresh' ? 'Refresh · ' + e.url : e.type} · {fmtDW(e.date)}</span>
@@ -194,7 +193,7 @@ export function ArticleWorkspace() {
             </div>}
         </article>
       </div>
-      <aside className="art-side" style={{ borderLeft: '1px solid var(--line)', padding: '24px 24px 60px', background: 'var(--surface)' }}>
+      <aside className="art-side">
         <Tabs value={tab} onChange={setTab} items={[{ v: 'brief', l: 'Brief' }, { v: 'seo', l: 'SEO' }, { v: 'image', l: 'Media' }, { v: 'sources', l: 'Sources' }]} style={{ marginBottom: 22, gap: 20 }} />
         {tab === 'brief' && <div className="col" style={{ gap: 20 }}>
           <Field label="Primary keyword" hint={<KwMembership app={app} kw={e.kw} />}><input className="input" value={e.kw} readOnly /></Field>
