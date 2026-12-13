@@ -48,3 +48,21 @@ describe('LinkedIn profile app credentials', () => {
     expect([env.linkedinPageClientId, env.linkedinPageClientSecret]).toEqual(['', '']);
   });
 });
+
+describe('Google sign-in availability', () => {
+  it.each([
+    ['production', '', '', false],
+    ['production', 'client', '', false],
+    ['production', '', 'secret', false],
+    ['production', 'client', 'secret', true],
+    ['development', '', '', true],
+    ['development', 'client', '', false],
+  ] as const)('checks the OAuth pair and stub mode for %s (%#)', async (mode, id, secret, available) => {
+    vi.stubEnv('NODE_ENV', mode);
+    vi.stubEnv('RADAR_DEV_STUBS', '1');
+    vi.stubEnv('GOOGLE_CLIENT_ID', id);
+    vi.stubEnv('GOOGLE_CLIENT_SECRET', secret);
+    vi.resetModules();
+    expect((await import('./env')).googleSignInAvailable).toBe(available);
+  });
+});

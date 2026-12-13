@@ -1,0 +1,109 @@
+/* Keep the workspace independent from onboarding, which shares the side navigation. */
+.app[data-workspace] {
+  --workspace-serif: Newsreader, Georgia, serif;
+  --ws-shadow: 0 1px 2px #16111a08, 0 4px 12px #16111a04;
+  --ws-border: color-mix(in srgb, var(--ink) 11%, var(--surface));
+  --ws-side: color-mix(in srgb, var(--paper) 82%, var(--line2));
+  background: var(--ws-side);
+  padding: 8px 8px 8px 0;
+  grid-template-columns: 242px minmax(0,1fr);
+}
+.workspace-canvas {
+  min-width:0;
+  background:var(--surface);
+  border:1px solid var(--ws-border);
+  border-radius:20px;
+  box-shadow:var(--ws-shadow);
+}
+.workspace-bar {
+  display:flex;
+  align-items:center;
+  min-width:0;
+  height:62px;
+  padding:0 22px;
+  gap:14px;
+  border-bottom:1px solid var(--line);
+}
+.workspace-location { font-size:14px; font-weight:550; letter-spacing:-.018em; }
+.workspace-bar .desk-menu { margin-left:-8px; color:var(--mute); }
+.workspace-bar .mobile-menu { display:none }
+.workspace-bar .act-bell { width:36px; height:36px; }
+.workspace-bar .act-bell svg { width:19px; height:19px; }
+.workspace-find {
+  cursor:pointer;
+  border:1px solid var(--line);
+  background:var(--surface);
+  display:flex;
+  align-items:center;
+  gap:7px;
+  color:var(--mute);
+  padding:5px 7px 5px 10px;
+  border-radius:9px;
+  box-shadow:var(--ws-shadow);
+  font-size:13px;
+}
+.workspace-find:hover { color:var(--ink); background:var(--fill) }
+.workspace-find kbd {font:inherit; font-size:11px; background:var(--fill); padding:2px 5px; border-radius:4px; margin-left:24px}
+.workspace-search > .row { padding:14px 16px; border-bottom:1px solid var(--line); }
+.workspace-search input { font-size:16px }
+.workspace-search [role=listbox] { padding:8px; max-height:min(56vh,440px); overflow-y:auto }
+.workspace-search [role=option] { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:12px; background:none; border:0; border-radius:9px; cursor:pointer; font-size:14px }
+.workspace-search [role=option]:hover { background:var(--fill) }
+.workspace-search [aria-selected=true] { color:var(--signal-ink); background:var(--signal-wash) }
+.workspace-search p { padding:18px 24px 30px; text-align:center; color:var(--mute) }
+.app[data-workspace] .side {
+  padding:0 14px 16px;
+  top:8px;
+  height:calc(100dvh - 16px);
+  border:0;
+  background:var(--ws-side);
+  gap:4px;
+  z-index:31;
+}
+.workspace-logo {display:flex; justify-content:space-between; align-items:center; padding:0 8px; min-height:62px; margin-bottom:14px}
+.workspace-logo > button:first-child {display:flex; align-items:center; gap:7px; background:none; border:0; padding:0; font-size:25px; font-weight:650; letter-spacing:-.06em; cursor:pointer}
+.app[data-workspace] .nav-i { border-radius:10px; font-weight:480; min-height:39px; gap:12px; letter-spacing:-.014em; }
+.app[data-workspace] .nav-i svg {flex:none}
+.app[data-workspace] .workspace-switch {background:var(--surface); box-shadow:var(--ws-shadow); border:1px solid var(--ws-border); border-radius:13px; padding:0 10px; gap:10px }
+.app[data-workspace] .workspace-switch:hover {border-color:var(--faint)}
+.workspace-group { font-size:12px; color:var(--mute); padding:4px 11px 6px; font-weight:500 }
+.app[data-workspace] .nav-i.on {color:var(--ink); font-weight:560; box-shadow:0 0 0 1px var(--ws-border),var(--ws-shadow)}
+.app[data-workspace] .nav-i.on > svg {color:var(--signal);stroke-width:1.95}
+.app[data-workspace] .nav-i .ct {color:var(--signal-ink); background:var(--signal-wash); padding:1px 7px; border-radius:6px}
+.app[data-workspace] .main {padding:clamp(32px,3.6vw,56px) clamp(24px,4.6vw,76px) 96px}
+.app[data-workspace] .page { max-width:1010px }
+.app[data-workspace] .page-head .h1 {font:450 clamp(36px,3.6vw,52px)/1.05 var(--workspace-serif); letter-spacing:-.05em}
+.app[data-workspace] .page-head p.sub {font-size:15px; line-height:1.6; color:var(--ink2)}
+.app[data-workspace] .page-head > * {max-width:100%}
+.app[data-workspace] .tabs button.on::after { bottom:0; height:2px; background:var(--signal) }
+.app[data-workspace] .seg {border-radius:10px;box-shadow:inset 0 1px 2px #16111a09}
+.app[data-workspace] .seg button {border-radius:8px}
+.app[data-workspace] .btn:not(.btn-link) {border-radius:10px; letter-spacing:-.012em}
+.app[data-workspace] .btn-primary {
+  background:linear-gradient(color-mix(in srgb,var(--ink) 88%,var(--surface)),var(--ink));
+  border-color:var(--ink);
+  box-shadow: inset 0 1px 2px #ffffff45, 0 2px 3px #11131a1a, 0 5px 12px #11131a0c;
+}
+.app[data-workspace] .btn-primary:hover:not(:disabled) {background:var(--ink-hover);color:var(--on-ink)}
+.app[data-workspace] .btn-secondary { box-shadow:var(--ws-shadow);border-color:var(--ws-border) }
+.app[data-workspace] .btn-secondary:hover:not(:disabled) {background:var(--fill);border-color:var(--faint)}
+.app[data-workspace] .btn:disabled {box-shadow:none}
+.app[data-workspace] :is(button,a):focus-visible, .workspace-search button:focus-visible {outline:2px solid var(--signal-ink);outline-offset:2px}
+@media (min-width:901px) {
+  .app[data-workspace][data-compact=true] {grid-template-columns:minmax(0,1fr);padding-left:8px}
+  .app[data-compact=true] > .side {display:none}
+}
+@media (max-height:670px) {
+  .app[data-workspace] .side {overflow-y:auto}
+  .app[data-workspace] .side > * {flex-shrink:0}
+}
+@media (max-width:900px) {
+  .app[data-workspace] {padding:0;grid-template-columns:minmax(0,1fr)}
+  .workspace-canvas {border:0;border-radius:0}
+  .workspace-bar .mobile-menu {display:inline-flex}
+  .workspace-bar .desk-menu,.workspace-find span,.workspace-find kbd {display:none}
+  .workspace-find {width:36px;height:36px;border:0;box-shadow:none;justify-content:center;padding:0}
+  .workspace-bar {height:56px;padding:0 12px;gap:6px;position:sticky;top:0;background:var(--surface);z-index:30}
+  .app[data-workspace] .side.open {top:0;height:100dvh;z-index:60;max-width:90vw}
+  .app[data-workspace] .main {padding-top:30px}
+}

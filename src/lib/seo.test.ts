@@ -55,7 +55,7 @@ describe('public SEO boundaries', () => {
       const m = metadataFor(page.path); titles.add(m.title); descriptions.add(m.description);
       expect(m.alternates?.canonical).toBe(absoluteUrl(page.path));
       expect(m.openGraph).toMatchObject({ type: page.path.startsWith('/blog/') ? 'article' : 'website', url: absoluteUrl(page.path), title: m.title, description: m.description, images: [{ url: `${SITE_ORIGIN}/social/${page.slug}.png`, width: 1200, height: 630, type: 'image/png' }] });
-      expect(m.twitter).toMatchObject({ card: 'summary_large_image', title: m.title, description: m.description, images: [{ url: `${SITE_ORIGIN}/social/${page.slug}.png`, alt: expect.stringContaining('Radar by Thally') }] });
+      expect(m.twitter).toMatchObject({ card: 'summary_large_image', title: m.title, description: m.description, images: [{ url: `${SITE_ORIGIN}/social/${page.slug}.png`, alt: expect.stringContaining('Radar by Fairspleet') }] });
     }
     expect(titles.size).toBe(SEO_PAGES.length); expect(descriptions.size).toBe(SEO_PAGES.length);
   });
@@ -88,12 +88,13 @@ describe('AI discovery facts and safe serialization', () => {
     expect(PRICING).toEqual({ currency: 'USD', monthly: PRICE_CENTS / 100, confirmation: FEE_CENTS / 100, firstInvoice: (PRICE_CENTS - FEE_CENTS) / 100, trialDays: TRIAL_DAYS });
     for (const doc of [llmsText(), llmsFullText(), pricingMarkdown()]) {
       for (const fact of ['$1', '$49', '$50', '3', 'Fairspleet LLC', 'support@thally.io', 'team@thally.io']) expect(doc).toContain(fact);
+      expect(doc).not.toMatch(/by Thally|parent product brand/i);
       expect(doc).toMatch(/credit/); expect(doc).toMatch(/guarantee/);
       expect(doc).not.toMatch(/https?:\/\/(localhost|127\.|[^\s)]+\/(dashboard|signup|signin|api|article|calendar)(\/|\)|\s))/);
     }
   });
   it('only links public authoritative pages or actually implemented discovery files', () => {
-    const allowed = new Set([...INDEXABLE_PAGES.map(p => absoluteUrl(p.path)), absoluteUrl('/#pricing'), absoluteUrl('/pricing.md'), absoluteUrl('/llms-full.txt'), absoluteUrl('/sitemap.xml'), absoluteUrl('/blog/rss.xml'), 'https://thally.io']);
+    const allowed = new Set([...INDEXABLE_PAGES.map(p => absoluteUrl(p.path)), absoluteUrl('/#pricing'), absoluteUrl('/pricing.md'), absoluteUrl('/llms-full.txt'), absoluteUrl('/sitemap.xml'), absoluteUrl('/blog/rss.xml')]);
     for (const doc of [llmsText(), llmsFullText(), pricingMarkdown()]) for (const match of doc.matchAll(/\]\((https?:[^)]+)\)/g)) expect(allowed.has(match[1])).toBe(true);
   });
   it('returns fetchable static UTF-8 text without cookies and discourages duplicate search results', async () => {
@@ -107,6 +108,7 @@ describe('AI discovery facts and safe serialization', () => {
   it('describes real entities and monthly offer without invented ratings or unsafe script content', () => {
     const graph = publicStructuredData(); const text = jsonLd(graph);
     expect(JSON.parse(text)).toEqual(graph);
+    expect(graph['@graph'][0]).toMatchObject({ name: 'Fairspleet', legalName: 'Fairspleet LLC' });
     expect(text).toContain('Fairspleet LLC'); expect(text).toContain('BusinessApplication'); expect(text).toContain('USD');
     expect(text).not.toMatch(/aggregateRating|reviewCount|SearchAction/);
     const hostile = jsonLd({ text: '</script><script>alert(1)</script>' });

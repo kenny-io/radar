@@ -1,5 +1,5 @@
-// Shared marketing pieces (prototype "Radar Home.html" and features/*.html). Copy is verbatim from the prototype.
 import Link from 'next/link';
+import s from './Home.module.css';
 import { BrandIcon } from '@/components/brand';
 import { DomainForm } from './MkRoot';
 import { RadarMark } from './mark';
@@ -14,13 +14,22 @@ export function Logo({ k, s, color }: { k: string; s: number; color?: string }) 
 
 /** Closing card with an optional page-specific headline and the shared website field. */
 export function Closing({ headline }: { headline?: React.ReactNode } = {}) {
-  return <section className="end" id="begin" aria-labelledby="end-t"><div className="wrap"><div className="end-card rv"><h2 className="end-t" id="end-t">{headline ?? <>You built it<span className="pd" aria-hidden="true"></span><span className="sr">.</span><br />Let people and AI find it.</>}</h2><DomainForm id="dom-fin" /><p className="wm wm-d" aria-hidden="true">Radar</p></div></div></section>;
+  return <section id="begin" className={s.closing} aria-labelledby="end-t">
+    <div className={s.wrap}>
+      <span className={s.closingIcon} aria-hidden="true" />
+      <h2 id="end-t" className={s.heading}>{headline ?? <>Put yourself <em>on the radar.</em></>}</h2>
+      <DomainForm id="dom-fin" light />
+      <noscript>
+        <p>Enable JavaScript to analyze your website, or <a href="/#how">see how Radar works</a>.</p>
+      </noscript>
+    </div>
+  </section>;
 }
 
 export function Footer({ bot: _bot }: { bot?: boolean }) {
   return <footer className="foot">
     <div className="wrap foot-g">
-      <div className="foot-b"><span className="brand"><RadarMark s={18} />Radar</span><p className="foot-c">A product of <a href="https://thally.io">Thally</a>. Product images show illustrative data.</p></div>
+      <div className="foot-b"><span className="brand"><RadarMark s={18} />Radar</span><p className="foot-c">A product of Fairspleet.</p></div>
       <nav className="foot-col" aria-label="Features"><p>Features</p>{FEATURE_LINKS.map(item => <Link key={item.href} href={item.href}>{item.name}</Link>)}</nav>
       <nav className="foot-col" aria-label="Resources"><p>Resources</p><Link href="/blog">Blog</Link><Link href="/#pricing">Pricing</Link><Link href="/#faq">Questions</Link></nav>
       <nav className="foot-col" aria-label="Company"><p>Company</p><a href="/signin">Sign in</a><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/bot">RadarBot</Link></nav>

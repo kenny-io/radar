@@ -1,0 +1,320 @@
+/* Reading the feed, setting a schedule and composing posts each have their own canvas. */
+.brief-setup, .plan-setup, .social-start {
+  --tool-glow: color-mix(in srgb, var(--signal-wash) 75%, var(--surface));
+  --tool-lift: 0 14px 30px -14px #55240836, 0 2px 4px #3614000d;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 5px 20px -10px #23160916;
+  overflow: hidden;
+}
+.brief-setup, .plan-setup {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  container-type: inline-size;
+}
+.brief-config, .plan-choices {
+  min-width: 0;
+  padding: clamp(22px,4cqw,44px);
+  align-self: center;
+}
+.brief-config fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.brief-config legend { padding: 0; font-weight: 600; margin-bottom: 12px }
+.brief-config fieldset button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-top: 1px solid var(--line2);
+  width: 100%;
+  background: transparent;
+  padding: 12px 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+.brief-config fieldset button:is(:hover,:focus-visible) { color: var(--signal-ink) }
+.brief-config fieldset button:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px }
+.brief-tick {
+  border-radius: 6px;
+  margin-left: auto;
+  width: 19px;
+  height: 19px;
+  border: 1px solid var(--mute);
+  display: grid;
+  place-items: center;
+}
+.brief-config [aria-pressed="true"] .brief-tick {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--ink);
+}
+.brief-clock {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-block: 1px solid var(--line);
+  margin-bottom: 23px;
+  padding: 20px 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.brief-clock small { display: block; color: var(--mute); font-size: 13px; font-weight: 400 }
+.brief-clock .input { width: 144px; margin-left: auto }
+.brief-preview {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 22px;
+  position: relative;
+  padding: 32px 18px;
+  background: radial-gradient(ellipse at 50% 37%, var(--tool-glow), transparent 65%), var(--paper);
+}
+.brief-orbit {
+  position: relative;
+  width: min(90%, 320px);
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--signal) 18%,transparent);
+  background: repeating-radial-gradient(circle, transparent 0 14%, color-mix(in srgb,var(--signal) 20%,transparent) 14% calc(14% + 1px));
+  border-radius: 50%;
+}
+.brief-orbit::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  background:conic-gradient(from 60deg,transparent 285deg,#ff762f50 359deg,var(--signal));
+}
+@media (prefers-reduced-motion:no-preference) {
+  .brief-orbit::after { animation:brief-compass 12s linear infinite }
+}
+@keyframes brief-compass { to { transform: rotate(360deg) } }
+.brief-orbit::before, .brief-orbit span {
+  z-index:1;
+  position: absolute;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  box-shadow: var(--tool-lift);
+  border: 1px solid var(--line2);
+  width: 17%;
+  border-radius: 28%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  transition: opacity .25s, scale .25s;
+}
+.brief-orbit::before { content:''; left:50%; top:50%; background: url('/brand/radar-app-icon.svg') center / cover; width: 23%; border: 4px solid var(--surface) }
+.brief-orbit span[data-on="false"] { opacity: .3; filter: grayscale(1); scale: .78 }
+.brief-orbit span:nth-child(1) { left: 19%; top: 22% }
+.brief-orbit span:nth-child(2) { left: 71%; top: 13% }
+.brief-orbit span:nth-child(3) { left: 83%; top: 60% }
+.brief-orbit span:nth-child(4) { left: 42%; top: 86% }
+.brief-orbit span:nth-child(5) { left: 9%; top: 62% }
+.brief-forecast { text-align: center; max-width: 310px }
+.brief-forecast strong { font: 450 26px/1.1 var(--workspace-serif, Newsreader, Georgia, serif); letter-spacing: -.03em }
+.brief-forecast p { margin-top: 10px; font-size: 14px; color: var(--mute) }
+.app[data-workspace="brief"] .brief-grid { gap: 24px }
+.app[data-workspace="brief"] .brief-qi.on { background:var(--signal-wash); box-shadow: inset 3px 0 var(--signal) }
+.app[data-workspace="brief"] .brief-dw { box-shadow: 0 6px 24px -14px #21100624 }
+
+/* The paper calendar reflects the saved start date, including rollover into a new month. */
+.plan-paper {
+  display: grid;
+  place-items: center;
+  padding: 48px 26px;
+  background: radial-gradient(ellipse at 50% 75%,#ff913522,transparent 75%), var(--tool-glow);
+}
+.plan-leaf {
+  background: var(--surface);
+  border-radius: 16px;
+  width: min(100%, 300px);
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 0 -1px var(--surface), 0 5px var(--line), 0 8px 0 -1px var(--surface), 0 9px var(--line), var(--tool-lift);
+  rotate: -5deg;
+  position: relative;
+}
+.plan-leaf::after,.plan-leaf::before {
+  content:'';
+  position:absolute;
+  width: 9px;
+  top: -13px;
+  height: 28px;
+  border: 1px solid #6a5d51;
+  box-shadow: 0 2px 3px #5a1e013d;
+  border-radius: 8px;
+  background: linear-gradient(90deg,#aea398,#fff 40%,#b9b3ad 70%,#74685d);
+}
+.plan-leaf::before { left: 18% }
+.plan-leaf::after { right: 18% }
+.plan-leaf strong {
+  display:block;
+  text-align:center;
+  background:linear-gradient(#ff8938,#f05a17);
+  box-shadow:inset 0 2px 3px #fff5;
+  color:white;
+  font-size:18px;
+  letter-spacing:-.025em;
+  padding: 19px 0 12px;
+  border-radius: 15px 15px 0 0;
+}
+.plan-dates {
+  display:grid;
+  grid-template-columns:repeat(7,1fr);
+  padding: 14px;
+  gap: 2px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.plan-dates > * { display:grid; place-items:center; aspect-ratio:1 }
+.plan-dates b { color:var(--mute); font: 500 12px var(--mono) }
+.plan-dates [data-other="true"] { opacity:.28 }
+.plan-dates [data-start="true"] { background: var(--signal-wash); color: var(--signal-ink); border-radius:50%; outline:1.5px solid var(--signal); font-weight:600 }
+.plan-choices dl { margin:22px 0 28px }
+.plan-choices dl > div { display:flex; justify-content:space-between; gap:10px; border-bottom:1px solid var(--line2); padding:14px 0; font-size:14px }
+.plan-choices dt { color:var(--mute) }
+.plan-choices dd { margin:0; text-align:right; overflow-wrap:anywhere }
+.plan-choices > .btn { max-width:100%; white-space:normal; height:auto; min-height:42px; padding-block:10px }
+.app[data-workspace="calendar"] .cl-row {
+  text-align:left;
+  width:100%;
+  border:0;
+  background:var(--surface);
+}
+.app[data-workspace="calendar"] .cl-row:is(:hover,:focus-visible) { background:var(--fill) }
+.app[data-workspace="calendar"] .cl-row:focus-visible { outline-offset:-2px }
+.app[data-workspace="calendar"] .cal-wk { background:var(--fill) }
+.app[data-workspace="calendar"] .cal-cell:not(.drop-target,.cal-out):hover { background:color-mix(in srgb,var(--signal-wash) 45%,transparent) }
+
+/* The stack echoes the photo and caption layers of a real pack. */
+.social-start {
+  display:flex;
+  align-items:center;
+  text-align:center;
+  flex-direction:column;
+  background: radial-gradient(ellipse at 50% 20%,var(--tool-glow),transparent 60%), var(--surface);
+  padding: clamp(35px,5vw,68px) 20px;
+}
+.social-stack { position:relative; width:min(100%,320px); height:186px; margin-bottom:24px }
+.social-stack span {
+  position:absolute;
+  top:10%;
+  left:50%;
+  width:47%;
+  translate:-50% 0;
+  padding:12px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  box-shadow:var(--tool-lift);
+  border-radius:14px;
+  display:grid;
+  gap:12px;
+}
+.social-stack span::after { content:''; height:70px; background:url('/marketing/studio.webp') center / cover; border-radius:7px }
+.social-stack i { height:13px; background: linear-gradient(var(--line),var(--line)) left top / 96% 4px no-repeat, linear-gradient(var(--line),var(--line)) left bottom / 70% 4px no-repeat }
+.social-stack span:nth-child(1) { left:27%;rotate:-15deg }
+.social-stack span:nth-child(2) { top:0; z-index:1; }
+.social-stack span:nth-child(3) { left:73%;rotate:15deg }
+.social-stack span:nth-child(2)::after { order:-1; grid-row:2; height:92px }
+.social-stack span:nth-child(3) svg { justify-self:end }
+.social-stack span:nth-child(3)::after { background-position: right }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .social-stack span { transition: transform .35s var(--ease) }
+  .social-start:hover .social-stack span:nth-child(1) { transform:translate(-5%, -7%) rotate(-4deg) }
+  .social-start:hover .social-stack span:nth-child(2) { transform:translateY(-5%) }
+  .social-start:hover .social-stack span:nth-child(3) { transform:translate(5%, -7%) rotate(4deg) }
+  .plan-leaf { transition:rotate .35s var(--ease) }
+  .plan-setup:hover .plan-leaf { rotate:-2deg }
+}
+.social-start h2 { font:450 clamp(28px,3vw,38px)/1.08 var(--workspace-serif, Newsreader, Georgia, serif); letter-spacing:-.035em }
+.social-start p { margin:10px 0 24px; max-width:420px; line-height:1.6 }
+.social-start .row { justify-content:center; flex-wrap:wrap; gap:10px }
+.social-drafts { flex-wrap:wrap; padding-block:18px; margin-bottom:16px }
+.social-drafts > .sub { margin-right:auto }
+.social-tools { display:flex; flex-wrap:wrap; align-items:flex-end; gap:14px }
+.social-tools label { flex:1 1 260px }
+.social-tools > div:last-child { width:100% }
+.social-filters { padding:4px; border-radius:12px; background:var(--fill) }
+.social-filters .btn[aria-pressed="false"] { border-color:transparent; background:transparent }
+.app[data-workspace="article"] .art-h1 { font-family:var(--workspace-serif, Newsreader, Georgia, serif); font-weight:450; letter-spacing:-.035em; line-height:1.12 }
+/* Use the whole canvas for the editor while keeping the empty and loading pages inset. */
+.app[data-workspace="article"] .main:has(> .art-wrap) { padding:0 !important }
+.art-wrap .art-bar {
+  display:flex;
+  position:sticky;
+  top:0;
+  z-index:20;
+  padding:14px clamp(16px,3vw,32px);
+  background:color-mix(in srgb,var(--surface) 94%,transparent);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+  gap:14px;
+  flex-wrap:wrap;
+}
+.art-wrap .art-grid {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 360px;
+  min-height:calc(100dvh - 144px);
+}
+.art-wrap .art-main { min-width:0; overflow-wrap:anywhere; padding:48px clamp(20px,4vw,72px) 120px }
+.art-wrap .art-side {
+  min-width:0;
+  overflow-wrap:anywhere;
+  border-left:1px solid var(--line);
+  padding:24px 24px 60px;
+  background:var(--paper);
+  border-bottom-right-radius:20px;
+}
+@media (max-width: 1100px) {
+  .art-wrap .art-grid { grid-template-columns:minmax(0,1fr) }
+  .art-wrap .art-side { border-left:0; border-top:1px solid var(--line); border-bottom-left-radius:20px }
+  .art-wrap .art-main { padding-block:26px 46px }
+}
+@media (max-width: 900px) {
+  .art-wrap .art-bar { top:56px; gap:10px }
+}
+@media (max-width: 640px) {
+  .art-wrap .art-h1 { font-size:30px !important }
+  .art-wrap .art-side { padding:20px 20px 70px }
+  .art-wrap .art-side .btn { max-width:100%; height:auto; min-height:36px; white-space:normal; padding-block:8px }
+}
+.app[data-workspace="article"] .art-side .field-head .label { color:var(--ink2); font-size:13px }
+.app[data-workspace="article"] .art-main .prose h2 { margin-top:1.65em; letter-spacing:-.035em }
+.app[data-workspace="article"] .art-main .prose [contenteditable="true"]:focus-visible {
+  outline: 2px solid var(--signal-wash);
+  outline-offset:6px;
+}
+.app[data-workspace="article"] .art-main article > .col > .row { flex-wrap:wrap }
+@media (max-width: 1040px) and (min-width: 901px), (max-width: 730px) {
+  .brief-setup, .plan-setup { grid-template-columns: minmax(0,1fr) }
+  .brief-preview {
+    display:flex;
+    text-align:left;
+    grid-row:1;
+    gap:16px;
+    padding:16px 22px;
+    align-items:center;
+    justify-content:center;
+  }
+  .brief-orbit { width:102px; flex:none }
+  .brief-orbit span { width:23% }
+  .brief-orbit span svg { width:14px !important; height:14px !important }
+  .brief-orbit::before { width:30%; border-width:2px }
+  .brief-forecast { text-align:left }
+  .brief-forecast strong { font-size:21px }
+  .brief-forecast p { margin-top:6px; font-size:12px }
+  .brief-clock .input { margin-left:0; width: min(44%,135px); min-width:115px }
+  .brief-clock { justify-content:space-between }
+  .plan-paper { padding:28px 22px }
+  .plan-leaf { width:min(88%,216px) }
+  .plan-dates { padding:6px; font-size:11px }
+  .plan-leaf strong { font-size:15px; padding:12px 0 7px }
+  .plan-leaf::before,.plan-leaf::after { height:20px; top:-10px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brief-orbit span { transition:none }
+}

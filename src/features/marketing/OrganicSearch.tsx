@@ -1,27 +1,90 @@
-// Feature page: Organic search (UPDATE-2026-10-25 §6), from prototype features/organic-search.html. Copy is verbatim, apart from
-// the Refreshes line (2026-10-26, DIVERGENCES, marketing site).
 import Link from 'next/link';
-import { MkRoot, Nav, DomainForm } from './MkRoot';
-import { RunOnView, SeqList } from './demos';
-import { Arrow, Closing, Footer } from './parts';
-
-const d = (n: number) => ({ '--d': n }) as React.CSSProperties;
+import { FeatureForm, FurtherReading } from './FeatureParts';
+import { MkRoot, Nav } from './MkRoot';
+import { EditorialCalendar, KeywordDemo } from './KeywordDemo';
+import s from './OrganicSearch.module.css';
+import { Arrow, Closing, Footer, Logo } from './parts';
 
 export function OrganicSearch() {
   return <MkRoot kind="fp">
     <a className="skip" href="#main">Skip to content</a>
     <Nav />
-    <main id="main">
-    <section className="fp-hero" aria-labelledby="hero-t"><div className="wrap"><div className="rv"><p className="crumb"><Link href="/#features">Features</Link><span aria-hidden="true">/</span><b>Organic search</b></p><h1 className="fp-h1" id="hero-t">Get found in Google, even on a new&nbsp;domain.</h1><p className="fp-sub">A month of articles researched from your Business Profile, existing content, and search data, aimed at keywords your site can actually win.</p><DomainForm light id="dom-hero" /></div><div className="rv"><RunOnView className="demo kx" th={.4} delay={350} label="Illustrative keyword list for fieldnote.app with a difficulty ceiling of 34"><div className="kx-h"><span>Target keywords · fieldnote.app</span><span className="tag">Ceiling 34</span></div><ol><li className="out"><span className="kw">time tracking software</span><span className="vol">~40,500</span><span className="bar" style={d(84)}><i></i></span><span className="dv">84</span></li><li className="out"><span className="kw">best time tracker for freelancers</span><span className="vol">~2,400</span><span className="bar" style={d(52)}><i></i></span><span className="dv">52</span></li><li><span className="kw">how to estimate design projects</span><span className="vol">~880</span><span className="bar" style={d(31)}><i></i></span><span className="dv">31</span></li><li><span className="kw">track billable hours without a timer</span><span className="vol">~590</span><span className="bar" style={d(21)}><i></i></span><span className="dv">21</span></li><li><span className="kw">design studio utilization rate</span><span className="vol">~260</span><span className="bar" style={d(26)}><i></i></span><span className="dv">26</span></li><li><span className="kw">calendar based time tracking</span><span className="vol">~320</span><span className="bar" style={d(17)}><i></i></span><span className="dv">17</span></li></ol><p className="kx-n"><span>Volume and difficulty are third-party estimates.</span><b>4 keywords your site can win</b></p></RunOnView></div></div></section>
-    <section aria-label="At a glance"><div className="wrap"><ul className="fp-facts rv"><li><span className="fv">30 topics</span><span className="fd">Researched at a time, one month of articles.</span></li><li><span className="fv">Positions 8–20</span><span className="fd">Pages just off page one come back as refreshes.</span></li><li><span className="fv">10 platforms</span><span className="fd">Publishes to the CMS your site already uses.</span></li></ul></div></section>
-    <section className="pg-sec" aria-labelledby="why-t"><div className="wrap"><div className="pg-head rv"><h2 className="pg-t" id="why-t">Why new sites stay off page one</h2><p className="pg-l">Google rewards sites it already trusts. A new domain needs a different plan.</p></div><div className="fp-why"><article className="bc rv"><h3 className="bt3">Big sites own the head terms.</h3><p className="bd">A keyword like “time tracking software” is out of reach for a new domain, however good the article.</p></article><article className="bc rv"><h3 className="bt3">Page two gets seen, not clicked.</h3><p className="bd">Pages ranking 10–20 collect impressions but few clicks. A refresh is usually the fastest path to page one.</p></article><article className="bc rv"><h3 className="bt3">Publishing when you can doesn’t add up.</h3><p className="bd">A post here and there doesn’t build momentum. A steady schedule of useful articles does.</p></article></div></div></section>
-    <section className="pg-sec" aria-labelledby="how-t"><div className="wrap"><div className="pg-head rv"><h2 className="pg-t" id="how-t">How Radar plans, writes and publishes</h2><a className="mbtn mbtn-k" href="/signup">Start free trial</a></div><div className="fp-steps"><article className="bc rv"><div className="sv" aria-hidden="true"><SeqList items={['Reading your Business Profile', 'Starting from your target keywords', 'Reviewing existing content', 'Pulling Search Console queries', 'Clustering and checking competition', 'Scheduling articles']} /></div><p className="sn">01</p><h3 className="bt3">Radar researches what your customers search for.</h3><p className="bd">It starts from your Business Profile and existing content, then drops keywords too competitive for your domain.</p></article><article className="bc rv"><div className="sv" aria-hidden="true"><div className="tc"><span className="d">Thu, Oct 29 · Guide</span><b>How to track billable hours without a timer</b><span className="m">~590 searches · difficulty 21</span><span className="r">Matches a stated buyer need in your Business Profile.</span><div className="pills"><span className="pill k">Approve</span><span className="pill">Replace topic</span></div></div></div><p className="sn">02</p><h3 className="bt3">You approve a month of topics.</h3><p className="bd">Each topic shows its keyword, estimated searches, difficulty and why it was chosen. Approve one, or approve all.</p></article><article className="bc rv"><div className="sv" aria-hidden="true"><ul className="cn"><li><b>WordPress</b><span className="st ok"><i className="dot"></i>Connected</span></li><li><b>Ghost</b><span className="st off">Not connected</span></li><li><b>Webflow</b><span className="st off">Not connected</span></li><li><b>Shopify</b><span className="st off">Not connected</span></li></ul><p className="cn-n">Test draft created, then deleted.</p></div><p className="sn">03</p><h3 className="bt3">Articles publish where your site lives.</h3><p className="bd">Radar drafts each one the day before it publishes, then sends it to your site on schedule.</p></article></div></div></section>
-    <section className="pg-sec" aria-labelledby="shot-t"><div className="wrap"><div className="pg-head rv"><h2 className="pg-t" id="shot-t">Your month, planned.</h2><p className="pg-l">One researched topic per day, waiting for your approval.</p></div><figure className="fp-frame rv"><img src="/marketing/shots/c-calendar.webp" width="1990" height="1620" loading="lazy" decoding="async" alt="Content Calendar in Radar: a month view with one researched article topic per day, review-first publishing, and an Approve all button." /></figure><p className="pg-cap">Content Calendar · illustrative example</p><div style={{ height: 'clamp(48px,6vw,80px)' }}></div><div className="pg-head rv"><h2 className="pg-t" id="perf-t">Know what to improve next.</h2><p className="pg-l">How people find you in Google. Radar reads your Search Console data and ranks fixes by expected impact.</p></div><figure className="fp-frame mist rv"><img src="/marketing/shots/p-perf.webp" width="2000" height="1255" loading="lazy" decoding="async" alt="Performance in Radar: clicks, impressions, CTR and average position for the last 28 days, with suggestions ranked by expected impact." /></figure><p className="pg-cap">Performance · illustrative example</p></div></section>
-    <section className="pg-sec" aria-labelledby="spec-t"><div className="wrap"><div className="pg-head rv"><h2 className="pg-t" id="spec-t">Inside every article</h2></div><ul className="fp-spec"><li className="rv"><b>Brief</b><span>Angle, outline and length: Short ~900, Standard ~1,400 or Long ~2,200 words.</span></li><li className="rv"><b>Content types</b><span>How-to, Guide, Comparison, Listicle, Explainer or Template.</span></li><li className="rv"><b>SEO</b><span>Title up to 60 characters, meta description up to 155, URL slug and a search-result preview.</span></li><li className="rv"><b>Media</b><span>A hero image in your brand colors with alt text, plus 3 embeddable YouTube suggestions credited to the creator.</span></li><li className="rv"><b>Sources</b><span>Cited inline. Remove any source and the claims it supported are flagged in the draft.</span></li><li className="rv"><b>Rewrite</b><span>Any selection: Shorter, Simpler or Expand. Or the whole draft from its brief.</span></li><li className="rv"><b>Refreshes</b><span>Every CMS platform updates the existing post in place. GitHub does it through a pull request, and webhooks receive the live post’s URL.</span></li><li className="rv"><b>Publishing</b><span>Framer, Ghost, GitHub, Notion, Shopify, Webflow, Webhook, Wix, WordPress and WordPress.com.</span></li></ul></div></section>
-    <section className="pg-sec" aria-labelledby="pr-t"><div className="wrap"><div className="pg-head rv"><h2 className="pg-t" id="pr-t">You stay in control.</h2></div><div className="vals"><article className="bc rv"><h3 className="bt3">Review-first, by default.</h3><p className="bd">Each article waits for your approval, then publishes on its scheduled date. Daily autopilot is opt-in, and you confirm it first.</p></article><article className="bc rv"><h3 className="bt3">Never invents statistics.</h3><p className="bd">Radar cites sources inline. Estimates carry a ~, and Search Console numbers are labeled Measured.</p></article><article className="bc rv"><h3 className="bt3">No guarantees.</h3><p className="bd">New domains take time to rank. Radar shows where you stand and what to do next.</p></article></div></div></section>
+    <main id="main" className="feature-page">
+      <section aria-labelledby="hero-t" className={s.intro}>
+        <div className={'fp-lead ' + s.masthead}>
+          <div>
+            <p className="crumb"><Link href="/#features">Features</Link> / <b>Organic search</b></p>
+            <h1 id="hero-t">A month of articles, <em>planned.</em></h1>
+          </div>
+          <div>
+            <p>Reach people searching on Google. Radar plans 30 topics your site can compete for, drafts each article and publishes on your schedule.</p>
+            <FeatureForm />
+          </div>
+        </div>
+        <EditorialCalendar />
+      </section>
+
+      <section className={s.research} aria-labelledby="why-t">
+        <div>
+          <p className={s.label}>Keyword research</p>
+          <h2 id="why-t">Which searches <em>are in reach?</em></h2>
+          <p>Radar reads your Business Profile, target keywords and published articles. Connect Search Console to bring in your real queries, too.</p>
+          <p>For a new site, “time tracking software” might be a stretch. A specific question about tracking billable hours gives you a place to start.</p>
+          <p>Move the difficulty ceiling to see which keywords make the cut.</p>
+        </div>
+        <div className="fp-window"><KeywordDemo /></div>
+      </section>
+
+      <section className={s.publication} aria-labelledby="how-t">
+        <div className={s.spread}>
+          <div>
+            <p className={s.label}>Editorial calendar</p>
+            <h2 id="how-t">Decide what <em>goes live.</em></h2>
+            <p>See why Radar chose each topic. Approve the whole month or move individual articles between days. Radar drafts each article the day before its publishing date.</p>
+            <p>Every draft waits for your approval by default. Turn on Daily autopilot to publish automatically after you confirm your schedule.</p>
+            <a className={s.link} href="/signup">Start 3-day trial <Arrow /></a>
+          </div>
+          <figure>
+            <img src="/marketing/shots/c-calendar.webp" width="1990" height="1620" loading="lazy" decoding="async" alt="A month of article topics in Radar, with a publishing schedule and an Approve all option." />
+            <figcaption>Content Calendar demo · Review-first publishing</figcaption>
+          </figure>
+        </div>
+        <div className={s.spread}>
+          <div>
+            <p className={s.label}>Content refreshes</p>
+            <h2 id="perf-t">Give page two <em>another look.</em></h2>
+            <p>Radar checks for pages in positions 8–20 with high impressions or few clicks. Each opportunity comes back to your calendar as a refresh.</p>
+            <p>Measured results come from Search Console. A tilde (~) marks estimates. Rankings take time and can’t be guaranteed.</p>
+            <Link className={s.link} href="/features/performance">Explore Performance <Arrow /></Link>
+          </div>
+          <figure>
+            <img src="/marketing/shots/p-perf.webp" width="2000" height="1255" loading="lazy" decoding="async" alt="Radar Performance with Search Console trends and suggestions ranked by impact." />
+            <figcaption>Performance demo · What to improve next</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section className={s.draft} aria-labelledby="spec-t">
+        <div>
+          <p className={s.label}>Article editor</p>
+          <h2 id="spec-t">From first draft <em>to your blog.</em></h2>
+          <p>Review your article in Radar, then publish it directly to one of 10 connected platforms.</p>
+          <div className={s.marks} aria-hidden="true">{['wordpress', 'ghost', 'shopify', 'webflow', 'github'].map(name => <Logo key={name} k={name} s={25} />)}</div>
+        </div>
+        <div className={s.details}>
+          <details open><summary>Brief and format</summary><p>Choose the angle, outline and length. Short is around 900 words, Standard 1,400 and Long 2,200. Write a how-to, guide, comparison, listicle, explainer or template.</p></details>
+          <details><summary>Sources and editing</summary><p>Follow inline citations. Remove a source and Radar flags the claims that relied on it. Shorten, simplify or expand a selection, or rewrite the whole article from its brief.</p></details>
+          <details><summary>Images and video</summary><p>Each draft includes a hero image in your brand colors with alt text and three embeddable YouTube suggestions credited to their creators.</p></details>
+          <details><summary>Search preview</summary><p>Review the URL slug, title of up to 60 characters and meta description of up to 155 characters together in a search result preview.</p></details>
+          <details><summary>Publishing destinations</summary><p>Connect Framer, Ghost, GitHub, Notion, Shopify, Webflow, Wix, WordPress or WordPress.com, or use a webhook. Refreshes update existing posts. GitHub opens a pull request and webhooks receive the original URL.</p></details>
+        </div>
+      </section>
     <section className="pg-sec" id="faq" aria-labelledby="faq-t">
-    <div className="wrap faq-grid"><div className="faq-side rv"><h2 className="pg-t" id="faq-t">Questions</h2><p className="pg-l">More answers on the <Link href="/#faq">Radar home page</Link>.</p></div><div className="faq"><details><summary>My domain is new. Will this work?</summary><p>Radar is built for that. It sets a difficulty ceiling for your domain and aims articles at keywords your site can realistically win. Ranking still takes time.</p></details><details><summary>Will anything publish without me seeing it?</summary><p>Not by default. Each article waits for your approval. Daily autopilot is optional and needs an explicit acknowledgment.</p></details><details><summary>What happens to pages that already rank?</summary><p>Pages at positions 8–20 with high impressions or low click-through come back as Refresh entries. Nothing changes on your site until you approve the refreshed article and it publishes.</p></details><details><summary>Can I change the topics?</summary><p>Yes. Replace topic offers 3 alternatives, you can drag topics between days, and Regenerate replaces only unapproved topics.</p></details><details><summary>How often does Radar publish?</summary><p>Daily, weekdays, or a custom schedule of 1–7 articles a week, at a time and timezone you choose.</p></details><details><summary>Do I need Google Search Console?</summary><p>No, but it helps. Radar uses your real queries to find opportunities and refreshes. Access is read-only, and Radar imports 16 months of history.</p></details></div></div></section>
-    <section className="pg-sec" aria-labelledby="more-t"><div className="wrap"><div className="pg-head rv"><h2 className="pg-t" id="more-t">More ways Radar gets you found</h2></div><div className="fp-more three"><Link className="bc rv" href="/features/ai-visibility"><p className="bk">AI visibility</p><h3 className="bt2">Get discovered by AI, not just Google.</h3><span className="go">Learn more<Arrow /></span></Link><Link className="bc rv" href="/features/backlinks"><p className="bk">Backlinks network</p><h3 className="bt2">Reputation, earned honestly.</h3><span className="go">Learn more<Arrow /></span></Link><Link className="bc rv" href="/blog/rank-a-new-website"><p className="bk">Guide</p><h3 className="bt2">How to rank a new website when Google doesn’t know you yet.</h3><span className="go">Read the guide<Arrow /></span></Link></div></div></section>
+    <div className="wrap faq-grid"><div className="faq-side rv"><h2 className="pg-t" id="faq-t">Organic search <em>questions.</em></h2><p className="pg-l">More answers on the <Link href="/#faq">Radar home page</Link>.</p></div><div className="faq"><details><summary>My domain is new. Will this work?</summary><p>Radar is built for that. It sets a difficulty ceiling for your domain and aims articles at keywords your site can realistically win. Ranking still takes time.</p></details><details><summary>Will anything publish without me seeing it?</summary><p>Not by default. Each article waits for your approval. Daily autopilot is optional and needs an explicit acknowledgment.</p></details><details><summary>What happens to pages that already rank?</summary><p>Pages at positions 8–20 with high impressions or low click-through come back as Refresh entries. Nothing changes on your site until you approve the refreshed article and it publishes.</p></details><details><summary>Can I change the topics?</summary><p>Yes. Replace topic offers 3 alternatives, you can drag topics between days, and Regenerate replaces only unapproved topics.</p></details><details><summary>How often does Radar publish?</summary><p>Daily, weekdays, or a custom schedule of 1–7 articles a week, at a time and timezone you choose.</p></details><details><summary>Do I need Google Search Console?</summary><p>No, but it helps. Radar uses your real queries to find opportunities and refreshes. Access is read-only, and Radar imports 16 months of history.</p></details></div></div></section>
+      <FurtherReading guide="rank-a-new-website" links={[
+        ['/features/ai-visibility', 'See if AI cites your articles'],
+        ['/features/backlinks', 'Find relevant backlink partners'],
+      ]} />
     <Closing /></main>
     
     <Footer />

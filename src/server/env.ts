@@ -115,4 +115,6 @@ export const env = {
   guestTurnstileSecretKey: e.GUEST_TURNSTILE_SECRET_KEY || '',
   turnstileSiteKey: e.TURNSTILE_SITE_KEY || '',
 };
+// The OAuth callback needs both credentials. Only the explicit development stub can run without a client.
+export const googleSignInAvailable = env.googleClientId ? !!env.googleClientSecret : env.devStubs;
 export const oauthRedirect = (provider: string) => `${env.appUrl}/api/oauth/${provider}/callback`;

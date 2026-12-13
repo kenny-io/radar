@@ -5,7 +5,7 @@ import { BrandIcon } from '@/components/brand';
 import { isGscReconnectNeeded } from '@/lib/gsc';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/client/app';
-import { Btn, Metric, PageHead, Section, Seg, Sheet, Skel, Status, Tabs } from '@/components/ui';
+import { Btn, Icon, Metric, PageHead, Section, Seg, Sheet, Skel, Status, Tabs } from '@/components/ui';
 import { GscConnect } from '@/features/gsc/GscConnect';
 import { CopyPrompt } from '@/components/CopyPrompt';
 import { AI_ENGINES } from '@/lib/constants';
@@ -52,7 +52,7 @@ export function Performance() {
   useEffect(() => { if (new URLSearchParams(window.location.search).get('tab') === 'ai') setTab('ai'); }, []);
   if (!app.B) return null;
   return <div className="page">
-    <PageHead title="Performance" sub={tab === 'search' ? 'How people find you in Google, and what to improve next.' : 'How AI assistants answer the questions your customers ask.'} />
+    <PageHead title="Performance" sub={tab === 'search' ? 'See how people find you on Google and which pages to improve next.' : 'See when AI assistants recommend you and which sources they cite.'} />
     <Tabs value={tab} onChange={setTab} items={[{ v: 'search', l: 'Search' }, { v: 'ai', l: 'AI Visibility' }]} style={{ marginBottom: 32, marginTop: -12 }} />
     <div key={tab} className="enter">{tab === 'search' ? <SearchTab /> : <AiTab />}</div>
   </div>;
@@ -79,7 +79,27 @@ function SearchTab() {
     return () => { off = true; };
   }, [live, g.lastSyncedThrough, B.counts.highSuggestions, sjob?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (g.status === 'none' || g.status === 'skipped') return <div className="col" style={{ gap: 22, padding: '20px 0 40px', maxWidth: 560 }}><h2 className="h2">Connect Search Console to see performance</h2><p className="sub">Radar shows trends, the queries you appear for, and which pages to improve. Until then, topic research uses keyword estimates only.</p><GscConnect bid={B.id} domain={B.profile.domain} compact onConnected={() => toast('Connected. Syncing in the background.', { tone: 'ok' })} /></div>;
+  if (g.status === 'none' || g.status === 'skipped') return <section className="search-intro insight-panel">
+    <div className="search-intro-copy">
+      <h2>Find your next search opportunity</h2>
+      <p className="sub">Connect {B.profile.domain} to see the searches that lead to your site. Radar uses that data to suggest pages worth updating.</p>
+      <GscConnect bid={B.id} domain={B.profile.domain} compact onConnected={() => toast('Connected. Syncing in the background.', { tone: 'ok' })} />
+      <span className="row xs sub"><Icon n="lock" s={14} /> Read-only access to search data</span>
+    </div>
+    <div className="search-art" aria-hidden="true">
+      <div className="search-plot">
+        <div className="row small"><BrandIcon k="gsc" s={20} />Search Console</div>
+        <svg viewBox="0 0 252 106" fill="none">
+          <defs><linearGradient id="search-fade" x2="0" y2="1"><stop stopColor="var(--signal)" stopOpacity=".27" /><stop offset="1" stopColor="var(--signal)" stopOpacity="0" /></linearGradient></defs>
+          <path stroke="var(--line)" strokeDasharray="3 4" d="M0 18H252M0 52H252M0 86H252"/>
+          <path d="M0 80 19 77 35 82 51 65 68 70 80 53 97 60 112 49 130 62 148 36 162 45 180 25 197 40 212 26 228 30 252 9V106H0Z" fill="url(#search-fade)"/>
+          <path d="M0 80 19 77 35 82 51 65 68 70 80 53 97 60 112 49 130 62 148 36 162 45 180 25 197 40 212 26 228 30 252 9" stroke="var(--signal)" strokeWidth="2.5" strokeLinejoin="round"/>
+          <circle cx="180" cy="25" r="11" fill="var(--signal)" opacity=".2"/><circle cx="180" cy="25" r="5" fill="var(--signal)" stroke="var(--surface)" strokeWidth="2"/>
+        </svg>
+      </div>
+      <div className="search-float row"><Icon n="search" s={16}/><span className="trunc">{B.profile.domain}</span></div>
+    </div>
+  </section>;
   if (g.status === 'syncing') {
     const j = app.jobFor('gsc.backfill', B.id); const pct = Math.max(g.progress || 0, j && (j.status === 'running' || j.status === 'queued') ? (j.progress?.pct || 0) : 0);
     return <div className="col" style={{ gap: 18 }}><Status tone="signal" pulse>Syncing Search Console · {Math.round(pct)}%</Status><p className="sub small">Importing 16 months of data. This page fills in automatically.</p><SyncSkel /></div>;
@@ -94,14 +114,12 @@ function SearchTab() {
   return <div>
     {errRow}
     <div className="row" style={{ marginBottom: 20, flexWrap: 'wrap', gap: 14 }}><Seg value={range} onChange={setRange} options={[{ v: 7, l: '7 days' }, { v: 28, l: '28 days' }, { v: 90, l: '90 days' }]} /><span className="grow" /><span className="xs sub">Measured · <span className="mono">{g.property}</span></span></div>
-    <div className="perf-metrics" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)', marginBottom: 26 }}>
-      <style>{`@media(max-width:700px){.perf-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}}`}</style>
+    <div className="perf-metrics">
       {METRICS.map(x => {
         const on = m === x.k; const dv = pagg && (x.k === 'pos' ? pagg.pos - agg.pos : pagg[x.k] ? (agg[x.k] - pagg[x.k]) / pagg[x.k] * 100 : null);
-        return <button key={x.k} onClick={() => setM(x.k)} className="col" style={{ border: 0, background: 'none', padding: '16px 4px 16px 0', textAlign: 'left', cursor: 'pointer', gap: 4, position: 'relative' }}>
+        return <button key={x.k} onClick={() => setM(x.k)} aria-pressed={on} className="col insight-panel">
           <span className="xs" style={{ color: on ? 'var(--ink)' : 'var(--mute)', fontWeight: on ? 500 : 400 }}>{x.l}</span>
           <span className="row" style={{ gap: 8, alignItems: 'baseline' }}><span className="num" style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-0.03em', color: on ? 'var(--ink)' : 'var(--ink2)' }}>{x.f(agg[x.k])}</span>{dv != null && <span className="xs num" style={{ color: dv >= 0 ? 'var(--ok)' : 'var(--bad)' }}>{dv >= 0 ? '+' : ''}{x.k === 'pos' ? dv.toFixed(1) : Math.round(dv) + '%'}</span>}</span>
-          {on && <i style={{ position: 'absolute', left: 0, right: 16, top: -1, height: 2, background: 'var(--signal)' }} />}
         </button>;
       })}
     </div>
@@ -219,21 +237,33 @@ function AiTab() {
     try { const r = await app.act<Vis>('visibility.addPrompt', { prompt: np.trim() }); setVis(r); setNp(''); toast('Prompt added. Radar is collecting its first answers now.'); }
     catch { /* toasted */ } finally { setAdding(false); }
   };
+  if (!prompts.length && !vis.prompts.length) return <section className="insight-panel ai-intro">
+    <div className="ai-engines">{AI_ENGINES.map(en => <span key={en} title={en} role="img" aria-label={en}><BrandIcon k={en} s={26} /></span>)}</div>
+    <h2>Would AI recommend {bizName || domain}?</h2>
+    <p className="sub">Enter a question someone might ask when looking for a product like yours. Radar will check the answers from {AI_ENGINES.length} assistants for mentions and links to your site.</p>
+    <form className="ai-first-question" onSubmit={add}>
+      <input aria-label="Track a new prompt" placeholder="What would someone search for?" required minLength={6} value={np} onChange={e => setNp(e.target.value)} />
+      <Btn icon="plus" kind="primary" type="submit" disabled={np.trim().length < 6} loading={adding}>Add prompt</Btn>
+    </form>
+    <p className="xs sub" role="status">{np.length > 0 && np.trim().length < 6 ? 'Enter at least six characters.' : 'Radar checks your prompts every week.'}</p>
+  </section>;
   return <div>
-    <div className="row" style={{ gap: '24px 48px', flexWrap: 'wrap', paddingBottom: 24, borderBottom: '1px solid var(--line)', alignItems: 'flex-end' }}>
-      <Metric l="Mentioned" v={`${men.length} of ${measured.length}`} /><Metric l="Cited your site" v={cites} /><Metric l="Not collected" v={rows.length - measured.length} />
-      <span className="grow" /><span className="col xs sub" style={{ alignItems: 'flex-end', gap: 2 }}><span style={{ whiteSpace: 'nowrap' }}>Last collected {fmtD(vis.lastCollected)}</span></span>
+    <div className="row insight-panel ai-summary" style={{ gap: '24px 48px', flexWrap: 'wrap', paddingBottom: 24, borderBottom: '1px solid var(--line)', alignItems: 'flex-end' }}>
+      <Metric l="Mentioned" v={measured.length ? `${men.length} of ${measured.length}` : "—"} /><Metric l="Cited your site" v={measured.length ? cites : "—"} /><Metric l="Not collected" v={rows.length - measured.length} />
+      <span className="grow" /><span className="col xs sub" style={{ alignItems: 'flex-end', gap: 2 }}>
+        <span className="ai-engines" aria-hidden="true">{AI_ENGINES.map(en => <span key={en}><BrandIcon k={en} s={20} /></span>)}</span>
+        <span>{vis.lastCollected ? 'Last collected ' + fmtD(vis.lastCollected) : 'Awaiting first responses'}</span>
+      </span>
     </div>
-    <p className="small sub" style={{ margin: '16px 0 24px', maxWidth: 680 }}>Prompts are built from your target keywords. <span style={{ color: 'var(--ink)' }}>Not mentioned</span> means Radar asked and you weren’t in the answer. <span style={{ color: 'var(--ink)' }}>Not collected</span> means there’s no response yet — it isn’t counted as zero.</p>
+    <p className="small sub" style={{ margin: '16px 0 24px', maxWidth: 680 }}>Radar builds prompts from your target keywords and checks them weekly. Select a result to see the full answer and its sources, or collect a missing response.</p>
     <div className="row" style={{ marginBottom: 12, flexWrap: 'wrap', gap: 12 }}><span className="small sub grow" style={{ whiteSpace: 'nowrap' }}>{prompts.length} prompts · {AI_ENGINES.length} assistants</span>
-      <form className="row vis-add" style={{ gap: 8 }} onSubmit={add}><input className="input" style={{ height: 36, width: 260, fontSize: 14 }} placeholder="Track a new prompt" value={np} onChange={e => setNp(e.target.value)} /><Btn size="sm" icon="plus" type="submit" loading={adding} aria-label="Add prompt" /></form>
+      <form className="row vis-add" style={{ gap: 8 }} onSubmit={add}><input className="input" style={{ height: 36, width: 260, fontSize: 14 }} aria-label="Track a new prompt" placeholder="Track a new prompt" value={np} onChange={e => setNp(e.target.value)} /><Btn size="sm" icon="plus" type="submit" loading={adding} aria-label="Add prompt" /></form>
     </div>
     <div style={{ overflowX: 'auto' }}><table className="ai-grid" style={{ width: '100%', borderCollapse: 'collapse' }}>
       <thead><tr className="xs sub" style={{ textAlign: 'left' }}><th style={{ fontWeight: 400, padding: '10px 8px 10px 0' }}>Prompt</th>{AI_ENGINES.map(en => <th key={en} style={{ fontWeight: 400, padding: '10px 4px', width: 78 }}><span className="row" style={{ gap: 6 }}><BrandIcon k={en} s={14} />{en}</span></th>)}</tr></thead>
       <tbody>{prompts.map(pr => <tr key={pr.id} style={{ borderTop: '1px solid var(--line2)' }}><td style={{ padding: '14px 12px 14px 0', fontSize: 15, textWrap: 'pretty' } as React.CSSProperties}><span className="ai-q">{pr.prompt}</span></td>
-        {AI_ENGINES.map(en => { const r = cell(pr.id, en); return <td key={en} data-eng={en} style={{ padding: '6px 0' }}>{r ? <button className="tap" onClick={() => setOpen(r.id)} aria-label={en + ': ' + (r.collecting ? 'collecting' : r.status === 'mentioned' ? 'mentioned at position ' + r.pos : r.status === 'not-mentioned' ? 'not mentioned' : 'not collected')} style={{ border: 0, background: 'none', borderRadius: 8, padding: '8px', width: '100%', textAlign: 'left', cursor: 'pointer' }}><AiCell r={r} /></button> : null}</td>; })}
+        {AI_ENGINES.map(en => { const r = cell(pr.id, en); return <td key={en} data-eng={en} style={{ padding: '6px 0' }}>{r ? <button className="tap" onClick={() => setOpen(r.id)} aria-label={en + ': ' + (r.collecting ? 'collecting' : r.status === 'mentioned' ? 'mentioned at position ' + r.pos : r.status === 'not-mentioned' ? 'not mentioned' : 'not collected')} style={{ border: 0, background: 'none', borderRadius: 8, padding: '8px', width: '100%', textAlign: 'left', cursor: 'pointer' }}><span className="ai-engine-mobile" aria-hidden="true"><BrandIcon k={en} s={18} /></span><AiCell r={r} /></button> : null}</td>; })}
       </tr>)}</tbody></table></div>
-    <style>{`@media(max-width:640px){.ai-grid thead{display:none}.ai-grid tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:12px 0}.ai-grid td:first-child{grid-column:1/-1;padding:0 0 6px!important}.ai-grid td[data-eng]:before{content:attr(data-eng);display:block;font-size:11px;color:var(--mute);padding:0 8px}.ai-grid td[data-eng]{white-space:nowrap;font-size:12px;padding-left:0!important;padding-right:0!important}.ai-grid td[data-eng] button{padding:6px 4px!important}.ai-grid td[data-eng]:before{padding:0 4px}}`}</style>
     <div className="row xs sub" style={{ gap: 20, marginTop: 14, flexWrap: 'wrap' }}><span className="row" style={{ gap: 6 }}><i className="dot" style={{ background: 'var(--ok)' }} />#2 Mentioned, ranked 2nd</span><span className="row" style={{ gap: 6 }}><i className="dot" style={{ background: 'var(--ink)' }} />0 Asked, not mentioned</span><span className="row" style={{ gap: 6 }}><i className="dot" style={{ background: 'transparent', border: '1.3px dashed var(--faint)' }} />No data yet</span></div>
     <Sheet open={!!cur} onClose={() => setOpen(null)} width={540} eyebrow={cur && (cur.engine + ' · ' + (cur.date ? 'collected ' + fmtD(cur.date) : 'not collected'))} title={cur && cur.prompt}>
       {cur && (cur.status === 'not-collected' ? <div className="col" style={{ gap: 14 }}><p className="sub">No response has been collected for this prompt on {cur.engine} yet, so there’s nothing to measure. This isn’t the same as not being mentioned.</p><div className="row"><Btn kind="primary" icon="refresh" loading={cur.collecting} onClick={() => collect(cur.id)}>Collect now</Btn></div></div>

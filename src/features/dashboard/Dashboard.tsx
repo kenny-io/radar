@@ -1,5 +1,5 @@
 'use client';
-// Dashboard — port of prototype/radar-dashboard.jsx (Dashboard, dashIssues, PerfSummary, DashEmpty, CalMotif, PostMotif).
+import { DayHeading } from './DayHeading';
 import { BrandIcon } from '@/components/brand';
 import { isGscReconnectNeeded } from '@/lib/gsc';
 import React, { useEffect, useState } from 'react';
@@ -10,12 +10,9 @@ import { WeekStrip } from '@/features/social/channels/WeekStrip';
 import { socialIssues } from '@/features/social/channels/logic';
 import { openSocial, useNowMs } from '@/features/social/channels/useSocial';
 import { socialItems } from '@/lib/socialPublish';
-import { platLabel } from '@/lib/constants';
 import { fmtD, fmtDW, fmtN } from '@/lib/format';
 import { FirstWeek } from './FirstWeek';
-import type { Brand, Workspace } from '@/lib/types';
-
-function greet() { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
+import type { Workspace } from '@/lib/types';
 
 interface Suggestion { id: string; prio: string; title: string; why: string; impact: string; page: string; kind: string; state: string }
 interface Issue { id: string; tone: 'bad' | 'warn' | 'signal'; label: string; head: string; body: string; btn: React.ReactNode; btnSmall: React.ReactNode }
@@ -40,14 +37,26 @@ export function Dashboard() {
   else if (!cal.length) { head = 'Plan the next 30 days of articles.'; act = <Btn kind="primary" size="lg" icon="calendar" onClick={() => go('calendar')}>Generate your content calendar</Btn>; }
   else {
     const pr = cal.filter(e => e.status === 'proposed').length; const sg = issues.find(i => i.tone === 'signal');
-    if (!pr && sg) { head = sg.head; act = sg.btn; } else head = pr ? `${pr} proposed topics are waiting for approval.` : 'You’re set for the week.';
+    if (!pr && sg) { head = sg.head; act = sg.btn; } else head = pr ? `${pr} proposed ${pr === 1 ? 'topic is' : 'topics are'} waiting for approval.` : 'You’re set for the week.';
     act = act || (pr ? <Btn kind="primary" size="lg" iconR="arrow" onClick={() => go('calendar')}>Review topics</Btn> : <Btn kind="secondary" size="lg" icon="social" onClick={() => go('social', { generate: true })}>Create social posts</Btn>);
   }
-  return <div className="page">
-    <div className="col enter" style={{ gap: 18, marginBottom: 44 }}>
-      <span className="sub">{greet()}, {first}.</span>
-      <h1 className="h-display" style={{ maxWidth: 760 }}>{head}</h1>
-      <div className="row" style={{ flexWrap: 'wrap', marginTop: 6 }}>{act}</div>
+  const reviewQueue = <Section title="Awaiting review" style={{ minWidth: 0 }}>
+    {review.length ? <div>{review.map(e =>
+      <button key={e.id} className="list-row tap dash-jump" type="button" onClick={() => go('article', { id: e.id, back: '/dashboard' })}>
+        <span className="dash-glyph"><Icon n="doc" s={17} /></span>
+        <span className="col grow"><span className="dash-topic">{e.title}</span><span className="xs sub">Publishes {fmtDW(e.date)}</span></span>
+        <Icon n="chevR" s={16} style={{ color: 'var(--mute)' }} />
+      </button>
+    )}</div> : <p className="sub small" style={{ padding: '12px 0' }}>No drafts waiting. Generated articles appear here before they publish.</p>}
+  </Section>;
+  return <div className="page dash-home">
+    <DayHeading first={first} today={B.today} />
+    <div className="dash-priority enter">
+      <div>
+        <span className="dash-caption">Up next</span>
+        <h2>{head}</h2>
+      </div>
+      {act}
     </div>
     <PerfSummary />
     {issues.length > 0 && <Section title="Needs attention"><div>{issues.map(i => <div key={i.id} className="list-row" style={{ flexWrap: 'wrap' }}><Status tone={i.tone} pulse={i.tone === 'bad'}>{i.label}</Status><span className="grow small sub" style={{ minWidth: 200 }}>{i.body}</span>{i.btnSmall}</div>)}</div></Section>}
@@ -56,23 +65,18 @@ export function Dashboard() {
         <WeekStrip />
         {socialItems(B, now).some(i => i.status === 'scheduled') && <p className="xs sub" style={{ marginTop: 10 }}>Drag a scheduled post to another day to reschedule it.</p>}
       </Section>
-      <Section title="Awaiting review">
-        {review.length ? <div>{review.map(e => <div key={e.id} className="list-row tap" style={{ margin: '0 -10px', padding: '12px 10px', borderRadius: 10 }} onClick={() => go('article', { id: e.id, back: '/dashboard' })}>
-          <span className="col grow" style={{ minWidth: 0 }}><span className="trunc">{e.title}</span><span className="xs sub">Publishes {fmtDW(e.date)}</span></span><Icon n="chevR" s={16} style={{ color: 'var(--faint)' }} /></div>)}</div> : <p className="sub small" style={{ padding: '12px 0' }}>No drafts waiting. Generated articles appear here before they publish.</p>}
-      </Section>
-    </> :<div className="grid-2" style={{ columnGap: 48, rowGap: 8 }}>
+      {reviewQueue}
+    </> : <div className="dash-queues">
       <Section title="Upcoming articles" style={{ minWidth: 0 }} action={<Btn kind="link" size="sm" iconR="chevR" onClick={() => go('calendar')}>Calendar</Btn>}>
-        {upcoming.length ? <div>{upcoming.map(e => <div key={e.id} className="list-row tap" style={{ margin: '0 -10px', padding: '12px 10px', borderRadius: 10 }} onClick={() => go('calendar', { open: e.id })}>
-          <span className="mono sub" style={{ width: 52, flex: 'none' }}>{fmtD(e.date)}</span><span className="grow trunc up-t">{e.title}</span><EntryStatus s={e.status} /></div>)}</div> : <p className="sub small" style={{ padding: '12px 0' }}>Nothing scheduled. <a href="#" onClick={e => { e.preventDefault(); go('calendar'); }}>Open the calendar</a></p>}
+        {upcoming.length ? <div>{upcoming.map(e => <button key={e.id} className="list-row tap dash-jump" type="button" onClick={() => go('calendar', { open: e.id })}>
+          <time className="dash-glyph dash-day" dateTime={e.date}>{fmtD(e.date, { month: 'short' })}<b>{fmtD(e.date, { day: 'numeric' })}</b></time>
+          <span className="grow dash-topic">{e.title}</span><EntryStatus s={e.status} /></button>)}</div> : <p className="sub small" style={{ padding: '12px 0' }}>Nothing scheduled. <a href="#" onClick={e => { e.preventDefault(); go('calendar'); }}>Open the calendar</a></p>}
       </Section>
-      <Section title="Awaiting review" style={{ minWidth: 0 }}>
-        {review.length ? <div>{review.map(e => <div key={e.id} className="list-row tap" style={{ margin: '0 -10px', padding: '12px 10px', borderRadius: 10 }} onClick={() => go('article', { id: e.id, back: '/dashboard' })}>
-          <span className="col grow" style={{ minWidth: 0 }}><span className="trunc">{e.title}</span><span className="xs sub">Publishes {fmtDW(e.date)}</span></span><Icon n="chevR" s={16} style={{ color: 'var(--faint)' }} /></div>)}</div> : <p className="sub small" style={{ padding: '12px 0' }}>No drafts waiting. Generated articles appear here before they publish.</p>}
-      </Section>
+      {reviewQueue}
     </div>}
     <Section title="Recent social packs" action={<Btn kind="link" size="sm" iconR="chevR" onClick={() => go('social')}>All packs</Btn>}>
       {packs.length ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))', gap: 16 }}>{packs.slice(0, 4).map(p => <PackThumb key={p.id} p={p} brand={B.profile.brand} href={routeToUrl('social', { pack: p.id })} onOpen={() => go('social', { pack: p.id })} />)}</div>
-        : <div className="row" style={{ padding: '12px 0', gap: 16, flexWrap: 'wrap' }}><p className="sub small grow">No packs yet. Turn an idea or article into posts for every platform.</p><Btn icon="social" onClick={() => go('social', { generate: true })}>Create social posts</Btn></div>}
+        : <div className="row dash-no-packs"><p className="sub small">No packs yet. Turn an idea or article into posts for every platform.</p><Btn icon="social" onClick={() => go('social', { generate: true })}>Create social posts</Btn></div>}
     </Section>
   </div>;
 }
@@ -168,37 +172,94 @@ export function PerfSummary() {
   const c = sum?.cur.clicks, pc = sum?.prev?.clicks;
   const d = sum && pc ? Math.round(((c! - pc) / pc) * 100) : null;
   const v = (x: React.ReactNode) => (loading ? <Skel w={64} h={26} style={{ marginTop: 4 }} /> : sum ? x : '—');
-  return <div className="card tap" style={{ padding: '20px 24px', cursor: 'pointer' }} onClick={() => go('performance')}>
+  return <a href={routeToUrl('performance')} className="card tap dash-report" onClick={e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault(); go('performance');
+  }}>
     <div className="row" style={{ marginBottom: 14 }}><span className="label grow">Search · last 28 days</span></div>
     <div className="row" style={{ gap: '28px 44px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
       <Metric l="Clicks" v={v(fmtN(c))} d={d} /><Metric l="Impressions" v={v(fmtN(sum?.cur.impr))} /><Metric l="Avg. position" v={v(sum && sum.cur.impr ? sum.cur.pos.toFixed(1) : '—')} />
       <span className="grow" style={{ minWidth: 160 }}>{sum && <Spark data={sum.series.map(x => x.clicks)} w={260} h={40} fill="oklch(0.66 0.19 42 / .08)" color="var(--signal)" />}</span>
     </div>
-  </div>;
+  </a>;
 }
 
 function DashEmpty({ first }: { first: string }) {
-  const { go, B } = useApp(); const [hov, setHov] = useState<string | null>(null);
-  const tile = (k: string, title: string, body: string, onClick: () => void) => <button className="card col" onMouseEnter={() => setHov(k)} onMouseLeave={() => setHov(null)} onClick={onClick} style={{ textAlign: 'left', padding: 28, gap: 0, cursor: 'pointer', minHeight: 300, position: 'relative', overflow: 'hidden', transition: 'transform .4s var(--ease),box-shadow .4s var(--ease),border-color .3s', transform: hov === k ? 'translateY(-3px)' : 'none', boxShadow: hov === k ? '0 24px 50px -24px oklch(0.2 0.02 265 / .3)' : 'none', borderColor: hov === k ? 'var(--faint)' : 'var(--line)' }}>
-    <div className="grow" style={{ position: 'relative', marginBottom: 24, minHeight: 130 }}>{k === 'cal' ? <CalMotif on={hov === k} /> : <PostMotif on={hov === k} brand={B!.profile.brand} />}</div>
-    <span className="row" style={{ gap: 10, alignItems: 'center' }}><span className="h2 grow">{title}</span><span style={{ width: 34, height: 34, borderRadius: 99, background: hov === k ? 'var(--ink)' : 'var(--fill)', color: hov === k ? 'var(--on-ink)' : 'var(--ink)', display: 'grid', placeItems: 'center', transition: 'all .3s' }}><Icon n="arrow" s={16} /></span></span>
-    <span className="sub small" style={{ marginTop: 6, maxWidth: 360 }}>{body}</span>
-  </button>;
-  return <div className="page">
-    <div className="col enter" style={{ gap: 14, marginBottom: 40 }}><span className="sub">Welcome, {first}.</span><h1 className="h-display">Where would you like to start?</h1><p className="sub" style={{ fontSize: 16, maxWidth: 560 }}>Both use your Business Profile for {B!.profile.business.name}, so everything sounds like you from the first draft.</p></div>
-    <div className="grid-2 enter" style={{ animationDelay: '.08s' }}>
-      {tile('cal', 'Generate your content calendar', '30 days of articles, researched from your profile, website, and search data.', () => go('calendar', { setup: true }))}
-      {tile('soc', 'Create social posts', 'Turn an idea or article into a ready-to-copy pack for LinkedIn, X, and more.', () => go('social', { generate: true }))}
+  const { go, B } = useApp();
+  if (!B) return null;
+  const business = B.profile.business.name || B.profile.domain;
+  const open = B.counts.briefOpen;
+  const connect = B.gsc.status === 'none' || B.gsc.status === 'skipped';
+  return <div className="page dash-home">
+    <DayHeading first={first} today={B.today} />
+    <p className="dash-guide">How would you like to get the word out about {business}?</p>
+    <div className="dash-options enter">
+      <button className="dash-option" type="button" onClick={() => go('calendar', { setup: true })}>
+        <CalendarArt today={B.today} />
+        <span className="dash-choice">Plan your content <Icon n="arrow" s={18} /></span>
+        <span className="dash-hint">Get 30 days of article ideas based on what people search for.</span>
+      </button>
+      <button className="dash-option" type="button" onClick={() => go('social', { generate: true })}>
+        <SocialArt />
+        <span className="dash-choice">Create social posts <Icon n="arrow" s={18} /></span>
+        <span className="dash-hint">Turn an idea or article into posts for LinkedIn, X and more, in your own voice.</span>
+      </button>
     </div>
-    <div style={{ marginTop: 28 }}><PerfSummary /></div>
+    <Section title="Explore your workspace">
+      <div className="dash-links">
+        <button type="button" onClick={() => go('brief')}>
+          <span className="dash-glyph"><Icon n="brief" s={19} /></span>
+          <span className="grow">Daily Brief<span className="dash-hint">{open ? `${open} conversation${open === 1 ? '' : 's'} to review` : 'Find conversations about the problems you solve.'}</span></span>
+          <Icon n="chevR" s={16} />
+        </button>
+        <button type="button" onClick={() => go('profile')}>
+          <span className="dash-glyph"><Icon n="profile" s={19} /></span>
+          <span className="grow">Business Profile<span className="dash-hint">Review the audience, keywords and voice Radar uses for {business}.</span></span>
+          <Icon n="chevR" s={16} />
+        </button>
+        {connect && <button type="button" onClick={() => go('settings', { gsc: true })}>
+          <span className="dash-glyph"><BrandIcon k="google" s={18} /></span>
+          <span className="grow">Connect Search Console<span className="dash-hint">See which searches bring people to your website.</span></span>
+          <Icon n="chevR" s={16} />
+        </button>}
+      </div>
+    </Section>
+    {!connect && <PerfSummary />}
   </div>;
 }
 
-function CalMotif({ on }: { on: boolean }) {
-  const cells = Array.from({ length: 28 });
-  return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 6, maxWidth: 300 }}>{cells.map((_, i) => <span key={i} style={{ aspectRatio: '1.6', borderRadius: 5, background: on && i < 26 ? (i % 5 === 2 ? 'var(--signal)' : 'var(--ink)') : 'var(--fill)', opacity: on ? (i % 5 === 2 ? 1 : .12 + ((i * 7) % 10) / 40) : 1, transition: `all .5s var(--ease) ${i * 14}ms` }} />)}</div>;
+/** A decorative desk calendar for the workspace month. Dates are independent of scheduled posts. */
+function CalendarArt({ today }: { today: string }) {
+  const start = new Date(today.slice(0, 7) + '-01T12:00');
+  const day = Number(today.slice(8, 10));
+  const offset = (start.getDay() + 6) % 7;
+  const days = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
+  return <span aria-hidden="true" className="dash-art dash-plan">
+    <span className="dash-calendar">
+      <span className="dash-bind">{Array.from({ length: 8 }, (_, i) => <i key={i} />)}</span>
+      <span className="dash-month">{fmtD(today, { month: 'long' })}</span>
+      <span className="dash-days">
+        {'MTWTFSS'.split('').map((d, i) => <b key={i}>{d}</b>)}
+        {Array.from({ length: offset + days }, (_, i) => {
+          const d = i - offset + 1;
+          return <span key={i} className={d === day ? 'is-today' : ''}>{d > 0 && d}</span>;
+        })}
+      </span>
+    </span>
+    <span className="dash-draft"><Icon n="doc" s={21} /><i /><i /><i /><i /></span>
+  </span>;
 }
-function PostMotif({ on, brand }: { on: boolean; brand: Brand }) {
-  return <div style={{ position: 'relative', height: 140 }}>{[0, 1, 2].map(i => <span key={i} style={{ position: 'absolute', left: i * 46, top: on ? i * -4 + 10 : 14, width: 150, height: 116, borderRadius: 12, background: i === 2 ? brand.primary : 'var(--surface)', boxShadow: '0 0 0 1px var(--line), 0 10px 24px -14px oklch(0 0 0 / .25)', transform: on ? `rotate(${(i - 1) * 4}deg) translateX(${i * 10}px)` : 'none', transition: `all .55s var(--spring) ${i * 50}ms`, padding: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
-    <i style={{ height: 6, width: '60%', borderRadius: 3, background: i === 2 ? brand.secondary : 'var(--line)' }} /><i style={{ height: 6, width: '85%', borderRadius: 3, background: i === 2 ? 'oklch(1 0 0 / .25)' : 'var(--line2)' }} /><i style={{ flex: 1, borderRadius: 6, background: i === 2 ? 'oklch(1 0 0 / .12)' : 'var(--fill)', marginTop: 4 }} /></span>)}</div>;
+
+function SocialArt() {
+  return <span aria-hidden="true" className="dash-art dash-social">
+    {['x', 'facebook', 'linkedin'].map(k => <span key={k} className={'dash-post dash-' + k}>
+      <BrandIcon k={k} s={20} />
+      <i /><i />
+      <span className="dash-photo" />
+      <span className="dash-react">
+        <svg width="13" height="12" viewBox="0 0 24 24"><path fill="#f67947" d="M12 22 3 13C-4 6 5-3 12 5 19-3 28 6 21 13Z" /></svg>
+        <Icon n="send" s={12} />
+      </span>
+    </span>)}
+  </span>;
 }

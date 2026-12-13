@@ -365,7 +365,7 @@ a small index); the worker waits for `businesses.purge_at` before it claims jobs
 
 ## 9. Legal and policy (before real users)
 
-- Radar is a Fairspleet LLC product within Thally. `/privacy` and `/terms` reuse the shared Thally company policies while documenting Radar's specific data use and billing. Support/billing: `support@thally.io`; legal/privacy: `team@thally.io`. Keep the public pages and runtime `SUPPORT_INBOX` aligned.
+- Radar is a product of Fairspleet LLC. `/privacy` and `/terms` reuse the shared Thally company policies while documenting Radar's specific data use and billing. Support/billing: `support@thally.io`; legal/privacy: `team@thally.io`. Keep the public pages and runtime `SUPPORT_INBOX` aligned.
 - [ ] Privacy policy and terms (Google verification needs them).
 - [ ] A public "Radar bot" page (crawler identity + opt-out via robots.txt).
 - [ ] Backlink network terms (disclosure, `rel="sponsored"`, removal process).

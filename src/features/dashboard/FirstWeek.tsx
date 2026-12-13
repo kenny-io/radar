@@ -10,7 +10,8 @@ import { accountsOf } from '@/features/brief/model';
 import { firstWeekRow, firstWeekSummary, type FirstWeekRow } from './firstWeekRows';
 import type { FirstRunKey, Workspace } from '@/lib/types';
 
-function greet() { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
+import { DayHeading } from './DayHeading';
+
 const withoutFirstRun = (b: Workspace): Workspace => { const { firstRun: _gone, ...rest } = b; return rest; };
 
 function RowIcon({ s }: { s: FirstWeekRow['status'] }) {
@@ -59,11 +60,14 @@ export function FirstWeek(): React.ReactElement | null {
   const head = sum.active ? 'Radar is preparing your first week.' : sum.failed ? 'Radar couldn’t finish preparing your first week.' : 'Your first week is ready.';
   const lead = sum.active ? `Radar is researching article topics, finding conversations worth joining today, and checking how AI assistants answer questions in your market, all from your Business Profile for ${B.profile.business.name || B.profile.domain}.`
     : sum.failed ? (canAct ? 'Try again below. Everything that finished is ready to open.' : 'Everything that finished is ready to open. An owner or editor can try the rest again.') : 'Opening your dashboard.';
-  return <div className="page">
-    <div className="col enter" style={{ gap: 18, marginBottom: 32 }}>
-      <span className="sub">{greet()}, {first}.</span>
-      <h1 className="h-display" style={{ maxWidth: 760 }}>{head}</h1>
-      <p className="sub" style={{ fontSize: 16, maxWidth: 620 }}>{lead}</p>
+  return <div className="page dash-home">
+    <DayHeading first={first} today={B.today} />
+    <div className="dash-priority enter">
+      <div>
+        <span className="dash-caption">{sum.done} of {sum.total} ready</span>
+        <h2>{head}</h2>
+        <p className="sub">{lead}</p>
+      </div>
     </div>
     {/* One quiet announcement per change in the counts; the step lines change too often to announce. */}
     <span className="fw-sr" role="status">{sum.done} of {sum.total} ready{sum.failed ? `, ${sum.failed} failed` : ''}</span>

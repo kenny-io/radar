@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Btn, Field } from '@/components/ui';
 import { api, ApiError } from '@/client/api';
-import { AuthShell } from './Signup';
+import { EntryShell } from './EntryShell';
 import { authFormStyle, safeAuthNext, VerificationRequest, type HumanCheckProps } from './VerificationRequest';
 
 export function EmailVerification(props: HumanCheckProps) {
@@ -66,7 +66,7 @@ export function EmailVerification(props: HumanCheckProps) {
       setBusy(false);
     }
   };
-  return <AuthShell energy={.35}>
+  return <EntryShell>
     {!mounted ? <div className="col" style={authFormStyle}><h1 className="h1">Confirm your email</h1><p className="sub" role="status">Opening your confirmation link…</p></div>
       : !token ? <VerificationRequest {...props} next={next} notice={invalid ? 'This confirmation link has expired, is invalid, or has already been used. Request a new email.' : 'If you refreshed this page, reopen the link from your email or request a new one below.'} />
       : <form className="col enter" style={authFormStyle} onSubmit={submit} noValidate aria-busy={busy}>
@@ -80,5 +80,5 @@ export function EmailVerification(props: HumanCheckProps) {
         <p className="xs" style={{ textAlign: 'center', color: 'var(--faint)' }}>By continuing, you agree to the <a href="/terms">Terms</a> and acknowledge the <a href="/privacy">Privacy Policy</a>.</p>
         <a className="small sub" href={'/verify-email' + (next ? '?next=' + encodeURIComponent(next) : '')} style={{ textAlign: 'center' }}>Request a new confirmation email</a>
       </form>}
-  </AuthShell>;
+  </EntryShell>;
 }

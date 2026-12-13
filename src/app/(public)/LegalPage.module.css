@@ -1,0 +1,78 @@
+.document { background: #fff; color: var(--ink); }
+.intro { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--line2); }
+.intro::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(100deg,#fff 15%,#ffffffde 37%,#fff0 90%), url('/marketing/sky.webp') 80% 65% / cover, var(--sky-tint);
+  background-blend-mode: normal, luminosity, normal;
+  mask-image: linear-gradient(transparent 5%,black 80%);
+}
+.width, .reading { width: min(1050px,var(--content)); margin: auto; }
+.width { padding: calc(var(--bar) + clamp(42px,6vw,80px)) 0 clamp(46px,5vw,72px); position: relative; }
+.tabs { display: flex; gap: 22px; align-items: center; }
+.tabs a { text-decoration: none; position: relative; font-size: 14px; font-weight: 510; color: var(--ink2); padding-block: 7px; }
+.tabs a:hover, .tabs [aria-current] { color: var(--sig-ink); }
+.tabs [aria-current]::after { content:''; position:absolute; bottom:0; inset-inline:0; height:2px; background:var(--sig); }
+.document h1 { font: 450 clamp(48px,7.1vw,94px)/1.06 var(--display); letter-spacing: -.044em; margin: .39em 0 .13em; }
+.document h1 em { color: var(--sig); }
+.intro p { font-size: 15px; color: var(--ink2); }
+.seal {
+  position: absolute;
+  right: 7%;
+  top: 59%;
+  translate: 0 -50%;
+  width: clamp(86px,8vw,108px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 31%;
+  color: var(--sig);
+  background: linear-gradient(#fff,#fff9f5);
+  border: 1px solid white;
+  box-shadow: inset 0 -3px 4px #7634130a, 0 0 0 7px #ffffffa6, 0 16px 36px #94401624;
+}
+.seal svg { width: 54%; }
+.seal::before, .seal::after {
+  content: ''; position: absolute; z-index: -1; width: 190%; aspect-ratio: 1; border-radius: 50%;
+  border: 1px solid #ed60183b; box-shadow: 0 0 0 38px #ed601807, 0 0 0 39px #ed601821;
+}
+.seal::after { width: 350%; box-shadow: none; border: 1px dashed #ed601842; }
+.reading { display: grid; grid-template-columns: minmax(190px,1fr) minmax(0,700px); gap: clamp(40px,7vw,104px); align-items: start; padding: 76px 0 110px; }
+.contents { position: sticky; top: calc(var(--bar) + 24px); max-height: calc(100dvh - var(--bar) - 50px); overflow: auto; font-size: 14px; }
+.contents p, .contents summary { font-weight: 590; font-size: 15px; }
+.contents details { display: none; }
+.contents ol { padding: 0; margin: 16px 0 0; list-style: none; }
+.contents a { display: block; padding: 7px 15px; color: var(--ink2); border-left: 2px solid var(--line2); line-height: 1.38; text-decoration: none; }
+.contents a:hover, .contents a[aria-current] { color: var(--sig-ink); border-color: var(--sig); }
+.contents a:focus-visible { outline-offset: -3px; }
+.body { color: var(--ink2); font-size: clamp(16px,1.3vw,18px); line-height: 1.72; overflow-wrap: anywhere; }
+.body h2 { color: var(--ink); font: 450 clamp(30px,3vw,40px)/1.15 var(--display); letter-spacing: -.03em; padding-top: 44px; margin: 44px 0 20px; border-top: 1px solid var(--line); scroll-margin-top: 6px; }
+.body p + p, .body ul { margin-top: 18px; }
+.body ul { padding: 0 0 0 22px; }
+.body li { margin-bottom: 12px; padding-left: 4px; }
+.body li::marker { color: var(--sig); }
+.body b, .body strong { color: var(--ink); font-weight: 590; }
+.body a { color: var(--sig-ink); }
+.body code { color: var(--ink); font-size: .88em; background: var(--paper); padding: 2px 5px; border-radius: 5px; }
+.body pre { --fill: var(--night); color: white; overflow: auto; }
+.body .back { display: inline-flex; align-items: center; gap: 9px; margin-top: 42px; text-decoration: none; font-size: 15px; font-weight: 550; }
+.body .back:hover { text-decoration: underline; }
+.document + footer { border-top: 1px solid var(--line); }
+@media (max-width: 840px) {
+  .width { text-align: center; }
+  .intro::before { background-image: linear-gradient(#fff8,#fff4), url('/marketing/sky.webp'), var(--sky-tint); background-position: center; }
+  .tabs { justify-content: center; }
+  .seal, .contents > div { display: none; }
+  .contents details { display: block; border-block: 1px solid var(--line); padding: 15px 0; }
+  .contents summary { cursor: pointer; }
+  .reading { display:block; padding: 32px 0 56px; }
+  .contents { position:static; max-height: none; margin-bottom: 32px; overflow: visible; }
+  .contents a { padding: 11px 14px; }
+  .body h2 { margin-top: 30px; padding-top: 32px; }
+}
+@media (max-width: 480px) {
+  .document h1 { font-size: 12.5vw; margin-block: 30px 12px; }
+  .width { padding-block: calc(var(--bar) + 28px) 46px; }
+}
