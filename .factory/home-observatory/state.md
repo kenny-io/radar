@@ -26,3 +26,9 @@ Review the draft against main. Signed-in workflows, billing logic and deployment
 - Q9 verified · independent QA · F4–F5 · reproduced issues, retested fixes and provided browser coverage for the production pass.
 
 Based on ba0b0ca0. The optimized build and integration results are in verification.md. The draft PR remains open for review.
+
+## Workspace
+
+- W2 verified architecture on 2251e5a3. Scope CSS to AppShell and import it there to avoid provider remounts.
+- W1 dashboard, W3 content and insights engineers active in their respective feature directories. PM owns W2 navigation, shared styles and integration. Independent QA covers W1–W4.
+- W1–W4 verified on da35313e with the final navigation fix in f5dad6fd. Independent QA reproduced and verified fixes for Enter in the finder and Escape in nested menus. Draft review only.

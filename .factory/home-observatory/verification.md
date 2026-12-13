@@ -40,3 +40,10 @@ On top of ba0b0ca0 the SHA-256 of the sorted manifest of the 21 added or changed
 - Both browser smoke scripts passed against the optimized build. The expanded site smoke test checks each demo, local form validation and trial links. An ambiguous test selector originally matched both analysis forms. The test now scopes the button to the form under test.
 - The independent browser suite found a decorative layer intercepting clicks, two missing trial links, hidden mobile thread statuses, clipped chart tooltips and inactive controls with scripting off. These were fixed and retested.
 - All 128 production browser checks passed across layouts, interactions, fallback rendering, accessibility and chart navigation. Coverage included 12 axe scans and 12 keyboard traversals. The suite intercepted 24 analysis handoffs locally. The focused keyboard and automated checks do not establish full accessibility conformance.
+
+## Signed-in workspace
+
+- The integrated source at da35313e passed the optimized build. The final nested menu Escape adjustment at f5dad6fd passed type checking and browser retests. The feature, component and client suites passed 372 tests with `npm test -- src/features src/client src/components`.
+- On a seeded, isolated local development server at port 3980 with web stubs, run `node .factory/home-observatory/workspace-smoke.mjs`. The script verifies both menu levels, sidebar collapse, keyboard search, the empty result and all eight destinations across three widths.
+- Independent Chromium checks at 320, 390, 901 and 1440px passed in the Fieldnote workspace. Enter previously reopened search after routing. Escape previously closed the mobile drawer before the nested popover. Both issues were reproduced and retested, including focus return. No horizontal page overflow was observed.
+- Additional browser checks used simulated data for populated review, first-week roles and a draft editor opened through search. The editor fit at 320, 390, 901 and 1360px. No live publishing, production data, Google account linking or payments were exercised by these workspace tests.
