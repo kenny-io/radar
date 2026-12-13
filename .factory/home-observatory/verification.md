@@ -25,3 +25,7 @@ The integrated release candidate used build `YXqG2UeQLSGBvx-TaXBhs`. The SHA-256
 - The final build passed both smoke scripts and the independent browser suite. Axe reported zero violations over 42 scans of 21 routes at 320 and 1440 pixels. Color contrast still required manual review. A separate pixel check compared the rendered backgrounds with the text colors of 511 samples, with no failures. These automated results do not establish full accessibility conformance.
 
 These checks cover guest pages and locally rendered demos. They exclude live provider traffic, account creation, signed-in sessions, outgoing email and payments.
+
+## Hero refinement
+
+Build `URC4wertjL6af1erhn5X-` passed all 120 focused tests and both browser smoke scripts. Assistant details now open on selection and clear on reselection. The rest state has no schedule card. The five logos and selected detail panel stayed clear of each other at 12 viewport widths from 320 to 1440 pixels. Axe found no violations in the resting or selected hero at 320, 390, 1163 and 1440 pixels. The rendered contrast check passed for 24 samples across four widths, including the new text link on hover.

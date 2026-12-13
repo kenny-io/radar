@@ -46,11 +46,17 @@ try {
     assert.deepEqual(underline, [accent, true, true]);
     const copy = await page.locator('#top').textContent();
     assert.doesNotMatch(copy, /illustrative|fieldnote|sample results|free check|every night|nightly/i);
-    assert.match(copy, /five AI assistants every week/);
+    assert.match(copy, /Checked every week/);
+    const hero = page.locator('section[aria-labelledby="hero-t"]');
+    assert.match(await hero.locator('h1 + p').innerText(), /what to publish to earn a mention/);
+    assert.doesNotMatch(await hero.innerText(), /weekly|AI visibility checks/i);
     const bars = await page.locator('footer .brand rect').evaluateAll(els => els.map(el => getComputedStyle(el).fill));
     assert.equal(bars[1], accent);
     assert.notEqual(bars[0], accent);
     const scope = page.getByRole('group', { name: /AI visibility. Choose/ });
+    assert.equal(await scope.getByRole('button').count(), 5);
+    const insight = scope.locator('[aria-live="polite"]');
+    assert.equal(await insight.textContent(), '');
     assert(await scope.evaluate(el => [...el.querySelectorAll('div')].some(child =>
       getComputedStyle(child).backgroundImage.includes('/brand/radar-app-icon.svg'))));
     await page.screenshot({ path: artifacts + '/' + name + '.png' });
@@ -65,6 +71,9 @@ try {
     assert(await scope.getByText('Questions', {exact: true}).isVisible());
     await scope.getByRole('button', {name: 'Claude'}).press('Enter');
     assert(await scope.getByText('Position', {exact: true}).isVisible());
+    await scope.getByRole('button', {name: 'Claude'}).press('Enter');
+    assert.equal(await insight.textContent(), '');
+    assert.equal(await scope.locator('[aria-pressed="true"]').count(), 0);
     const check = page.locator('main a[aria-haspopup="dialog"]');
     await check.click();
     const field = page.locator('#site-check');

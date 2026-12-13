@@ -17,6 +17,7 @@
 }
 .glow {
   width: 124%;
+  opacity: .76;
   z-index: -1;
   background:
     radial-gradient(closest-side at 54% 45%, #ffad7891, transparent 82%),
@@ -25,7 +26,7 @@
 }
 .glow::before {
   content: '';
-  background: radial-gradient(#ad4a1f3d .8px, transparent 1px) center / 13px 13px;
+  background: radial-gradient(#ad4a1f17 .8px, transparent 1px) center / 13px 13px;
   mask-image: radial-gradient(closest-side, black 40%, transparent 100%);
 }
 .glow::after {
@@ -34,7 +35,7 @@
   border-radius: 50%;
   background: radial-gradient(#fff9f022 15%, #ffe1b944 16%, transparent 37%, #fff5 38%, transparent 62%, #fff6 63%, transparent 71%);
 }
-.face { overflow: visible; }
+.face { overflow: visible; opacity: .76; }
 .sweep {
   width: 89.33%;
   border-radius: 50%;
@@ -84,31 +85,17 @@
   .node:hover { transform: translateY(-4%) scale(1.09); }
 }
 
-.metric, .mention {
+.mention {
   position: absolute;
+  width: 47%;
+  left: 2%;
+  top: 65%;
   padding: 2.9cqw;
   background: linear-gradient(120deg, white, #ffffffed);
   border: 1px solid #fff;
   border-radius: 3.15cqw;
   box-shadow: 0 0 0 1px #1b1e250c, 0 .35cqw .7cqw #35241e0b, 0 1cqw 2cqw -.2cqw #35241e13, 0 3cqw 6cqw -1.6cqw #59322023;
   backdrop-filter: blur(14px);
-}
-.metric {
-  width: 35%;
-  left: 64%;
-  top: 12%;
-  padding-bottom: 1.5cqw;
-  font-size: max(11px, 2.24cqw);
-  font-weight: 500;
-}
-.metric > span { color: var(--ink2); }
-.metric strong {
-  display: block;
-  font-size: 5.65cqw;
-  line-height: 1.24;
-  letter-spacing: -.055em;
-  font-weight: 600;
-  margin: .55cqw 0 1cqw;
 }
 .mention strong span {
   display: inline-flex;
@@ -124,8 +111,6 @@
   color: #14733a;
   background: #e7f7ec;
 }
-.chart { display: block; width: 100%; height: 9.5cqw; }
-.mention { width: 47%; left: 2%; top: 65%; }
 .mention strong { display: flex; align-items: center; gap: 1cqw; font-weight: 580; line-height: 1.4; }
 .mention strong > svg { width: 3.6cqw; height: auto; }
 .mention p { color: var(--ink2); margin-top: 1.5cqw; line-height: 1.45; font-size: max(11px, 2.4cqw); }
@@ -142,22 +127,16 @@
   letter-spacing: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .mention > div { animation: settle .4s ease-out; }
-  .node, .metric, .mention, .hub { animation: rise .65s cubic-bezier(.15,.8,.2,1) backwards; }
-  .metric { animation-delay: .12s; }
-  .mention { animation-delay: .21s; }
-  .chart path:last-child { stroke-dasharray: 350; animation: plot .75s .4s ease-out backwards; }
+  .node, .hub { animation: rise .65s cubic-bezier(.15,.8,.2,1) backwards; }
+  .mention { animation: settle .25s ease-out; }
 }
 @keyframes settle { from { opacity: 0; transform: translateY(4px); } }
 @keyframes rise { from { opacity: 0; transform: scale(.94) translateY(10px); } }
-@keyframes plot { from { stroke-dashoffset: 350; } }
 @media (max-width: 840px) {
   .scope { width: min(100%, 520px); margin: 22px auto 0; }
 }
 @media (max-width: 540px) {
   .scope { width: 106%; margin-inline: -3%; }
-  .metric { width: 40%; left: 59%; top: 15%; font-size: max(11px, 2.83cqw); }
-  .metric strong { font-size: 6.5cqw; }
   .mention strong span { font-size: max(10px, 2.45cqw); }
   .mention { width: 54%; font-size: max(12px, 3.3cqw); left: 0; }
   .mention p { font-size: max(11px, 3.15cqw); }

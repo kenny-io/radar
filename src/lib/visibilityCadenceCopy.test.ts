@@ -19,10 +19,12 @@ describe('AI Visibility cadence copy says weekly', () => {
     const scope = source('features/marketing/HomeScope.tsx');
     const faq = source('features/marketing/home-faq.ts');
     const page = source('features/marketing/AiVisibility.tsx');
-    expect(home).toContain('Radar checks five AI assistants every week.');
     expect(home).toContain('Weekly AI checks and search performance');
     expect(story).toContain('Checked every week');
-    expect(scope).toContain('<strong>Weekly</strong>');
+    // Frequency belongs in the walkthrough, pricing and FAQ. Guard against contradictory hero copy.
+    for (const text of [home, scope]) {
+      expect(text).not.toMatch(/daily (?:AI |visibility )?checks?|checks? (?:daily|every day|once a day)/i);
+    }
     expect(faq).toContain('Radar checks your prompts every week across ChatGPT, Perplexity, Gemini, Claude and Grok.');
     for (const s of ['Every week, Radar asks ChatGPT, Perplexity, Gemini, Claude and Grok the questions your customers ask,', '<span className="fv">Every week</span>', 'Five assistants answer, every week.', 'For each assistant, every week.', 'Once a week. Collect now runs a check on demand.']) expect(page).toContain(s);
     for (const [name, text] of [['Home.tsx', home], ['ObservatoryTour.tsx', story], ['HomeScope.tsx', scope], ['home-faq.ts', faq], ['HomeFeatures.tsx', source('features/marketing/HomeFeatures.tsx')], ['AiVisibility.tsx', page]]) expect([name, NIGHT.test(text)]).toEqual([name, false]);

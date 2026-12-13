@@ -77,12 +77,11 @@ export function Home() {
     <HomeNavigation />
     <main id="main">
       <HomeHero>
-        <p>Radar checks five AI assistants every week. See who mentions you, find conversations to join and publish answers to your customers’ questions.</p>
+        <p>Radar shows you when AI recommends your competitors and what to publish to earn a mention.</p>
         <div className={s.actions}>
           <HomeCheck />
           <a className={s.secondary} href="#how">See how it works <Arrow /></a>
         </div>
-        <small>Review your business profile before you sign up</small>
       </HomeHero>
       <ObservatoryTour />
       <HomeFeatures />
