@@ -6,7 +6,7 @@ import { schema } from '../db';
 import { track } from '../events';
 import { queueLifecycle } from '../services/lifecycle/queue';
 import type { Account } from './access';
-import { TERMINAL } from './access';
+import { GRANTING, TERMINAL } from './access';
 import { accountByCustomer, lockAccount, withBillingLock } from './account';
 import type { Later, Tx } from './draft';
 import type { BillingProvider, Subscription } from './provider';
@@ -23,6 +23,9 @@ export async function writeSubscription(tx: Tx, later: Later, a: Account, s: Sub
     // due, cleared by every other status. trialing → past_due (the first charge failed) and a row that was already past
     // due with NULL stay NULL, so they lock as before and a later webhook can't hand them a fresh grace.
     pastDueAt: s.status !== 'past_due' ? null : a.status === 'past_due' ? a.pastDueAt : a.status === 'active' ? new Date() : null,
+    // After explicitly disconnecting BYOK the owner can pay for managed AI. An unpaid restart, cancellation
+    // replay or stale webhook cannot lift the block on managed requests.
+    ...(a.byokMode === 'disconnected' && GRANTING.includes(s.status) ? { byokMode: null } : {}),
     ...extra,
   }).where(eq(A.userId, a.userId));
   if (a.cancelAtPeriodEnd && !s.cancel_at_period_end) {

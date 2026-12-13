@@ -90,6 +90,7 @@ defineJob<CalGenPayload>({
         return { v: t, label: `${keptRows.filter(r => slots.includes(String(r.date))).length + t.length} topics · ${cadenceLabel(settings)}` };
       });
 
+      const imageStyle = await defaultArticleImageStyle(bid);
       const generatedAt = new Date();
       const saved = await db.transaction(async (tx) => {
         if (autopilotActivationId) {
@@ -106,7 +107,7 @@ defineJob<CalGenPayload>({
           await tx.insert(schema.calendarEntries).values(rows);
           await tx.insert(schema.articles).values(rows.map((r, i) => ({
             entryId: r.id, businessId: bid,
-            data: { entryId: r.id, generated: false, body: [], brief: { angle: r.relevance, outline: topics.find(t => t.kw === r.kw)?.outline || [], words: 1400 }, seo: { title: r.title, meta: '', slug: slugify(r.kw) }, img: { style: defaultArticleImageStyle(), seed: 1, prompt: 'Calm, editorial image about ' + r.kw, alt: '', url: null, urlKey: null }, videos: [], videoMeta: [], sources: [], claims: [], draftedAt: null },
+            data: { entryId: r.id, generated: false, body: [], brief: { angle: r.relevance, outline: topics.find(t => t.kw === r.kw)?.outline || [], words: 1400 }, seo: { title: r.title, meta: '', slug: slugify(r.kw) }, img: { style: imageStyle, seed: 1, prompt: 'Calm, editorial image about ' + r.kw, alt: '', url: null, urlKey: null }, videos: [], videoMeta: [], sources: [], claims: [], draftedAt: null },
           })));
         }
         await tx.update(schema.businesses).set({ calendarGeneratedAt: generatedAt, ...(!autopilotActivationId ? { calendarSettings: settings } : {}) }).where(eq(schema.businesses.id, bid));

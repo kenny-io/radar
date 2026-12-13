@@ -4,7 +4,9 @@ import { currentGuest, currentUser, type SessionUser } from '../auth/session';
 import { env } from '../env';
 import { DOMAIN_RE } from '@/lib/format';
 import type { OnboardingStageProps, PendingProfile, TrialPageProps } from '@/lib/types';
-import { accessSummary, ownAccess } from './access';
+import { accessSummary, accountOf, billingEnforced, ownAccess } from './access';
+import { byokProps } from './byokStatus';
+import { byokAvailable } from './byokKeys';
 import { commitDraft, draftOf, toDraftSummary } from './draft';
 import { billingState } from './state';
 import { restartDueCents } from './provider';
@@ -68,8 +70,9 @@ export async function onboardingGuard(domain?: string | null): Promise<{ redirec
   const autoDomain = cleanAutoDomain(domain);
   const u = await currentUser();
   if (!u) return { redirect: (await currentGuest()) ? withDomain('/start', autoDomain) : '/signup' };
-  const [d, deleted] = await Promise.all([draftOf(u.id), listDeleted(u.id)]);
-  return { props: { actor: 'user', user: { name: u.name, email: u.email }, draft: d ? toDraftSummary(d) : null, saveCommits: await ownAccess(u), autoDomain, deleted } };
+  const saveCommits = await ownAccess(u);
+  const [d, deleted, account] = await Promise.all([draftOf(u.id), listDeleted(u.id), accountOf(u.id)]);
+  return { props: { actor: 'user', user: { name: u.name, email: u.email }, draft: d ? toDraftSummary(d) : null, saveCommits, autoDomain, deleted, ...byokProps(account, billingEnforced(u.email)) } };
 }
 
 /** /signup and /signin: the pending variant when this browser's guest has a saved draft (AC-S2). */
@@ -112,6 +115,7 @@ export function safeBusinessHop(next?: string | null): string | null {
 export async function entryAfterAuth(u: SessionUser, next?: string | null): Promise<{ next: string; committed: string | null }> {
   const n = safeNext(next);
   // Account pages that work with no business: email settings, and the restore page (the way back when none is left).
+  if (n === '/start-trial?plan=free' && byokAvailable() && !await ownAccess(u)) return { next: n, committed: null };
   if (n === '/email-preferences' || n === '/restore') return { next: n, committed: null };
   if (n && isEducationLanding(n)) return { next: n, committed: null };
   if (n?.startsWith('/api/invites/')) return { next: n, committed: null };

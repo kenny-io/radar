@@ -1,6 +1,7 @@
 import type { BillingOverview } from '@/lib/types';
 
 export function overviewCopy(s: BillingOverview): { label: string; tone: 'ok' | 'warn' | 'bad' | 'mute'; description: string } {
+  if (s.byok?.connected) return { label: 'Free', tone: 'ok', description: 'You use your own AI for every Radar feature and automation. No subscription is required.' };
   if (s.status === 'comp') return { label: 'Complimentary', tone: 'ok', description: 'Your account has complimentary access. No subscription is required.' };
   if (s.cancelAtPeriodEnd && (s.status === 'active' || s.status === 'trialing'))
     return { label: 'Cancellation scheduled', tone: 'warn', description: 'Your subscription will end after the current period. You can manage cancellation in Stripe.' };
@@ -18,6 +19,7 @@ export function overviewCopy(s: BillingOverview): { label: string; tone: 'ok' | 
 
 /** A historic period end on canceled/overdue accounts is not an upcoming renewal. */
 export function periodLabel(s: BillingOverview): string | null {
+  if (s.byok?.connected) return null;
   if (s.status === 'comp') return s.canManage && s.currentPeriodEnd ? s.cancelAtPeriodEnd ? 'Stripe subscription ends' : 'Stripe billing period end' : null;
   if (s.cancelAtPeriodEnd && (s.status === 'active' || s.status === 'trialing')) return s.enforced ? 'Access ends' : 'Subscription ends';
   if (s.status === 'trialing') return 'Trial ends';

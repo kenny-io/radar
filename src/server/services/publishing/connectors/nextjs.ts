@@ -31,6 +31,7 @@ import { reportFailure } from '@/server/observability/failures';
 import type { Connector, ConnCtx, PublishPayload, RemoteDraft, ReviewRef, ReviewState, Target } from '../types';
 import { jsonBody, PublishError, req, reqJson, publishingTimeRemaining, repositoryPublishingError } from '../http';
 import { planRepositoryPost, safeRepositoryPath, RepositorySourceTooLargeError, SOURCE_FILE_BYTES, type RepoEntry, type RepositoryPostPlan } from './nextjs-agent';
+import { getBusinessByok } from '@/server/billing/byokKeys';
 import { sandboxPublisher } from '../sandbox/config';
 import { integrateWithSandbox } from '../sandbox/run';
 import { AGENT_TEXT, COMMIT_MARKER_KEY_PURPOSE, GATE_LIMITS, PUBLISH_CHECK_IDS, SANDBOX_BUDGET, SANDBOX_DRAFT_LAYOUT, SANDBOX_NOT_RUN, SANDBOX_OPERATIONS, shortenAgentText, type GateFacts, type PublishCheck, type SandboxCommitMarker, type SandboxContinuation, type SandboxDraftExtra, type SandboxIntegration } from '../sandbox/types';
@@ -303,7 +304,10 @@ async function createRepositoryDraft(c: ConnCtx, p: PublishPayload, b: Awaited<R
   };
   // One engine per attempt. Off, not listed and unconfigured all use the planner exactly as before; a switch that is
   // on but unconfigured is also reported, by variable name only.
-  const engine = sandboxPublisher(c.bid);
+  // The sandbox's dedicated proxy only serves managed Anthropic calls. The repository
+  // planner uses ai.run with this business ID, so BYOK owners keep GitHub publishing.
+  const configured = sandboxPublisher(c.bid);
+  const engine = configured.enabled && await getBusinessByok(c.bid) ? { enabled: false, reason: 'off' } as const : configured;
   if (!engine.enabled && engine.reason === 'unconfigured') {
     await reportFailure(new Error(`The sandbox publisher is switched on but not configured, so the planner was used. Missing or invalid: ${(engine.missing || []).join(', ') || 'unknown'}.`),
       { source: 'publishing', operation: SANDBOX_OPERATIONS.config, incidentKey: SANDBOX_OPERATIONS.config, businessId: c.bid, ref: p.entryId, provider: 'nextjs', degraded: true });

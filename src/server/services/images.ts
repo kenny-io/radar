@@ -11,10 +11,11 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { createCanvas, GlobalFonts } from '@napi-rs/canvas';
 import { drawVisual } from '@/lib/visual';
+import { getBusinessByok } from '../billing/byokKeys';
 import { env } from '../env';
 import { RadarError } from '../errors';
 import { reportFailure } from '../observability/failures';
-import { OPENROUTER_BASE, openrouterHeaders, openrouterImageModel, openrouterDown, markOpenrouterDown, openrouterTripped, isOpenrouterAccountError, noteOpenrouterOutcome } from '../ai/adapters/openrouter';
+import { customerFailure, type CustomerRouter, OPENROUTER_BASE, openrouterHeaders, openrouterImageModel, openrouterDown, markOpenrouterDown, openrouterTripped, isOpenrouterAccountError, noteOpenrouterOutcome } from '../ai/adapters/openrouter';
 import { recordAiCall } from '../ai/record';
 import type { Usage } from '../ai/prices';
 import type { ImageIssueReason } from '@/lib/types';
@@ -51,9 +52,22 @@ export function renderTemplatePng(r: Omit<ImageReq, 'bid'>): Buffer {
   return c.toBuffer('image/png');
 }
 
-export const imageModelConfigured = () => !env.devStubs && !!(env.openrouterKey || env.openaiKey || env.xaiKey);
+/** Presence of a route only. generatePhotoRaw re-resolves the owner before sending anything. */
+export function imageModelConfigured(): boolean;
+export function imageModelConfigured(bid: string): Promise<boolean>;
+export function imageModelConfigured(bid?: string) {
+  const managed = !env.devStubs && !!(env.openrouterKey || env.openaiKey || env.xaiKey);
+  if (bid === undefined) return managed;
+  return managed || env.devStubs ? Promise.resolve(managed) : getBusinessByok(bid).then(Boolean);
+}
 /** New articles get a real brand-colored illustration when an image model is available, else the branded graphic. */
-export const defaultArticleImageStyle = (): 'illustration' | 'branded' => (imageModelConfigured() ? 'illustration' : 'branded');
+type DefaultStyle = 'illustration' | 'branded';
+export function defaultArticleImageStyle(): DefaultStyle;
+export function defaultArticleImageStyle(bid: string): Promise<DefaultStyle>;
+export function defaultArticleImageStyle(bid?: string) {
+  const style = (enabled: boolean): DefaultStyle => enabled ? 'illustration' : 'branded';
+  return bid === undefined ? style(imageModelConfigured()) : imageModelConfigured(bid).then(style);
+}
 
 /** Image providers in order; one that fails on its account (no credit, bad key) is skipped for 10 minutes. */
 const imgDown = new Map<string, number>();
@@ -73,11 +87,11 @@ const orImageError = (status: number, msg: string) => { const e: any = new Error
  *  provider answered (a body error, an empty or SVG image) carries that usage as `billed`, so the row keeps it. */
 type Generated = { buf: Buffer; usage?: Usage & { costUsd?: number } };
 const tok = (v: any): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
-async function openrouterImage(prompt: string, w: number, h: number): Promise<Generated> {
+async function openrouterImage(prompt: string, w: number, h: number, customer?: CustomerRouter): Promise<Generated> {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), OPENROUTER_IMAGE_TIMEOUT_MS);
   let res: Response; let j: any;
   try {
-    res = await fetch(`${OPENROUTER_BASE}/images`, { method: 'POST', headers: openrouterHeaders(), body: JSON.stringify({ model: openrouterImageModel(), prompt, aspect_ratio: openrouterAspect(w, h), n: 1 }), signal: ctl.signal });
+    res = await fetch(`${OPENROUTER_BASE}/images`, { method: 'POST', headers: openrouterHeaders(customer), redirect: 'error', cache: 'no-store', body: JSON.stringify({ model: openrouterImageModel(), prompt, aspect_ratio: openrouterAspect(w, h), n: 1 }), signal: ctl.signal });
     if (!res.ok) throw orImageError(res.status, await res.text());
     j = await res.json();
   } catch (e: any) {
@@ -148,6 +162,22 @@ const IMG_PROVIDER: Record<string, string> = { openrouter: 'openrouter', openai:
  *  answered or not; a provider that is skipped (cooldown, breaker) was not asked and writes none. */
 export async function generatePhotoRaw(r: ImageReq): Promise<Buffer> {
   const prompt = imagePrompt(r);
+  const customer = await getBusinessByok(r.bid);
+  if (customer) {
+    // A customer account error ends this attempt. It must not trip a shared breaker or try managed keys.
+    const t0 = Date.now();
+    const row = { businessId: r.bid, task: 'image', purpose: `image.${r.kind || 'images'}`, model: openrouterImageModel(), provider: 'openrouter-byok' };
+    try {
+      const out = await openrouterImage(prompt, r.w, r.h, customer);
+      recordAiCall({ ...row, ...out.usage, latencyMs: Date.now() - t0, ok: true });
+      return out.buf;
+    } catch (error: any) {
+      const e = customerFailure(error);
+      recordAiCall({ ...row, ...error?.billed, latencyMs: Date.now() - t0, ok: false, error: e });
+      if (e.account) throw new RadarError(e.message, 409, 'byok_unavailable');
+      throw e;
+    }
+  }
   const providers: [string, () => Promise<Generated>][] = [];
   // Keep every configured route so account cooldowns can be distinguished from transient breaker skips.
   if (env.openrouterKey) providers.push(['openrouter', () => openrouterImage(prompt, r.w, r.h)]);
@@ -242,7 +272,7 @@ export async function renderImageFile(r: ImageReq, from?: ImageSource): Promise<
       png = await coverCrop(from.raw, r.w, r.h);
     } else if (r.modelRequired || r.strict && MODEL_STYLES.includes(r.style)) {
       operation = 'image.generate';
-      if (!imageModelConfigured()) throw new RadarError('Image generation is unavailable right now. Please contact support to enable it.', 503, 'image_unavailable');
+      if (!await imageModelConfigured(r.bid)) throw new RadarError('Image generation is unavailable right now. Please contact support to enable it.', 503, 'image_unavailable');
       png = await generatePhoto(r);
     } else if (from === 'template') png = renderTemplatePng(r);
     else if (from) {
@@ -250,7 +280,7 @@ export async function renderImageFile(r: ImageReq, from?: ImageSource): Promise<
         await reportFailure(e, { source: 'image', operation: 'image.generate', businessId: r.bid, degraded: true });
         console.error('[images] generation failed, using template', e.message); png = renderTemplatePng(r);
       }
-    } else if (MODEL_STYLES.includes(r.style) && imageModelConfigured()) {
+    } else if (MODEL_STYLES.includes(r.style) && await imageModelConfigured(r.bid)) {
       try { png = await generatePhoto(r); } catch (e: any) {
         // Includes decoding/cropping errors after an otherwise successful provider call.
         await reportFailure(e, { source: 'image', operation: 'image.generate', businessId: r.bid, degraded: true });

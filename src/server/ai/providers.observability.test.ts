@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('@/server/billing/byokKeys', () => ({ getBusinessByok: async () => null }));
 import { createCanvas } from '@napi-rs/canvas';
 import { z } from 'zod';
 

@@ -14,14 +14,15 @@ const offUntil = new Map<string, number>();
  *  `key` names the route and model (`openrouter:anthropic/claude-haiku-5.5`, `https://api.openai.com/v1:gpt-6-luna`).
  *  `resendable` lets a streaming caller refuse the resend once text has been shown (a rejection normally arrives as the
  *  HTTP status, before any text). With no effort the request is sent as it always was. */
-export async function withEffort<T>(key: string, effort: Effort | undefined, send: (effort?: Effort) => Promise<T>, resendable: () => boolean = () => true): Promise<T> {
-  if (!effort || (offUntil.get(key) || 0) > Date.now()) return send(undefined);
+export async function withEffort<T>(key: string | null, effort: Effort | undefined, send: (effort?: Effort) => Promise<T>, resendable: () => boolean = () => true): Promise<T> {
+  if (!effort || (key && (offUntil.get(key) || 0) > Date.now())) return send(undefined);
   try { return await send(effort); } catch (e: any) {
     if (!isEffortRejection(e) || !resendable()) throw e;
-    console.warn(`[ai] ${key} rejected the effort setting, sending without it: ${String(e?.message || e).slice(0, 160)}`);
-    try { const out = await send(undefined); offUntil.set(key, Date.now() + OFF_MS); return out; } catch (e2: any) {
+    // Customer keys pass null. Retry locally, without logging provider bodies or sharing capability state.
+    if (key) console.warn(`[ai] ${key} rejected the effort setting, sending without it: ${String(e?.message || e).slice(0, 160)}`);
+    try { const out = await send(undefined); if (key) offUntil.set(key, Date.now() + OFF_MS); return out; } catch (e2: any) {
       // Rejected the same way without the field: effort was not the cause, so keep sending it next time.
-      if (!isEffortRejection(e2)) offUntil.set(key, Date.now() + OFF_MS);
+      if (key && !isEffortRejection(e2)) offUntil.set(key, Date.now() + OFF_MS);
       throw e2;
     }
   }

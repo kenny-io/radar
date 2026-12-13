@@ -51,7 +51,11 @@ export const HOME_FAQS = [
   },
   {
     question: 'How much does Radar cost?',
-    answer: `After your ${PRICING.trialDays}-day trial, Radar costs $${PRICING.monthly} a month. One subscription includes every feature for all the businesses you own. If you join a team, its owner’s subscription may cover your access.`,
+    answer: `Radar Free includes every feature with your own OpenRouter key. You pay your AI providers directly. With AI included, Radar costs $${PRICING.monthly} a month after a ${PRICING.trialDays}-day trial. Both plans cover every business you own and the teammates you invite.`,
+  },
+  {
+    question: 'How does bringing my own key work?',
+    answer: 'Choose Free and connect an OpenRouter API key. Add an ElevenLabs key if you want narrated videos. Your team and scheduled tasks use your keys, so consider setting spending limits. Manage or disconnect keys in Settings → Billing. If you already subscribe, you can switch after your subscription ends.',
   },
   {
     question: `Why do I pay $${PRICING.confirmation} to start the trial?`,

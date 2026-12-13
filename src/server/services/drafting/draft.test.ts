@@ -3,6 +3,7 @@
 // specifically to a") and had been saved as ready for review. fetch and the database are replaced; ai.run, the
 // Anthropic adapter and draftArticle are real.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('@/server/billing/byokKeys', () => ({ getBusinessByok: async () => null }));
 import type { Block, CalendarEntry, Profile } from '@/lib/types';
 
 const H = vi.hoisted(() => ({ inserted: [] as any[] }));

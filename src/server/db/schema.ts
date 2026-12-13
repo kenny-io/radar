@@ -498,6 +498,9 @@ export const billingAccounts = pgTable('billing_accounts', {
   comp: boolean('comp').notNull().default(false),
   /** 'grandfather' | 'manual' */
   compReason: text('comp_reason'),
+  /** Null for managed AI. Disconnect keeps a marker so in-flight work cannot fall back to Radar's credits. */
+  byokMode: text('byok_mode').$type<'connected' | 'disconnected'>(),
+  byokKeysEnc: text('byok_keys_enc'),
   /** Set when any subscription is created; drives trial vs restart. */
   everSubscribed: boolean('ever_subscribed').notNull().default(false),
   /** Latest $1 card-confirmation PaymentIntent. */
@@ -513,7 +516,10 @@ export const billingAccounts = pgTable('billing_accounts', {
   pastDueAt: timestamp('past_due_at', { withTimezone: true }),
   createdAt: created(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-});
+}, t => [check('billing_accounts_byok_check', sql`CASE
+  WHEN ${t.byokMode} IS NULL OR ${t.byokMode} = 'disconnected' THEN ${t.byokKeysEnc} IS NULL
+  WHEN ${t.byokMode} = 'connected' THEN ${t.byokKeysEnc} IS NOT NULL AND ${t.byokKeysEnc} <> ''
+  ELSE false END`)]);
 
 /** Cards that have had a trial (AC-P8). Recorded at activation, checked before the $1. */
 export const trialFingerprints = pgTable('trial_fingerprints', {

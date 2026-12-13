@@ -5,6 +5,7 @@
 // The crashing files end a process that decodes them with a segmentation fault (@napi-rs/canvas 0.1.100, measured on
 // darwin arm64). If one of them were decoded here, this file would not fail a test: the test run would die.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('@/server/billing/byokKeys', () => ({ getBusinessByok: async () => null }));
 const H = vi.hoisted(() => ({
   spawn: vi.fn(), start: null as null | ((...args: any[]) => any), active: 0, most: 0, ended: [] as { status: number | null; signal: string | null }[],
   rows: [] as any[], packs: [] as any[], stored: [] as { key: string; body: Buffer }[], reports: [] as any[],

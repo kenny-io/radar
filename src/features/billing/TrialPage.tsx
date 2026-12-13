@@ -15,11 +15,12 @@ import { addMonthIso, D_PLACEHOLDER, DW_PLACEHOLDER, fmtD, fmtDW } from './dates
 import { billingErrorOutcome, cardErrorMessage, trialCopy, type DateNode } from './copy';
 import { firstError, type CardErrors } from './elementErrors';
 import { PortalButton } from './PortalButton';
+import { ByokForm } from './Byok';
 import { SignedInFooter } from './SignedInFooter';
 
 interface StartRes { ok: true; clientSecret?: string; paymentIntentId?: string; subscriptionId?: string; trialEnd?: string; activated?: boolean; state?: BillingState }
 
-export function TrialPage({ state, publishableKey, email }: TrialPageProps) {
+export function TrialPage({ state, publishableKey, email, free }: TrialPageProps & { free?: boolean }) {
   const [err, setErr] = useState<CardErrors>({}); const [busy, setBusy] = useState(false); const [fail, setFail] = useState('');
   const [done, setDone] = useState<BillingState | null>(null);
   const card = useRef<CardHandle | null>(null);
@@ -56,13 +57,30 @@ export function TrialPage({ state, publishableKey, email }: TrialPageProps) {
   };
 
   const steps = c.steps;
+  const byok = state.byok?.available && !state.byok.blocked ? state.byok : null;
+  const withKey = free && byok;
+  const plans = byok && <nav className="plan-options" aria-label="Radar plan">
+    <a aria-current={withKey ? 'page' : undefined} href={busy ? undefined : '/start-trial?plan=free'}>Free · Your key</a>
+    <a aria-current={!withKey ? 'page' : undefined} href={busy ? undefined : '/start-trial'}>AI included · ${state.priceCents / 100}/mo</a>
+  </nav>;
   return <AuthShell energy={done ? .9 : .4} art={draft && <>
     <LogoTile brand={draft.brand} s={52} />
     <span style={{ marginTop: 22, fontSize: 'clamp(32px,4.4vw,56px)', lineHeight: 1.02, fontWeight: 600, letterSpacing: '-0.045em', textWrap: 'balance' } as React.CSSProperties}>{draft.name} is ready to be found.</span>
-    <span style={{ color: 'var(--ink2)', marginTop: 14, fontSize: 15 }}>Your Business Profile is saved to your account. {state.mode === 'restart' ? 'Restart your subscription' : 'Start your trial'} to open the dashboard.</span>
+    <span style={{ color: 'var(--ink2)', marginTop: 14, fontSize: 15 }}>Your Business Profile is saved to your account. {withKey ? 'Connect your AI key' : state.mode === 'restart' ? 'Restart your subscription' : 'Start your trial'} to open the dashboard.</span>
   </>}>
-    {!done ? <form className="col enter" style={{ gap: 18, maxWidth: 400, width: '100%', margin: '0 auto', position: 'relative' }} onSubmit={pay} noValidate>
+    {withKey ? <div className="col enter" style={{ gap: 18, maxWidth: 400, width: '100%', margin: '0 auto', position: 'relative' }}>
       {state.hasDraft && <BackLink href="/onboarding" />}
+      {plans}
+      <div className="col" style={{ gap: 6 }}>
+        <h1 className="h1">Use your own AI</h1>
+        <p className="sub">Every Radar feature and automation for $0 a month. No card or trial. You pay your AI providers directly.</p>
+      </div>
+      <ByokForm status={byok} onBusy={setBusy} />
+      <SignedInFooter email={email} />
+    </div> : !done ? <form className="col enter" style={{ gap: 18, maxWidth: 400, width: '100%', margin: '0 auto', position: 'relative' }} onSubmit={pay} noValidate>
+      {state.hasDraft && <BackLink href="/onboarding" />}
+      {plans}
+      {state.byok?.available && state.byok.blocked && <p className="small sub" role="status">{state.byok.blocked === 'pending' ? 'A payment is pending. Check its status before choosing the free plan.' : 'You can switch to Free with your own AI key once your current subscription ends.'}</p>}
       <div className="col" style={{ gap: 6 }}><h1 className="h1">{c.h1}</h1><p className="sub">{c.sub}</p></div>
       <ol className="col" style={{ listStyle: 'none', margin: '4px 0 2px', padding: 0 }} aria-label={state.mode === 'restart' ? 'How the restart works' : 'How the trial works'}>
         {steps.map(([col, t, d], i) => <li key={i} className="row" style={{ gap: 12, alignItems: 'flex-start', padding: '11px 0', borderTop: i ? '1px solid var(--line2)' : 0 }}><i className="dot" style={{ background: col, marginTop: 7 }} /><span className="col grow" style={{ gap: 1, minWidth: 0 }}><span className="small" style={{ fontWeight: 500 }}>{parts(t)}</span><span className="xs sub">{d}</span></span></li>)}

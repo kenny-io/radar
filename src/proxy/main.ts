@@ -40,6 +40,12 @@ async function main() {
   const deps: ModelProxyDeps = {
     capabilitySecret: environment.capabilitySecret,
     providerKey: environment.providerKey,
+    async managedAiAllowed(bid) {
+      // Never load customer credentials in this service, even for a stale capability.
+      const r = await pool.query(`SELECT 1 FROM businesses b LEFT JOIN billing_accounts a ON a.user_id = b.owner_id
+        WHERE b.id = $1 AND b.status = 'active' AND a.byok_mode IS NULL`, [bid]);
+      return r.rowCount === 1;
+    },
     fetch: (input, init) => fetch(input, init),
     now: () => Date.now(),
     record: recordAiCallNow,
@@ -51,8 +57,7 @@ async function main() {
   await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(environment.port, () => { server.off('error', reject); resolve(); }); });
   console.log(`[model-proxy] listening on ${environment.port}`);
 
-  // Usage rows are the one thing the database is for here. A database that is down does not stop the proxy from
-  // answering (each lost row is reported); saying so at start makes a wrong DATABASE_URL visible at once.
+  // The database authorizes funding and records usage. Report an unreachable database at startup.
   pool.query('select 1').then(
     () => console.log('[model-proxy] database reachable'),
     error => reportFailure(error, { source: 'system', operation: 'model-proxy.database', incidentKey: 'model-proxy.database', degraded: true }),

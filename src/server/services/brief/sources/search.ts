@@ -1,6 +1,7 @@
 // Reddit, LinkedIn, Quora and X without their own APIs: Perplexity's Search API (PERPLEXITY_API_KEY) restricted to the
 // platform's domain and the past week. It returns real page URLs with publish dates (no model in between), so every
 // candidate is a thread that exists. Falls back to the research model's web search (web.ts) when no key is set.
+import { getBusinessByok } from '@/server/billing/byokKeys';
 import { env } from '@/server/env';
 import { fetchJson } from '@/server/ai/adapters/http';
 import { recordAiCall } from '@/server/ai/record';
@@ -8,7 +9,7 @@ import { BPLAT } from '@/lib/constants';
 import { listL } from '@/lib/format';
 import type { BriefPlatform } from '@/lib/types';
 import { clip, queriesFor, shortHash, type Candidate } from '../plan';
-import { HOSTS, PATHS, norm } from './web';
+import { HOSTS, PATHS, norm, webSource } from './web';
 import { SourceError, withRetry, type Source } from './types';
 
 export const hasSearchApi = () => !!env.perplexityKey;
@@ -30,6 +31,8 @@ export const searchSource = (plat: BriefPlatform): Source => async (ctx) => {
   if (!domain) return [];
   const queries = queriesFor(ctx.plan.queries, 5, ctx.round);
   if (!queries.length) return [];
+  // The managed Perplexity search key must never be used for a customer-funded business.
+  if (await getBusinessByok(ctx.bid)) return webSource(plat)(ctx);
   let j: any;
   try {
     j = await withRetry(async () => {

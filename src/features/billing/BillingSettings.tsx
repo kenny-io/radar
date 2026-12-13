@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Btn, Status } from '@/components/ui';
 import type { BillingOverview } from '@/lib/types';
+import { ByokManagement } from './Byok';
 import { PortalButton } from './PortalButton';
 import { overviewCopy, periodLabel } from './overviewCopy';
 import { fmtDeadline, graceLine, trialChargeLine } from './notice';
@@ -47,6 +48,7 @@ export function BillingSettings() {
   </div>;
   if (!state) return null;
   const c = overviewCopy(state);
+  const byok = state.byok;
   const label = periodLabel(state);
   const date = state.status === 'trialing' ? state.trialEnd || state.currentPeriodEnd : state.currentPeriodEnd;
   const day = (iso: string) => new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(iso));
@@ -59,10 +61,20 @@ export function BillingSettings() {
       {state.status === 'comp' && state.canManage && <p className="xs sub" style={{ margin: 0 }}>{state.cancelAtPeriodEnd ? 'Your Stripe subscription is scheduled to end after its current billing period. Review your billing below.' : 'Any existing Stripe subscription continues until you cancel it. Review your billing below.'}</p>}
       {!state.enforced && state.status !== 'comp' && state.status !== 'none' && <p className="xs sub" style={{ margin: 0 }}>Your account currently has access without a subscription. Existing Stripe subscriptions continue until canceled.</p>}
     </BillingRow>
-    {state.status !== 'comp' && <BillingRow title="Plan"><span className="small">Radar · $50/month</span><span className="xs sub">One subscription covers all businesses you own. Team businesses may be covered by their owner.</span></BillingRow>}
+    {byok?.connected ? <>
+      <BillingRow title="Plan"><span className="small">Radar Free · $0/month</span><span className="xs sub">Covers every business you own. Businesses you join use their owner’s plan.</span></BillingRow>
+      <BillingRow title="Your AI keys"><ByokManagement status={byok} onSaved={next => {
+        generation.current++; setLoading(false); setState({ ...state, byok: next });
+      }} /></BillingRow>
+    </> : state.status !== 'comp' && <BillingRow title="Plan"><span className="small">Radar · $50/month</span><span className="xs sub">One subscription covers all businesses you own. Team businesses may be covered by their owner.</span></BillingRow>}
+    {byok?.available && !byok.connected && byok.blocked !== 'comp' && <BillingRow title="Free with your own AI">
+      <p className="small sub">Keep every feature and automation. You pay your AI providers directly.</p>
+      {byok.blocked ? <p className="xs sub">{byok.blocked === 'pending' ? 'A payment is pending. Check its status before switching plans.' : 'Once your subscription ends, choose Free at sign-in and connect an OpenRouter key.'}</p>
+        : <a className="small" href="/start-trial?plan=free">Use your own AI key</a>}
+    </BillingRow>}
     {label && date && <BillingRow title={label}><time className="small" dateTime={date}>{day(date)}</time>{charge && <p className="small sub" style={{ margin: 0 }}>{charge}</p>}</BillingRow>}
     {state.canManage ? <BillingRow title="Payments & invoices"><PortalButton /><p className="xs sub" style={{ margin: 0 }}>Update your card, download invoices, or manage cancellation securely in Stripe.</p></BillingRow>
-      : state.provider !== 'stripe' ? <BillingRow title="Payments & invoices"><p className="small sub" style={{ margin: 0 }}>{state.provider === 'stub' ? 'Hosted billing is unavailable in local development.' : 'Payment management is temporarily unavailable. Try again in a few minutes.'}</p></BillingRow>
+      : byok?.connected ? null : state.provider !== 'stripe' ? <BillingRow title="Payments & invoices"><p className="small sub" style={{ margin: 0 }}>{state.provider === 'stub' ? 'Hosted billing is unavailable in local development.' : 'Payment management is temporarily unavailable. Try again in a few minutes.'}</p></BillingRow>
       : <BillingRow title="Payments & invoices"><p className="small sub" style={{ margin: 0 }}>There are no payment details to manage on your account yet.</p></BillingRow>}
     {loading && <p className="xs sub" role="status">Refreshing billing details…</p>}
   </div>;

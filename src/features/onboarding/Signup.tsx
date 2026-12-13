@@ -58,7 +58,7 @@ export function Signup({ mode = 'signup', googleAvailable, googleDemo, pending =
       {pending && <BackLink href="/start" />}
       {signin
         ? <div className="col" style={{ gap: 6, marginBottom: 6 }}><h1 className="h1">Sign in</h1></div>
-        : <div className="col" style={{ gap: 6, marginBottom: 6 }}><h1 className="h1">{pending ? 'Save your Business Profile' : 'Create your account'}</h1><p className="sub">{pending ? <>Create an account to keep <span style={{ color: 'var(--ink)', fontWeight: 500 }}>{pending.name}</span> and open your dashboard.</> : 'Set up your business profile, then start your 3‑day trial.'}</p></div>}
+        : <div className="col" style={{ gap: 6, marginBottom: 6 }}><h1 className="h1">{pending ? 'Save your Business Profile' : 'Create your account'}</h1><p className="sub">{pending ? <>Create an account to keep <span style={{ color: 'var(--ink)', fontWeight: 500 }}>{pending.name}</span> and open your dashboard.</> : safeNext === '/start-trial?plan=free' ? 'Next, connect your OpenRouter key to use Radar for free. No card required.' : 'Use your own AI key for free, or start a 3-day trial with AI included.'}</p></div>}
       {pending && !signin && <div className="row" style={{ gap: 12, padding: '12px 14px', borderRadius: 14, background: 'var(--surface)', boxShadow: '0 0 0 1px var(--line)' }}><LogoTile brand={pending.brand} s={34} /><span className="col grow" style={{ minWidth: 0, lineHeight: 1.3 }}><span className="small trunc" style={{ fontWeight: 500 }}>{pending.name}</span><span className="xs sub trunc">{pending.domain}</span></span><Status tone="ok">Ready</Status></div>}
       {err.form && <p className="small" role="alert" style={{ color: 'var(--bad)' }}>{err.form}</p>}
       {googleAvailable && <>

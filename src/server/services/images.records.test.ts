@@ -2,6 +2,7 @@
 // brand-template renders and skipped providers write none. fetch is mocked (no provider is called), storage and the db
 // are mocked to capture stored files and rows. Modules are booted fresh per test so provider cooldowns never leak.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('@/server/billing/byokKeys', () => ({ getBusinessByok: async () => null }));
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 
 const H = vi.hoisted(() => ({ inserted: [] as any[], values: (_row: any): any => Promise.resolve(), stored: [] as Buffer[] }));

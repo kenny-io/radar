@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+vi.mock('@/server/billing/byokKeys', () => ({ getBusinessByok: async () => null }));
 const M = vi.hoisted(() => ({ put: vi.fn() }));
 vi.mock('./storage', async original => ({ ...(await original<typeof import('./storage')>()), putObject: M.put }));
 import { env } from '@/server/env';

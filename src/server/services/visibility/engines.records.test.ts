@@ -2,6 +2,7 @@
 // or not, writes exactly one ai_calls row. fetch is mocked (no provider is called); the db mock captures the rows.
 // Modules are booted fresh from process.env per test so OpenRouter cooldown state never leaks between tests.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('@/server/billing/byokKeys', () => ({ getBusinessByok: async () => null }));
 
 const H = vi.hoisted(() => ({ inserted: [] as any[], values: (_row: any): any => Promise.resolve() }));
 vi.mock('@/server/db', () => ({ db: { insert: () => ({ values: (row: any) => { H.inserted.push(row); return H.values(row); } }) }, schema: { aiCalls: {} } }));

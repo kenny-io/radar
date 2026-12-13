@@ -2,6 +2,7 @@
 // the recorder; the writing model, the database, storage and fetch are mocked, so no provider is called. Generations
 // are counted as fetch calls to an image endpoint, and sizes are read back from the stored PNG files.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('@/server/billing/byokKeys', () => ({ getBusinessByok: async () => null }));
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { socialImagePrompt } from '@/lib/socialImagePrompt';
 import { IMG_SIZES } from '@/lib/constants';

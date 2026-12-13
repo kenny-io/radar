@@ -438,8 +438,18 @@ export interface DraftSummary {
 }
 /** Signup pending variant (AC-S2). */
 export type PendingProfile = Pick<DraftSummary, 'name' | 'domain' | 'brand'>;
+/**
+ * Account-wide AI credentials are write-only. No token, ciphertext or provider account details leave the server.
+ */
+export interface ByokStatus {
+  available: boolean;
+  connected: boolean;
+  elevenlabs: boolean;
+  blocked: 'subscription' | 'pending' | 'comp' | null;
+}
 /** The signed-in user's persisted billing account, independent of the selected business or billing gate. */
 export interface BillingOverview {
+  byok?: ByokStatus;
   provider: 'stripe' | 'stub' | 'none';
   enforced: boolean;
   status: SubStatus | 'comp';
@@ -455,6 +465,7 @@ export interface BillingOverview {
   graceEndsAt?: string | null;
 }
 export interface BillingState {
+  byok?: ByokStatus;
   /** false → billing off for this user; /start-trial redirects */
   enforced: boolean;
   provider: 'stripe' | 'stub' | 'none';
@@ -479,6 +490,7 @@ export interface BillingState {
 /** The publishable key is read on the server and passed as a prop (not NEXT_PUBLIC_*). */
 export interface TrialPageProps { state: BillingState; publishableKey: string | null; /** Signed-in user's email, for the "Signed in as" footer. */ email?: string }
 export interface OnboardingStageProps {
+  byok?: ByokStatus;
   /** 'none' = /start before the first POST /api/b */
   actor: 'guest' | 'user' | 'none';
   user: { name: string; email?: string } | null;
