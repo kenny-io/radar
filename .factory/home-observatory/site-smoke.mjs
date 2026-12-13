@@ -95,6 +95,16 @@ try {
       await visit(path);
       assert.match(await page.locator('meta[name="robots"]').first().getAttribute('content'), /noindex/);
       assert(await page.getByRole('banner').getByRole('link', { name: 'Radar home' }).isVisible());
+      if (width === 1440 && (path === '/signin' || path === '/signup')) {
+        const scope = page.locator('header + [aria-hidden="true"] > div').first();
+        const sweep = () => scope.evaluate(el => getComputedStyle(el, '::before').transform);
+        assert.equal(await sweep(), 'none');
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        const start = await sweep();
+        await page.waitForTimeout(200);
+        assert.notEqual(await sweep(), start, path + ' scanner should rotate');
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+      }
     }
     await page.close();
     console.log(width + 'px public pages passed');

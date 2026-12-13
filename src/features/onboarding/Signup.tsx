@@ -15,7 +15,7 @@ import { safeAuthNext, VerificationRequest, type HumanCheckProps } from './Verif
 
 const GOOGLE_ERR = 'Google sign-in didn’t finish. Try again, or use your email.';
 
-export function Signup({ mode = 'signup', pending = null, turnstileRequired, turnstileSiteKey, devStubs }: { mode?: 'signup' | 'signin'; pending?: PendingProfile | null } & HumanCheckProps) {
+export function Signup({ mode = 'signup', googleAvailable, googleDemo, pending = null, turnstileRequired, turnstileSiteKey, devStubs }: { googleAvailable: boolean; googleDemo: boolean; mode?: 'signup' | 'signin'; pending?: PendingProfile | null } & HumanCheckProps) {
   const signin = mode === 'signin';
   const sp = useSearchParams();
   const [verification, setVerification] = useState<'sent' | 'request' | null>(null);
@@ -27,9 +27,9 @@ export function Signup({ mode = 'signup', pending = null, turnstileRequired, tur
   const safeNext = safeAuthNext(rawNext);
   const next = safeNext || '/dashboard';
   useEffect(() => {
-    if (sp?.get('error') === 'google') setErr({ form: GOOGLE_ERR });
+    if (sp?.get('error') === 'google') setErr({ form: googleAvailable ? GOOGLE_ERR : 'Google sign-in is unavailable here. Use your email instead.' });
     if (sp?.get('error') === 'google_link') setErr({ form: 'This email uses another sign-in method. Sign in with your password, or confirm your email if you haven’t yet.' });
-  }, [sp]);
+  }, [sp, googleAvailable]);
   const submit = async (e?: React.FormEvent) => {
     e && e.preventDefault(); if (!mounted || busy) return; const er: Record<string, string> = {};
     if (!signin && !f.name.trim()) er.name = 'Add your name';
@@ -61,8 +61,10 @@ export function Signup({ mode = 'signup', pending = null, turnstileRequired, tur
         : <div className="col" style={{ gap: 6, marginBottom: 6 }}><h1 className="h1">{pending ? 'Save your Business Profile' : 'Create your account'}</h1><p className="sub">{pending ? <>Create an account to keep <span style={{ color: 'var(--ink)', fontWeight: 500 }}>{pending.name}</span> and open your dashboard.</> : 'Set up your business profile, then start your 3‑day trial.'}</p></div>}
       {pending && !signin && <div className="row" style={{ gap: 12, padding: '12px 14px', borderRadius: 14, background: 'var(--surface)', boxShadow: '0 0 0 1px var(--line)' }}><LogoTile brand={pending.brand} s={34} /><span className="col grow" style={{ minWidth: 0, lineHeight: 1.3 }}><span className="small trunc" style={{ fontWeight: 500 }}>{pending.name}</span><span className="xs sub trunc">{pending.domain}</span></span><Status tone="ok">Ready</Status></div>}
       {err.form && <p className="small" role="alert" style={{ color: 'var(--bad)' }}>{err.form}</p>}
-      <GoogleButton onClick={google} disabled={!mounted || busy}>Continue with Google</GoogleButton>
-      <div className="row xs sub" style={{ gap: 12 }}><hr className="hair grow" />or<hr className="hair grow" /></div>
+      {googleAvailable && <>
+        <GoogleButton onClick={google} disabled={!mounted || busy}>Continue with Google{googleDemo && ' (local demo)'}</GoogleButton>
+        <div className="row xs sub" style={{ gap: 12 }}><hr className="hair grow" />or<hr className="hair grow" /></div>
+      </>}
       {!signin && <Field label="Name" hint={hint('name')}><input id="signup-name" aria-label="Name" aria-invalid={!!err.name} className={'input' + (err.name ? ' err' : '')} disabled={!mounted} autoComplete="name" maxLength={200} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></Field>}
       <Field label="Work email" hint={hint('email')}><input id="signup-email" aria-label="Work email" aria-invalid={!!err.email} className={'input' + (err.email ? ' err' : '')} disabled={!mounted} type="email" autoComplete="email" maxLength={320} value={f.email} onChange={e => setF({ ...f, email: e.target.value })} /></Field>
       {signin && <Field label="Password" hint={hint('pw')}><input id="signin-password" aria-label="Password" aria-invalid={!!err.pw} className={'input' + (err.pw ? ' err' : '')} disabled={!mounted} type="password" maxLength={signin ? 1024 : 256} autoComplete={signin ? 'current-password' : 'new-password'} value={f.pw} onChange={e => setF({ ...f, pw: e.target.value })} /></Field>}
@@ -75,7 +77,7 @@ export function Signup({ mode = 'signup', pending = null, turnstileRequired, tur
         : <p className="xs sub" style={{ textAlign: 'center' }}>Already have an account? <a href={'/signin' + q}>Sign in</a></p>}
       <p className="xs" style={{ textAlign: 'center', color: 'var(--faint)', marginTop: 8 }}>{signin
         ? <><a href="/privacy" style={{ color: 'inherit' }}>Privacy</a> · <a href="/terms" style={{ color: 'inherit' }}>Terms</a></>
-        : <>By creating an account or continuing with Google, you agree to the <a href="/terms" style={{ color: 'inherit' }}>Terms</a> and acknowledge the <a href="/privacy" style={{ color: 'inherit' }}>Privacy Policy</a>.</>}</p>
+        : <>By creating an account{googleAvailable && ' or continuing with Google'}, you agree to the <a href="/terms" style={{ color: 'inherit' }}>Terms</a> and acknowledge the <a href="/privacy" style={{ color: 'inherit' }}>Privacy Policy</a>.</>}</p>
     </form>}
   </EntryShell>;
 }

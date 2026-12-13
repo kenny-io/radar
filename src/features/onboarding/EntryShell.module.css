@@ -77,6 +77,12 @@
   aspect-ratio:1;
   background: conic-gradient(from 56deg, #ed6018c2,transparent .4deg,transparent 290deg,#ff8d3b73);
 }
+@keyframes sweep {
+  to { transform: rotate(1turn); }
+}
+@media (min-width: 861px) and (prefers-reduced-motion: no-preference) {
+  .scope::before { animation: sweep 8s linear infinite; }
+}
 .scope span {
   width:17%;
   aspect-ratio:1;
