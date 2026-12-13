@@ -1,5 +1,5 @@
 // Who may open Radar (architecture §4.1, §4.3). ownAccess is always false for a guest. For a real user it is true when
-// billing isn't enforced for them, they are comp (row, or the optional lazy grandfather cutoff), or their subscription is
+// billing isn't enforced for them, they are comp (row, or the optional lazy grandfather cutoff), they have a connected AI key, or their subscription is
 // trialing/active, or past_due inside the grace period (first-five architecture §5: only a subscription that was active
 // when the payment failed has `pastDueAt`). Members ride on the owner's subscription (D6): bizAccess(biz) = ownAccess(owner).
 import { and, eq, inArray, lt, sql } from 'drizzle-orm';
@@ -36,7 +36,10 @@ export function graceEndsAt(a: GraceRow | null | undefined): Date | null {
 }
 export const inGrace = (a: GraceRow | null | undefined, now = Date.now()) => { const end = graceEndsAt(a); return !!end && now < end.getTime(); };
 /** The one access predicate: every gate, the job queue and lifecycle-mail eligibility go through it. */
-export const accountGrants = (a: Pick<Account, 'comp' | 'status' | 'pastDueAt'> | null | undefined, now = Date.now()) => !!a && (a.comp || GRANTING.includes(a.status) || inGrace(a, now));
+type GrantRow = Pick<Account, 'comp' | 'status' | 'pastDueAt'> & Partial<Pick<Account, 'byokMode' | 'byokKeysEnc'>>;
+export const accountGrants = (a: GrantRow | null | undefined, now = Date.now()) => !!a && (
+  a.comp || GRANTING.includes(a.status) || inGrace(a, now) || (a.byokMode === 'connected' && !!a.byokKeysEnc)
+);
 export async function accountOf(uid: string, q: Pick<typeof db, 'select'> = db): Promise<Account | null> {
   return (await q.select().from(schema.billingAccounts).where(eq(schema.billingAccounts.userId, uid)).limit(1))[0] || null;
 }

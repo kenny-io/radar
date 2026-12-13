@@ -34,6 +34,8 @@ export function OnboardingStage(props: OnboardingStageProps) {
         It is rendered inside the dialog, so keyboard and screen-reader users reach it. */}
     <Onboarding actor={props.actor} draft={props.draft} saveCommits={props.saveCommits} autoDomain={props.autoDomain}
       footer={<>
+        {props.byok?.connected ? <p className="restore-line">Free plan · <a href="/onboarding?billing=1">Manage AI keys</a></p>
+          : props.byok?.available && !props.byok.blocked && <p className="restore-line"><a href="/start-trial?plan=free">Use your own AI key for free</a></p>}
         {line && <p className="restore-line" style={local ? undefined : { visibility: 'hidden' }}>{line.text} <a href="/restore">{line.link}</a></p>}
         <SignedInFooter inModal email={props.actor === 'user' ? props.user?.email : null} />
       </>} />

@@ -4,6 +4,7 @@
 // Tiers are ON here (RADAR_AI_TIERS unset) unless a test says otherwise. The routing with tiers off is pinned by the
 // golden snapshot in openrouter.qa.test.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('@/server/billing/byokKeys', () => ({ getBusinessByok: async () => null }));
 import { z } from 'zod';
 
 const H = vi.hoisted(() => ({ inserted: [] as any[], aiChoice: {} as Record<string, any> }));

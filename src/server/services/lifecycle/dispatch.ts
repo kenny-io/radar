@@ -55,7 +55,7 @@ export async function lifecycleEligible(row: Mail, payload: LifecyclePayload, no
   }
   if (!['trial_started', 'trial_ending', 'payment_failed', 'cancellation_scheduled', 'subscription_ended'].includes(row.type)) return true;
   const [a] = await db.select().from(schema.billingAccounts).where(eq(schema.billingAccounts.userId, u.id)).limit(1);
-  if (!a || a.comp || !d.subscriptionId || a.stripeSubscriptionId !== d.subscriptionId) return false;
+  if (!a || a.comp || a.byokMode === 'connected' || !d.subscriptionId || a.stripeSubscriptionId !== d.subscriptionId) return false;
   if (row.type === 'trial_started' || row.type === 'trial_ending') {
     return a.status === 'trialing' && !!a.trialEnd && a.trialEnd > now && a.trialEnd.toISOString() === d.trialEnd && !a.cancelAtPeriodEnd;
   }

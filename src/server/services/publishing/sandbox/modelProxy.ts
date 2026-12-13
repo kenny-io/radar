@@ -112,6 +112,8 @@ export interface ModelProxyDeps {
   capabilitySecret: string;
   /** Radar's own Anthropic key, from the proxy service's environment. */
   providerKey: string;
+  /** Check funding after verifying the capability. A run can outlive a plan change. */
+  managedAiAllowed(bid: string): Promise<boolean>;
   /** The upstream transport. Production passes the global fetch. */
   fetch: (input: string, init: RequestInit) => Promise<Response>;
   /** Epoch milliseconds. */
@@ -359,6 +361,7 @@ async function forward(request: Request, route: Route, deps: ModelProxyDeps): Pr
   if (!claims) return reply(401, 'authentication_error', 'Unauthorized.');
   const who = { runId: claims.runId, entryId: claims.entryId, businessId: claims.bid, route };
 
+  if (!await deps.managedAiAllowed(claims.bid)) return reply(403, 'permission_error', 'Managed AI unavailable for this business.');
   if (!deps.providerKey) {
     emit(deps, { event: 'provider-key-missing', ...who });
     return reply(503, 'api_error', 'Model provider unavailable.');

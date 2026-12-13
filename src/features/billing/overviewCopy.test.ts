@@ -3,6 +3,12 @@ import type { BillingOverview } from '@/lib/types';
 import { overviewCopy, periodLabel } from './overviewCopy';
 const base: BillingOverview = { provider: 'stripe', enforced: true, status: 'active', priceCents: 5000, currency: 'usd', interval: 'month', trialEnd: null, currentPeriodEnd: '2026-12-03T12:00:00Z', cancelAtPeriodEnd: false, canManage: true, everSubscribed: true };
 describe('billing account copy', () => {
+  it('shows Free without a renewal date when a former subscriber connects a key', () => {
+    const free = { ...base, status: 'canceled' as const, byok: { available: true, connected: true, elevenlabs: false, blocked: null } };
+    expect(overviewCopy(free)).toMatchObject({ label: 'Free', description: expect.stringContaining('automation') });
+    expect(periodLabel(free)).toBeNull();
+    expect(overviewCopy({ ...free, byok: { ...free.byok, connected: false } }).label).toBe('Canceled');
+  });
   it('scheduled cancellation never promises an upcoming charge', () => {
     const s = { ...base, cancelAtPeriodEnd: true };
     expect(overviewCopy(s).label).toBe('Cancellation scheduled'); expect(periodLabel(s)).toBe('Access ends');

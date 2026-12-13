@@ -9,6 +9,7 @@
 //
 // Two tests here were it.fails (bugs found by QA); both are fixed and now plain tests.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+vi.mock('@/server/billing/byokKeys', () => ({ getBusinessByok: async () => null }));
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';

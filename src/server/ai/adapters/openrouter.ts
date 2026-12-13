@@ -1,7 +1,7 @@
 // OpenRouter adapter (openrouter.ai): OpenAI-compatible Chat Completions with streaming, structured outputs and the
 // openrouter:web_search server tool. Shared OpenRouter config (model map, headers, account cooldown) lives here too so
 // text calls (ai/index.ts), images (services/images.ts) and AI Visibility (services/visibility/engines.ts) agree.
-// Only used when OPENROUTER_API_KEY is set; the direct providers stay as fallback (DIVERGENCES: OpenRouter primary route).
+// Managed accounts retain direct-provider fallback. A customer credential never participates in managed routing state.
 import { env } from '../../env';
 import { sseEvents } from './http';
 import { claudeSchema, refusalError, billedWith } from './anthropic';
@@ -11,8 +11,26 @@ import type { Effort } from '../tiers';
 
 export const OPENROUTER_BASE = 'https://openrouter.ai/api/v1';
 export const openrouterEnabled = () => !!env.openrouterKey;
+export type CustomerRouter = { openrouter: string; beforeSend?: () => Promise<void> };
 /** HTTP-Referer / X-Title identify the app on OpenRouter (attribution and per-app analytics). */
-export const openrouterHeaders = (): Record<string, string> => ({ 'content-type': 'application/json', authorization: `Bearer ${env.openrouterKey}`, 'HTTP-Referer': env.appUrl, 'X-Title': 'Radar' });
+export function openrouterHeaders(customer?: CustomerRouter | null): Record<string, string> {
+  const key = customer ? customer.openrouter : env.openrouterKey;
+  if (!key) throw new Error('Missing AI credential');
+  return { 'content-type': 'application/json', authorization: `Bearer ${key}`, 'HTTP-Referer': env.appUrl, 'X-Title': 'Radar' };
+}
+
+/** Only fixed diagnostics leave a customer-funded attempt. Even an HTTP or stream error echoing a
+ *  credential must not survive in the error message, cause, stack, usage record or failure alert. */
+export function customerFailure(error: any) {
+  const status = statusOf(error);
+  const account = error?.code === 'byok_unavailable' || isOpenrouterAccountError(error);
+  const message = account ? 'The business owner needs to check the AI key and available credits in Settings → Billing.' : 'The customer AI provider could not complete the request.';
+  return Object.assign(new Error(message), {
+    status: status >= 400 && status < 600 ? status : undefined,
+    account, permanent: !!error?.permanent || account || isOpenrouterModelMissing(error),
+    timeout: isOpenrouterTimeout(error), idle: !!error?.idle, truncated: !!error?.truncated, refusal: !!error?.refusal,
+  });
+}
 
 /** Catalogue id (Settings → AI models) → OpenRouter model id. Verified 2026-10-23 against OpenRouter's public API:
  *  - listed in GET /api/v1/models: claude-opus/sonnet/haiku-5.5, gpt-6.1-sol, gpt-6-sol, gpt-6-luna, grok-4.7;
@@ -184,7 +202,8 @@ async function readAll(r: Response, onChunk: () => void): Promise<string> {
  *  the moment it's sent; `timeoutMs` still caps the whole call. The SSE stream is reassembled into the usual
  *  chat.completion shape (text, url_citation annotations, Perplexity citations/search_results, usage) so callers parse
  *  one format; a plain JSON body is accepted too. Errors inside the stream throw (so the call fails over). */
-export async function openrouterChat(body: any, opts: { timeoutMs: number; onDelta?: (d: string) => void }): Promise<any> {
+export async function openrouterChat(body: any, opts: { timeoutMs: number; onDelta?: (d: string) => void }, customer?: CustomerRouter | null): Promise<any> {
+  await customer?.beforeSend?.();
   const ctl = new AbortController(); let idle = false;
   const idleMs = Math.min(STREAM_IDLE_MS, opts.timeoutMs);
   const t = setTimeout(() => ctl.abort(), opts.timeoutMs);
@@ -193,21 +212,41 @@ export async function openrouterChat(body: any, opts: { timeoutMs: number; onDel
   touch();
   try {
     // Keep privacy restrictions on every pass, including structured-output retries and visibility calls.
-    const r = await fetch(`${OPENROUTER_BASE}/chat/completions`, { method: 'POST', headers: openrouterHeaders(), body: JSON.stringify({ ...body, provider: { ...body.provider, data_collection: 'deny' }, stream: true }), signal: ctl.signal });
+    const r = await fetch(`${OPENROUTER_BASE}/chat/completions`, { method: 'POST', headers: openrouterHeaders(customer), redirect: 'error', cache: 'no-store', body: JSON.stringify({ ...body, provider: { ...body.provider, data_collection: 'deny' }, stream: true }), signal: ctl.signal });
     touch();
     if (!r.ok) { const txt = await readAll(r, touch); const e: any = new Error(`HTTP ${r.status}: ${txt.slice(0, 400)}`); e.status = r.status; e.permanent = r.status >= 400 && r.status < 500 && r.status !== 429 && r.status !== 408; throw e; }
-    if (/application\/json/i.test(r.headers.get('content-type') || '')) { const txt = await readAll(r, touch); return txt ? JSON.parse(txt) : {}; }
+    if (/application\/json/i.test(r.headers.get('content-type') || '')) {
+      const txt = await readAll(r, touch);
+      const parsed = txt ? JSON.parse(txt) : {};
+      if (customer && JSON.stringify(parsed).includes(customer.openrouter)) throw new Error('Invalid AI response');
+      return parsed;
+    }
     let text = ''; let id: any, model: any, usage: any, finish: any, nativeFinish: any, citations: any, searchResults: any; let done = false;
     const annotations: any[] = [];
+    let emitted = 0;
+    const streamText = (delta: string) => {
+      text += delta;
+      if (!customer) { opts.onDelta?.(delta); return; }
+      // A credential echoed across multiple events must not reach the stream or the assembled answer.
+      const pending = text.slice(emitted);
+      const key = customer.openrouter;
+      if (pending.includes(key)) throw new Error('Invalid AI response');
+      let held = Math.min(key.length - 1, pending.length);
+      while (held > 0 && !pending.endsWith(key.slice(0, held))) held--;
+      const safe = pending.slice(0, pending.length - held);
+      if (safe) opts.onDelta?.(safe);
+      emitted += safe.length;
+    };
     for await (const ev of sseEvents(r, touch)) {
       if (ev.data === '[DONE]') { done = true; break; }
       let d: any; try { d = JSON.parse(ev.data); } catch { continue; }
       // Errors after the 200 arrive as a chunk with `error` (and finish_reason "error"): fail so the call fails over.
+      if (customer && JSON.stringify(d).includes(customer.openrouter)) throw new Error('Invalid AI response');
       if (d.error) throw bodyError(d.error, 'Stream error');
       id ??= d.id; model ??= d.model;
       const ch = d.choices?.[0];
       const delta = ch?.delta?.content;
-      if (typeof delta === 'string' && delta) { text += delta; opts.onDelta?.(delta); }
+      if (typeof delta === 'string' && delta) streamText(delta);
       for (const a of ch?.delta?.annotations || ch?.message?.annotations || []) annotations.push(a);
       if (Array.isArray(d.citations)) citations = d.citations;
       if (Array.isArray(d.search_results)) searchResults = d.search_results;
@@ -218,6 +257,7 @@ export async function openrouterChat(body: any, opts: { timeoutMs: number; onDel
     }
     // A stream that closes without [DONE] or a finish_reason was cut off mid-answer: never save a truncated answer.
     if (!done && !finish) throw Object.assign(new Error('OpenRouter stream ended before the answer finished'), { transient: true });
+    if (customer && emitted < text.length) opts.onDelta?.(text.slice(emitted));
     return {
       id, model, object: 'chat.completion',
       choices: [{ index: 0, message: { role: 'assistant', content: text, ...(annotations.length ? { annotations } : {}) }, finish_reason: finish ?? null, ...(nativeFinish ? { native_finish_reason: nativeFinish } : {}) }],
@@ -231,7 +271,7 @@ export async function openrouterChat(body: any, opts: { timeoutMs: number; onDel
   } finally { clearTimeout(t); clearTimeout(it); }
 }
 
-export async function openrouterRun(c: ProviderCall): Promise<ProviderResult> {
+export async function openrouterRun(c: ProviderCall, customer?: CustomerRouter | null): Promise<ProviderResult> {
   const messages: any[] = [];
   if (c.system) messages.push({ role: 'system', content: c.system });
   messages.push({ role: 'user', content: c.prompt });
@@ -241,7 +281,7 @@ export async function openrouterRun(c: ProviderCall): Promise<ProviderResult> {
   // it (./effort.ts), unless text has already been shown (a rejection normally arrives as the HTTP status).
   const send = (body: any, onDelta?: (d: string) => void) => {
     let shown = false;
-    return withEffort(`openrouter:${c.apiModel}`, c.effort, (effort?: Effort) => openrouterChat(effort ? { ...body, reasoning: { effort } } : body, { timeoutMs: c.timeoutMs, onDelta: onDelta && (d => { shown = true; onDelta(d); }) }), () => !shown);
+    return withEffort(customer ? null : `openrouter:${c.apiModel}`, c.effort, (effort?: Effort) => openrouterChat(effort ? { ...body, reasoning: { effort } } : body, { timeoutMs: c.timeoutMs, onDelta: onDelta && (d => { shown = true; onDelta(d); }) }, customer), () => !shown);
   };
 
   if (c.webSearch && c.jsonSchema) {
@@ -249,7 +289,7 @@ export async function openrouterRun(c: ProviderCall): Promise<ProviderResult> {
     const researched = collect(await send({ ...base, tools: [WEB_SEARCH_TOOL], messages: [...messages.slice(0, -1), { role: 'user', content: c.prompt + '\n\nResearch this thoroughly. Report your findings with source URLs.' }] }));
     const prompt = `${c.prompt}\n\nResearch findings to use:\n${researched.text}\n\nSources found:\n${researched.citations.map(x => '- ' + x.url).join('\n')}`;
     // Pass 1 was answered and billed: a pass 2 that fails or is declined still reports it.
-    const out = await openrouterRun({ ...c, webSearch: false, prompt }).catch(e => { throw billedWith(e, researched); });
+    const out = await openrouterRun({ ...c, webSearch: false, prompt }, customer).catch(e => { throw billedWith(e, researched); });
     out.citations = [...researched.citations, ...out.citations];
     addUsage(out, researched);
     return out;

@@ -32,7 +32,8 @@ function redact(s: string): string {
 /** The ai_calls row for one call. The table has one input column, so prompt-cache reads and writes a caller split out are
  *  added to `inputTokens` (uncached + cache read + cache write); the cost still prices each at its own rate. */
 function row(r: AiCallRecord) {
-  const costUsd = r.costUsd ?? costOf(r.model, r, r.provider);
+  // Customer-paid calls count towards usage, but never towards Radar's spend.
+  const costUsd = r.provider.endsWith('-byok') ? 0 : r.costUsd ?? costOf(r.model, r, r.provider);
   const error = r.error == null ? null : redact(String((r.error as any)?.message || r.error)).slice(0, 500);
   const cached = r.cacheReadTokens != null || r.cacheWriteTokens != null || r.cacheWrite1hTokens != null;
   const inputTokens = cached ? (r.inputTokens || 0) + (r.cacheReadTokens || 0) + (r.cacheWriteTokens || 0) + (r.cacheWrite1hTokens || 0) : r.inputTokens ?? null;

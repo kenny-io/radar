@@ -72,7 +72,7 @@ function harness(over: Partial<ModelProxyDeps> = {}) {
     },
   };
   h.deps = {
-    capabilitySecret: SECRET, providerKey: PROVIDER_KEY, now: () => h.clock, state: h.state,
+    managedAiAllowed: async () => true, capabilitySecret: SECRET, providerKey: PROVIDER_KEY, now: () => h.clock, state: h.state,
     fetch: async (url, init) => {
       const call = { url, init, headers: init.headers as Record<string, string>, body: JSON.parse(String(init.body)) };
       sent.push(call);
@@ -87,6 +87,16 @@ function harness(over: Partial<ModelProxyDeps> = {}) {
 const errorOf = async (response: Response) => (await response.json()).error as { type: string; message: string };
 
 describe('routes', () => {
+  it('rechecks the verified business on every call and fails closed after a plan change or DB error', async () => {
+    const check = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('offline'));
+    const h = harness({ managedAiAllowed: check });
+    expect((await h.messages()).status).toBe(200);
+    expect((await h.messages()).status).toBe(403);
+    expect((await h.post('/v1/messages/count_tokens', { messages: [] })).status).toBe(500);
+    expect((await h.messages({}, { 'x-api-key': 'bad' })).status).toBe(401);
+    expect(check.mock.calls).toEqual([[BUSINESS], [BUSINESS], [BUSINESS]]);
+    expect(h.sent).toHaveLength(1);
+  });
   it('answers the health route without a capability, saying only ok', async () => {
     const h = harness();
     const response = await handleModelProxyRequest(new Request(`${BASE}/health`), h.deps);

@@ -10,11 +10,12 @@ import type { RepoSnapshot, RepositoryPostOptions } from './nextjs-agent';
 import type { SandboxIntegrationInput } from '../sandbox/types';
 
 const H = vi.hoisted(() => ({
-  plan: vi.fn(), report: vi.fn(async (..._args: any[]) => {}), provider: null as any, providerKeys: [] as string[], runCalls: [] as unknown[][],
+  byok: vi.fn(async (_bid: string): Promise<null | { openrouter: string }> => null), plan: vi.fn(), report: vi.fn(async (..._args: any[]) => {}), provider: null as any, providerKeys: [] as string[], runCalls: [] as unknown[][],
   env: {} as Record<string, string>, production: false,
   // The publisher lifecycle tests at the end of this file.
   row: null as any, article: null as any, connection: null as any, connector: null as any, business: null as any,
 }));
+vi.mock('@/server/billing/byokKeys', () => ({ getBusinessByok: H.byok }));
 vi.mock('./nextjs-agent', async importOriginal => ({ ...await importOriginal<typeof import('./nextjs-agent')>(), planRepositoryPost: H.plan }));
 vi.mock('@/server/observability/failures', async importOriginal => ({ ...await importOriginal<typeof import('@/server/observability/failures')>(), reportFailure: H.report }));
 // The real orchestration, with its arguments recorded so the tests can see exactly what the connector hands it.
@@ -237,6 +238,16 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs();
 // ---------------------------------------------------------------------------------------------------------------------
 
 describe('rollout switch (SBX-9)', () => {
+  it('keeps GitHub publishing on the business planner when the owner supplies AI', async () => {
+    sandboxOn();
+    H.byok.mockResolvedValueOnce({ openrouter: 'test-only' });
+    const draft = await createDraft();
+    expect(H.byok).toHaveBeenCalledWith(BUSINESS);
+    expect(H.plan.mock.calls[0][3].businessId).toBe(BUSINESS);
+    expect(draft.extra.layout).toBe('repository-aware');
+    expect(H.runCalls).toHaveLength(0);
+    expect(provider.calls).toHaveLength(0);
+  });
   it.each([
     ['unset', undefined, CONFIGURED],
     ['off', 'off', CONFIGURED],

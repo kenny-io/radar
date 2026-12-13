@@ -1,7 +1,8 @@
 // BillingState for /start-trial and GET /api/billing/state (architecture §5.2). Dates are server-computed (D7).
 import { FEE_CENTS, PRICE_CENTS, TRIAL_DAYS } from '@/lib/billing';
 import type { BillingState } from '@/lib/types';
-import { accessSummary } from './access';
+import { accessSummary, accountOf } from './access';
+import { byokProps } from './byokStatus';
 import { providerName } from './config';
 
 const HOUR = 3600e3;
@@ -27,6 +28,7 @@ export async function billingState(u: { id: string }, o: { restartDueCents?: Res
     try { const c = await o.restartDueCents(a); if (c != null) due = c; } catch (e: any) { console.warn('[billing] restart amount lookup failed', e?.message || e); }
   }
   return {
+    ...byokProps(s.enforced ? a : await accountOf(u.id), s.enforced),
     enforced: s.enforced, provider: providerName(), access: s.own, status: s.status, mode, needsRestart: mode === 'restart',
     trialEnd: trialEnd.toISOString(), trialEndIsPreview: preview,
     currentPeriodEnd: a?.currentPeriodEnd ? a.currentPeriodEnd.toISOString() : null,

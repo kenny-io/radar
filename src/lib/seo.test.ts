@@ -84,6 +84,17 @@ describe('public SEO boundaries', () => {
 });
 
 describe('AI discovery facts and safe serialization', () => {
+  it('publishes both offers and explains who pays for AI', () => {
+    for (const doc of [llmsText(), llmsFullText(), pricingMarkdown()]) {
+      expect(doc).toContain('$0/month');
+      expect(doc).toContain('OpenRouter');
+      expect(doc).toContain('You pay your providers');
+    }
+    expect(publicStructuredData()['@graph']).toContainEqual(expect.objectContaining({ offers: [
+      expect.objectContaining({ price: 0, priceCurrency: 'USD' }),
+      expect.objectContaining({ price: PRICE_CENTS / 100, priceCurrency: 'USD' }),
+    ] }));
+  });
   it('derives all price arithmetic from billing constants and explains credit rather than promising a free card check', () => {
     expect(PRICING).toEqual({ currency: 'USD', monthly: PRICE_CENTS / 100, confirmation: FEE_CENTS / 100, firstInvoice: (PRICE_CENTS - FEE_CENTS) / 100, trialDays: TRIAL_DAYS });
     for (const doc of [llmsText(), llmsFullText(), pricingMarkdown()]) {

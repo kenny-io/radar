@@ -24,10 +24,13 @@ const RECENT_PARTNER_DAYS = 60;
 function blocksText(body: Block[] = []): string {
   return body.map(b => (b[0] === 'ul' ? (b[1] as string[]).map(x => x.replace(/[.!?]?$/, '.')).join(' ') : b[0] === 'p' ? String(b[1]) : '')).filter(Boolean).join(' ');
 }
-async function hostPagesOf(b: BizRow): Promise<HostPage[]> {
+async function hostPagesOf(b: BizRow, own: boolean): Promise<HostPage[]> {
   const crawl = await db.select().from(schema.crawlPages).where(eq(schema.crawlPages.businessId, b.id)).orderBy(desc(schema.crawlPages.kind)).limit(60);
   const pages: HostPage[] = crawl.filter(p => p.text.length > 120).sort((x, y) => (x.kind === y.kind ? 0 : x.kind === 'article' ? -1 : 1))
     .map(p => ({ url: displayUrl(p.url), title: p.title || p.h1, text: p.text, links: p.links || [] }));
+  // Article rows can contain unsaved-to-site revisions. Only send a partner's public
+  // crawl to the requesting account's provider, never the partner's working copy.
+  if (!own && !env.devStubs) return pages;
   // Articles Radar published (their live URL) — the next publish can carry an approved outbound link.
   const pub = await db.select({ e: schema.calendarEntries, a: schema.articles }).from(schema.calendarEntries)
     .innerJoin(schema.articles, eq(schema.articles.entryId, schema.calendarEntries.id))
@@ -42,13 +45,13 @@ async function hostPagesOf(b: BizRow): Promise<HostPage[]> {
   if (!pages.length && env.devStubs && !metaOf(b).synthetic) return stubHostPages(b);
   return pages;
 }
-async function targetPagesOf(b: BizRow): Promise<TargetPage[]> {
+async function targetPagesOf(b: BizRow, own: boolean): Promise<TargetPage[]> {
   const p = b.profile as Profile;
   const crawl = await db.select({ url: schema.crawlPages.url, title: schema.crawlPages.title, h1: schema.crawlPages.h1, description: schema.crawlPages.description }).from(schema.crawlPages).where(eq(schema.crawlPages.businessId, b.id)).limit(200);
   const out: TargetPage[] = crawl.map(c => ({ url: displayUrl(c.url), title: c.title || c.h1, about: [c.h1, c.description].filter(Boolean).join(' — ') }));
   const pub = await db.select({ title: schema.calendarEntries.title, url: schema.calendarEntries.publishedUrl, kw: schema.calendarEntries.kw }).from(schema.calendarEntries).where(and(eq(schema.calendarEntries.businessId, b.id), eq(schema.calendarEntries.status, 'published'), isNotNull(schema.calendarEntries.publishedUrl)));
-  for (const e of pub) if (e.url && !out.some(o => o.url === displayUrl(e.url!))) out.push({ url: displayUrl(e.url), title: e.title, about: e.kw });
-  if (!out.some(o => o.url === b.domain)) out.push({ url: b.domain, title: p?.business?.name || b.domain, about: [p?.business?.description, ...(p?.business?.offerings || [])].filter(Boolean).join(' · ') });
+  for (const e of pub) if (e.url && !out.some(o => o.url === displayUrl(e.url!))) out.push({ url: displayUrl(e.url), title: e.title, about: own ? e.kw : '' });
+  if (!out.some(o => o.url === b.domain)) out.push({ url: b.domain, title: p?.business?.name || b.domain, about: [p?.business?.description, ...(own ? p?.business?.offerings || [] : [])].filter(Boolean).join(' · ') });
   if (env.devStubs && out.length < 3) out.push(...stubTargetPages(b).filter(s => !out.some(o => o.url === s.url)));
   return out;
 }
@@ -103,14 +106,22 @@ function exactCommercial(anchor: string, target: BizRow): boolean {
 const words = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
 function similar(a: string, b: string): number { const A = new Set(words(a)), B = new Set(words(b)); let n = 0; for (const x of A) if (B.has(x)) n++; return n / Math.max(1, Math.max(A.size, B.size)); }
 
+// The network already shares name, domain and description on proposals. Private profile
+// context may go only to the account requesting the placement.
+export function placementTargetContext(target: BizRow, forBid: string) {
+  const p = target.profile as Profile;
+  return target.id === forBid ? profileContext({ ...p, domain: target.domain })
+    : `${p?.business?.name} (${target.domain}) — ${p?.business?.description || ''}`;
+}
+
 async function draftPlacement(host: BizRow, target: BizRow, forBid: string): Promise<(Placement & { c: Candidate }) | null> {
-  const [hp, tp] = await Promise.all([hostPagesOf(host), targetPagesOf(target)]);
+  const [hp, tp] = await Promise.all([hostPagesOf(host, host.id === forBid), targetPagesOf(target, target.id === forBid)]);
   const minScore = env.devStubs && (metaOf(host).synthetic || metaOf(target).synthetic) ? 1 : 2;
   const cands = candidates(hp, tp, target.domain, minScore);
   if (!cands.length) return null;
   const tProf = target.profile as Profile, hProf = host.profile as Profile;
   const prompt = [
-    `TARGET (receives the link)\n${profileContext({ ...tProf, domain: target.domain })}`,
+    `TARGET (receives the link)\n${placementTargetContext(target, forBid)}`,
     `HOST (its page carries the link): ${hProf?.business?.name} (${host.domain}) — ${hProf?.business?.description}`,
     'CANDIDATES',
     ...cands.map((c, i) => `[${i}] Host page: "${c.page.title}" (${c.page.url})\n    Sentence: ${c.sentence}\n    Link target: "${c.target.title}" (${c.target.url}) — ${c.target.about}`),

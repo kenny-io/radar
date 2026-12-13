@@ -1,6 +1,7 @@
 // OpenRouter primary route: routing order, request shapes, streaming, cooldowns, images, AI Visibility, cost log.
 // fetch is mocked throughout (the sandbox can't reach OpenRouter); the DB is mocked to capture ai_calls rows.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+vi.mock('@/server/billing/byokKeys', () => ({ getBusinessByok: async () => null }));
 import { z } from 'zod';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 

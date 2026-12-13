@@ -6,7 +6,7 @@ export const metadata = metadataFor('/terms');
 export const dynamic = 'force-dynamic';
 
 export default function TermsPage() {
-  return <LegalPage title="Terms of Service" updated="November 19, 2026">
+  return <LegalPage title="Terms of Service" updated="December 14, 2026">
     <Operator />
     <p>These terms govern your use of Radar at radar.thally.io. By creating an account or using Radar, you agree to them. If you use Radar for a business, you confirm you are allowed to accept these terms for it.</p>
     <p>The <a href="https://thally.io/terms">Thally Terms of Service</a> also apply. The Radar-specific features and billing terms on this page take precedence where they differ, including the trial described below.</p>
@@ -15,7 +15,8 @@ export default function TermsPage() {
     <p>Keep your sign-in secure and tell us if you think someone else has accessed your account. You are responsible for activity in your workspace, including by teammates you invite.</p>
 
     <h2>Pricing, trial and renewal</h2>
-    <p>Radar has one plan at US$50 per month. When you start a new trial, a US$1 payment confirms your card and is credited toward your first monthly invoice. This is an actual payment, not a temporary authorization. Your three-day trial starts after the payment is confirmed. Unless you cancel before the trial ends, your subscription renews automatically at US$50 per month; the US$1 credit reduces your first monthly charge to US$49 before any applicable taxes. The trial page shows the trial end date before you confirm.</p>
+    <p>Radar Free has no subscription fee or card requirement. You supply an OpenRouter API key and, for narrated videos, an ElevenLabs API key. Your providers bill you directly for usage, including requests from teammates and scheduled work. You can manage keys in Settings → Billing. Disconnecting your keys pauses access to your businesses until you reconnect or subscribe. You can switch to Free once a paid subscription ends.</p>
+    <p>Radar with AI included costs US$50 per month. When you start a new trial, a US$1 payment confirms your card and is credited toward your first monthly invoice. This is an actual payment, not a temporary authorization. Your three-day trial starts after the payment is confirmed. Unless you cancel before the trial ends, your subscription renews automatically at US$50 per month; the US$1 credit reduces your first monthly charge to US$49 before any applicable taxes. The trial page shows the trial end date before you confirm.</p>
     <p>The plan belongs to the account paying for it and covers that account&rsquo;s businesses. A business&rsquo;s access depends on its owner&rsquo;s plan. Existing accounts explicitly granted complimentary access keep that access. Returning subscribers whose paid access has ended are shown the amount due to restart, without another free trial.</p>
 
     <h2>Cancellation, refunds and billing support</h2>

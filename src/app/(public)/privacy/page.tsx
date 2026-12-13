@@ -5,7 +5,7 @@ export const metadata = metadataFor('/privacy');
 export const dynamic = 'force-dynamic';
 
 export default function PrivacyPage() {
-  return <LegalPage title="Privacy Policy" updated="November 19, 2026">
+  return <LegalPage title="Privacy Policy" updated="December 14, 2026">
     <Operator />
     <p>This policy explains what information Radar collects, how it is used, and the choices you have. Radar is a search and social marketing service for small businesses, available at radar.thally.io.</p>
     <p>Fairspleet LLC is responsible for Radar&rsquo;s account, billing and service-operation data. This page supplements the <a href="https://thally.io/privacy">Thally Privacy Policy</a> with Radar&rsquo;s specific data uses and providers. Its provisions about legal bases, international transfers and privacy rights also apply to Radar.</p>
@@ -18,6 +18,7 @@ export default function PrivacyPage() {
       <li><b>YouTube publishing.</b> If you connect YouTube, we receive your channel ID, channel name and handle, OAuth access and refresh tokens, and the video IDs and processing results for videos you upload through Radar. We also store the video files, titles, descriptions, visibility and audience settings you provide for those uploads.</li>
       <li><b>Connected services.</b> If you connect a blog platform (for example WordPress, Ghost, Webflow, Shopify or GitHub), we store the access tokens or credentials needed to publish on your behalf.</li>
       <li><b>Team members.</b> Email addresses of people you invite to your workspace.</li>
+      <li><b>Your AI keys.</b> On the free plan we encrypt your OpenRouter and optional ElevenLabs API keys in storage. We send each key to its provider to verify it and run AI requests for your businesses, including requests from teammates and scheduled tasks. You can replace or remove keys in Settings → Billing.</li>
       <li><b>Billing information.</b> Stripe customer, payment and subscription identifiers, payment status, trial and renewal dates, and limited card information such as brand, last four digits and a card fingerprint used to prevent repeated trials. Stripe collects card details directly; Radar does not store your full card number or security code.</li>
       <li><b>Usage records.</b> A log of what Radar does for you and what you do with it, for example replies you mark as posted, articles published, social posts copied and AI answers checked. It holds counts, platforms, dates and public links, not the text of your drafts. We use it to measure and improve Radar and to report aggregate, anonymized results.</li>
       <li><b>Technical data.</b> Cookies for signed-in and guest sessions, the selected business and secure Google sign-in, browser preferences such as theme, and server logs (IP address, browser, timestamps) used for security and debugging. IP addresses and hashed account identifiers are used for abuse limits. Payment processing may also use Stripe&rsquo;s fraud-prevention technologies.</li>

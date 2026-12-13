@@ -1,5 +1,6 @@
 // All provider responses are mocked. These scenarios reproduce account exhaustion without calling paid APIs.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('@/server/billing/byokKeys', () => ({ getBusinessByok: async () => null }));
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import type { ImageReq } from './images';
 const M = vi.hoisted(() => ({ put: vi.fn() }));

@@ -2,6 +2,7 @@
 // failing provider is reported and never fails the article. fetch and the database are replaced; ai.run, the Anthropic
 // adapter, the dev stub and resolveImageDirections are real. Modules are booted fresh per test from process.env.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('@/server/billing/byokKeys', () => ({ getBusinessByok: async () => null }));
 import type { Article, Block, CalendarEntry, Profile } from '@/lib/types';
 
 const H = vi.hoisted(() => ({ inserted: [] as any[], report: vi.fn(async (..._args: any[]) => {}), aiChoice: {} as Record<string, any> }));

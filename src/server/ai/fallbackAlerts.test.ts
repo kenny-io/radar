@@ -1,5 +1,6 @@
 // These calls report provider diagnostics. Only the enclosing operation can establish a terminal failure.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('@/server/billing/byokKeys', () => ({ getBusinessByok: async () => null }));
 import { createCanvas } from '@napi-rs/canvas';
 
 const M = vi.hoisted(() => ({ deliver: vi.fn(async (..._args: any[]) => {}) }));

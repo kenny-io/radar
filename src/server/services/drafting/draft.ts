@@ -179,7 +179,7 @@ export async function draftArticle(ctx: JobCtx<DraftPayload>, e: CalendarEntry, 
   let img: Article['img'] = { ...a.img, alt };
   // Entries created before AI images were available kept the template default; upgrade it on the first real draft
   // unless the user picked a style themselves (the default direction text is untouched).
-  if (img.style === 'branded' && !(a.body || []).length && /^Calm, editorial image about /.test(img.prompt || '') && defaultArticleImageStyle() === 'illustration') img.style = 'illustration';
+  if (img.style === 'branded' && !(a.body || []).length && /^Calm, editorial image about /.test(img.prompt || '') && await defaultArticleImageStyle(bid) === 'illustration') img.style = 'illustration';
   const key = `${img.style}:${img.seed}`;
   const hadCover = !!a.img.url && a.img.urlKey === key;
   const owners = coverDirectionIsOwners(a.img, e.kw);

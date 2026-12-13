@@ -30,18 +30,28 @@ function Platforms() {
   </section>;
 }
 
-function Pricing() {
+function Pricing({ free }: { free: boolean }) {
   return <section id="pricing" className={s.pricing} aria-labelledby="pricing-t">
     <div className={s.wrap}>
-      <div>
+      <div className={s.planIntro}>
         <p className={s.label}>Pricing</p>
-        <h2 id="pricing-t" className={s.heading}>One plan. <br /><em>Every feature.</em></h2>
-        <p className={s.body}>One subscription covers all the businesses you own. Invite your whole team.</p>
-        <ul>{['Weekly AI checks and search performance', 'Daily Brief and social drafts', 'Content calendar and blog publishing', 'Optional backlinks network'].map(text => <li key={text}><Check />{text}</li>)}</ul>
+        <h2 id="pricing-t" className={s.heading}>Every feature. <em>{free ? 'Your choice of AI.' : 'AI included.'}</em></h2>
+        <p className={s.body}>{free ? 'Both plans cover' : 'One plan covers'} all the businesses you own, your team and every automation.</p>
       </div>
+      {free && <div className={s.rate}>
+        <div className={s.pass + ' ' + s.freePass}>
+          <span><Image src="/brand/radar-mark.svg" width={23} height={23} alt="" /> Radar Free</span>
+          <p><b>$0</b> / month</p>
+        </div>
+        <dl>
+          <dt>Bring your own key</dt><dd>Connect an OpenRouter API key for writing, research, images and AI visibility. Add ElevenLabs for narrated videos.</dd>
+          <dt>No card or trial</dt><dd>You pay your providers directly for AI usage, including scheduled work.</dd>
+        </dl>
+        <a href="/signup?next=%2Fstart-trial%3Fplan%3Dfree" className={s.primary}>Start free with your key <Arrow /></a>
+      </div>}
       <div className={s.rate}>
         <div className={s.pass}>
-          <span><Image src="/brand/radar-mark-white.svg" width={23} height={23} alt="" /> Radar</span>
+          <span><Image src="/brand/radar-mark-white.svg" width={23} height={23} alt="" /> Radar with AI included</span>
           <p><b>${PRICING.monthly}</b> / month</p>
         </div>
         <dl>
@@ -50,6 +60,7 @@ function Pricing() {
         </dl>
         <a href="/signup" className={s.primary}>Start {PRICING.trialDays}-day trial <Arrow /></a>
       </div>
+      <ul>{['Weekly AI checks and search performance', 'Daily Brief and social drafts', 'Content calendar and blog publishing', 'Autopilot and the backlinks network'].map(text => <li key={text}><Check />{text}</li>)}</ul>
     </div>
   </section>;
 }
@@ -71,7 +82,7 @@ function Questions() {
   </section>;
 }
 
-export function Home() {
+export function Home({ free = true }: { free?: boolean }) {
   return <MkRoot kind="home">
     <a href="#main" className="skip">Skip to content</a>
     <HomeNavigation />
@@ -86,7 +97,7 @@ export function Home() {
       <ObservatoryTour />
       <HomeFeatures />
       <Platforms />
-      <Pricing />
+      <Pricing free={free} />
       <Questions />
       <Closing />
     </main>

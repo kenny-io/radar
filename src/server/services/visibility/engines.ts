@@ -2,11 +2,12 @@
 // These engines are measurement targets, not Radar's own models. Model ids are configurable (VIS_*_MODEL in env.ts).
 // With OPENROUTER_API_KEY set, each engine is asked through OpenRouter first (same model family, web search on) and
 // falls back to its official API on any failure (OPENROUTER_VIS_MODELS overrides the models).
+import { getBusinessByok } from '../../billing/byokKeys';
 import { env } from '../../env';
 import { reportFailure } from '../../observability/failures';
 import { recordAiCall } from '../../ai/record';
 import type { Usage } from '../../ai/prices';
-import { openrouterChat, openrouterEnabled, openrouterDown, markOpenrouterDown, isOpenrouterAccountError, openrouterMessage, WEB_SEARCH_TOOL, openrouterTripped, noteOpenrouterOutcome } from '../../ai/adapters/openrouter';
+import { customerFailure, type CustomerRouter, openrouterChat, openrouterEnabled, openrouterDown, markOpenrouterDown, isOpenrouterAccountError, openrouterMessage, WEB_SEARCH_TOOL, openrouterTripped, noteOpenrouterOutcome } from '../../ai/adapters/openrouter';
 import type { AiEngine } from '@/lib/types';
 import { stubEngine } from './stub';
 
@@ -92,20 +93,27 @@ async function logged(bid: string, model: string, provider: string, send: () => 
   return { ...a, raw: j };
 }
 
-async function askOpenrouter(model: string, prompt: string, bid: string): Promise<EngineAnswer> {
-  const t0 = Date.now(); const row = { businessId: bid, task: 'visibility', purpose: 'visibility.collect', model, provider: 'openrouter' };
+async function askOpenrouter(model: string, prompt: string, bid: string, customer?: CustomerRouter): Promise<EngineAnswer> {
+  const t0 = Date.now(); const row = { businessId: bid, task: 'visibility', purpose: 'visibility.collect', model, provider: customer ? 'openrouter-byok' : 'openrouter' };
   const body: any = { model, messages: [{ role: 'user', content: prompt }] };
   if (!model.startsWith('perplexity/')) body.tools = [WEB_SEARCH_TOOL];
   if (model.startsWith('anthropic/')) body.max_tokens = 2048; // as the direct Claude request
   // Streamed like every OpenRouter text call (45 s idle timeout), within the same 90 s total as the official APIs.
   // `raw` is the reassembled chat.completion.
-  let j: any;
-  try { j = await openrouterChat(body, { timeoutMs: 90_000 }); } catch (e) { noteOpenrouterOutcome(e); recordAiCall({ ...row, latencyMs: Date.now() - t0, ok: false, error: e }); throw e; }
-  // From here OpenRouter has answered: a rejected answer keeps the usage it reported.
-  const latencyMs = Date.now() - t0; const usage = usageOf(USAGE.openrouter, j);
-  let m: ReturnType<typeof openrouterMessage>;
-  try { m = openrouterMessage(j); } catch (e) { noteOpenrouterOutcome(e); recordAiCall({ ...row, ...usage, latencyMs, ok: false, error: e }); throw e; }
-  noteOpenrouterOutcome(); // OpenRouter answered
+  let j: any, m: ReturnType<typeof openrouterMessage>;
+  let usage: Billed = {};
+  try {
+    j = await openrouterChat(body, { timeoutMs: 90_000 }, customer);
+    usage = usageOf(USAGE.openrouter, j);
+    m = openrouterMessage(j);
+  } catch (error) {
+    const e = customer ? customerFailure(error) : error;
+    if (!customer) noteOpenrouterOutcome(e);
+    recordAiCall({ ...row, ...usage, latencyMs: Date.now() - t0, ok: false, error: e });
+    throw e;
+  }
+  const latencyMs = Date.now() - t0;
+  if (!customer) noteOpenrouterOutcome();
   const ok = !!m.text.trim();
   recordAiCall({ ...row, ...usage, latencyMs, ok, error: ok ? undefined : 'empty response' });
   if (!ok) throw new Error('empty response');
@@ -116,6 +124,12 @@ async function askOpenrouter(model: string, prompt: string, bid: string): Promis
 
 export async function askEngine(engine: AiEngine, prompt: string, ctx: { stub: { bid: string; profile: any; pages: string[]; manual: boolean } }): Promise<EngineAnswer> {
   if (env.devStubs) return stubEngine(engine, prompt, ctx.stub);
+  const customer = await getBusinessByok(ctx.stub.bid);
+  if (customer) {
+    const model = openrouterVisModel(engine);
+    if (!model) throw new EngineUnavailable(engine);
+    return askOpenrouter(model, prompt, ctx.stub.bid, customer);
+  }
   let orErr: any = null;
   const model = openrouterEnabled() ? openrouterVisModel(engine) : null;
   // The breaker (repeated OpenRouter timeouts/5xx) only skips OpenRouter when the engine's official API is configured.

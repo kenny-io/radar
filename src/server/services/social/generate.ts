@@ -121,9 +121,9 @@ export async function renderPostImage(bid: string, p: Profile, k: Platform, post
     if (!file) throw new Error('Generated image could not be read');
     const jpeg = await compressBytes(file.body);
     const jpegUrl = await putObject(objectKey(bid, 'social', 'jpg'), jpeg, 'image/jpeg');
-    return { url: jpegUrl, photo: (!!post.imagePrompt || style === 'photography' || style === 'illustration') && imageModelConfigured(), meta: { bytes: jpeg.length, type: 'image/jpeg' } };
+    return { url: jpegUrl, photo: (!!post.imagePrompt || style === 'photography' || style === 'illustration') && await imageModelConfigured(bid), meta: { bytes: jpeg.length, type: 'image/jpeg' } };
   }
-  return { url, photo: (!!post.imagePrompt || style === 'photography' || style === 'illustration') && imageModelConfigured(), meta: { bytes, type } };
+  return { url, photo: (!!post.imagePrompt || style === 'photography' || style === 'illustration') && await imageModelConfigured(bid), meta: { bytes, type } };
 }
 
 /** Build and save a pack. `onProgress(done)` fires after each platform finishes (copy + visual). */
@@ -140,7 +140,7 @@ export async function createPack(bid: string, input: PackInput, onProgress?: (do
   const media = useGeneratedMedia ? mediaTargets.map(platform => { const choice = input.media?.find(choice => choice.platform === platform); return { platform, format: choice?.format || (platform === 'instagram' ? 'recommended' as const : 'video' as const), videoStyle: choice?.videoStyle || legacyVideoStyle(b.socialAuto?.videoStyle) }; }) : [];
   const stillPlatforms = input.platforms.filter(k => !media.some(choice => choice.platform === k));
   // A style that goes to the image model: one generation for the whole pack, made at the first platform's image step.
-  const modelPack = sharedPackImage() && MODEL_STYLES.includes(renderStyle(style)) && imageModelConfigured();
+  const modelPack = sharedPackImage() && MODEL_STYLES.includes(renderStyle(style)) && await imageModelConfigured(bid);
   let shared: ImageSource | undefined;
   // Write all captions first: the shared artwork is grounded in the richest current platform copy, including late details.
   const captions: Partial<Record<Platform, string>> = {};

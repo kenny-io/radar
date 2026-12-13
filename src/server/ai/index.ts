@@ -4,13 +4,14 @@ import { z } from 'zod';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '../db';
 import { env } from '../env';
+import { getBusinessByok } from '../billing/byokKeys';
 import { reportFailure, type FailureContext } from '../observability/failures';
 import { RadarError, GENERIC_AI_ERROR } from '../errors';
 import { businessDeleted } from '../deletion/state';
 import { aiFind } from '@/lib/constants';
 import { anthropicRun } from './adapters/anthropic';
 import { openaiRun } from './adapters/openai';
-import { openrouterRun, openrouterEnabled, openrouterId, openrouterDown, markOpenrouterDown, openrouterSkips, skipOpenrouterModel, isOpenrouterAccountError, isOpenrouterModelMissing, openrouterTripped, noteOpenrouterOutcome, isOpenrouterTimeout } from './adapters/openrouter';
+import { customerFailure, openrouterRun, openrouterEnabled, openrouterId, openrouterDown, markOpenrouterDown, openrouterSkips, skipOpenrouterModel, isOpenrouterAccountError, isOpenrouterModelMissing, openrouterTripped, noteOpenrouterOutcome, isOpenrouterTimeout } from './adapters/openrouter';
 import { stubRun } from './adapters/stub';
 import { instructionBlock, readInstructions, withInstructions, type InstructionSpec } from './instructions';
 import { recordAiCall } from './record';
@@ -188,10 +189,14 @@ const defaultTimeout = (maxTokens: number, webSearch: boolean) => Math.min(600_0
 type PlanRoute = Route & { effort?: Effort; boost?: Step['boost'] };
 /** Every step's routes in order. Only the last step may force a route when everything looks unavailable; a model and
  *  route an earlier step already planned is not repeated. */
-function planRoutes(task: AiTask, steps: Step[]): PlanRoute[] {
+function planRoutes(task: AiTask, steps: Step[], customer: boolean): PlanRoute[] {
   const out: PlanRoute[] = []; const seen = new Set<string>();
   steps.forEach((s, i) => {
-    for (const r of routes(task, s.chosen, s.fallbacks, i === steps.length - 1)) {
+    // BYOK has its own model fallbacks on the same key. Never consult managed credentials or breakers.
+    const planned = customer ? [s.chosen, ...s.fallbacks].filter(id => openrouterId(id))
+      .map(modelId => ({ modelId, via: 'openrouter' as const }))
+      : routes(task, s.chosen, s.fallbacks, i === steps.length - 1);
+    for (const r of planned) {
       const k = r.modelId + ' ' + r.via; if (seen.has(k)) continue; seen.add(k);
       out.push({ ...r, ...(s.effort && effortOn() ? { effort: s.effort } : {}), ...(s.boost ? { boost: s.boost } : {}) });
     }
@@ -199,11 +204,26 @@ function planRoutes(task: AiTask, steps: Step[]): PlanRoute[] {
   return out;
 }
 
+// Recheck funding after admission and before every dispatch, including effort/schema retries and web-search pass two.
+// An in-flight call may finish. Revocation or rotation stops the next charge rather than changing who pays mid-task.
+async function customerRoute(bid: string) {
+  const keys = await getBusinessByok(bid);
+  if (!keys) return null;
+  return {
+    openrouter: keys.openrouter,
+    async beforeSend() {
+      if ((await getBusinessByok(bid))?.openrouter !== keys.openrouter)
+        throw new RadarError('The business AI key changed. Try again.', 409, 'byok_unavailable');
+    },
+  };
+}
+
 /** Run a task. Retries transient failures, fails over between providers, validates JSON against the schema. An answer
  *  cut off at the output limit is a failed attempt (a structured one only when it no longer validates), never a result.
  *  Throws RadarError with generic copy on failure. */
 export async function run<T = any>(task: AiTask, input: AiInput<T>, opts: { businessId?: string | null; retries?: number } = {}): Promise<AiOutput<T>> {
   const settings = await aiSettingsFor(opts.businessId);
+  const customer = !env.devStubs && opts.businessId ? await customerRoute(opts.businessId) : null;
   // The model plan comes from the call's purpose (./tiers.ts): a utility purpose never reads the business's choice, a
   // premium one asks the premium chain first. `chosen` is the model asked first; anything else that answers is a fallback.
   const tiered = resolve(task, input.purpose, settings, FALLBACKS);
@@ -213,7 +233,7 @@ export async function run<T = any>(task: AiTask, input: AiInput<T>, opts: { busi
   const system = input.instructions && opts.businessId ? withInstructions(input.system, instructionBlock(readInstructions(settings), input.instructions)) : input.system;
   const jsonSchema = input.schema ? z.toJSONSchema(input.schema as any, { target: 'draft-7' } as any) : undefined;
   const retries = opts.retries ?? 2;
-  const plan: PlanRoute[] = env.devStubs ? [{ modelId: chosen, via: 'direct' }] : planRoutes(task, tiered.steps);
+  const plan: PlanRoute[] = env.devStubs ? [{ modelId: chosen, via: 'direct' }] : planRoutes(task, tiered.steps, !!customer);
   // A model that declined the request is not asked again on its other route. A premium attempt that used up its whole
   // timeout ends the premium step, so the wait before the standard model starts is one timeout at most. OpenRouter's
   // idle cutoff is not that: it is an ordinary failed attempt, and the plan goes on to the model's direct route.
@@ -232,11 +252,11 @@ export async function run<T = any>(task: AiTask, input: AiInput<T>, opts: { busi
     if (skipModels.has(modelId) || (boost === 'premium' && premiumOver)) continue;
     const provider = providerOf(modelId);
     const viaOr = via === 'openrouter';
-    const logProvider = viaOr ? 'openrouter' : provider;
+    const logProvider = customer ? 'openrouter-byok' : viaOr ? 'openrouter' : provider;
     const orModel = viaOr ? openrouterId(modelId)! : '';
     const directNext = plan[ri + 1]?.modelId === modelId && plan[ri + 1]?.via === 'direct';
     // Re-check at each step: an account error, unknown model or open breaker earlier in THIS call also applies here.
-    if (viaOr && !force && !orUsable(orModel, directNext)) continue;
+    if (viaOr && !customer && !force && !orUsable(orModel, directNext)) continue;
     // The same for a direct provider this call marked unavailable, unless nothing after it can be tried either: then it
     // is still asked (a call never ends on a skip while there was an attempt left to make).
     if (!viaOr && downHere.has(provider) && usableAfter(ri)) continue;
@@ -253,8 +273,10 @@ export async function run<T = any>(task: AiTask, input: AiInput<T>, opts: { busi
     const tries = viaOr && directNext ? 0 : retries;
     for (let attempt = 0; attempt <= tries; attempt++) {
       // A breaker that opened during this route's own retries ends them when a direct route follows.
-      if (viaOr && attempt > 0 && !force && !orUsable(orModel, directNext)) break;
+      if (viaOr && !customer && attempt > 0 && !force && !orUsable(orModel, directNext)) break;
       await input.beforeAttempt?.({ modelId, provider: logProvider, maxTokens: call.maxTokens, prompt: call.prompt, system: call.system });
+      if (input.beforeAttempt && opts.businessId && !customer && !env.devStubs && await getBusinessByok(opts.businessId))
+        throw new RadarError('The business AI account changed. Try again.', 409, 'byok_unavailable');
       const t0 = Date.now();
       input.onReset?.();
       const row = { businessId: opts.businessId, task: tiered.logTask, purpose: input.purpose, model: modelId, provider: logProvider };
@@ -262,13 +284,13 @@ export async function run<T = any>(task: AiTask, input: AiInput<T>, opts: { busi
       let res: ProviderResult | null = null;
       try {
         if (env.devStubs) res = await stubRun(system === input.system ? input : { ...input, system }, jsonSchema);
-        else if (viaOr) res = await openrouterRun(call);
+        else if (customer || viaOr) res = await openrouterRun(call, customer);
         else {
           if (!hasKey(provider)) throw Object.assign(new Error(`No API key configured for ${provider}`), { permanent: true });
           res = await callProvider(modelId, call);
         }
         // An empty answer is a failure (e.g. a provider that accepts the request and then errors inside the stream).
-        if (viaOr) noteOpenrouterOutcome(); // OpenRouter answered: breaker count resets even if the answer is unusable
+        if (viaOr && !customer) noteOpenrouterOutcome(); // OpenRouter answered: breaker count resets even if the answer is unusable
         // Cut off at the output-token limit: named as such (thinking counts against the limit on Claude 5.x, so a small
         // budget can be spent before the answer is written), and the retry on this route gets twice the room.
         const cutOff = (what: string) => Object.assign(new Error(`${what} cut off at the ${call.maxTokens}-token output limit (${logProvider})`), { truncated: true });
@@ -289,14 +311,17 @@ export async function run<T = any>(task: AiTask, input: AiInput<T>, opts: { busi
         if (modelId !== chosen) console.warn(`[ai] ${input.purpose}: used ${modelId} (fallback from ${chosen})`);
         if (!viaOr && openrouterEnabled() && !env.devStubs) console.warn(`[ai] ${input.purpose}: served by ${provider} directly (OpenRouter unavailable for ${modelId})`);
         return { text: res.text, json, citations: res.citations || [], model: modelId, provider: logProvider };
-      } catch (e: any) {
+      } catch (error: any) {
+        const e = customer ? customerFailure(error) : error;
         lastErr = e;
-        lastReport = { source: 'ai', operation: input.purpose, businessId: opts.businessId, provider: logProvider, model: call.apiModel, attempt: attempt + 1, maxAttempts: tries + 1, retrying: ri < plan.length - 1 || (!e?.permanent && !isAccountError(e) && attempt < tries), degraded: ri < plan.length - 1 };
+        lastReport = { source: 'ai', operation: input.purpose, businessId: opts.businessId, provider: logProvider, model: call.apiModel, attempt: attempt + 1, maxAttempts: tries + 1, retrying: !e?.account && (ri < plan.length - 1 || (!e?.permanent && !isAccountError(e) && attempt < tries)), degraded: !e?.account && ri < plan.length - 1 };
         await reportFailure(e, lastReport);
         // Tokens and cost when the provider answered and Radar rejected it (empty, invalid JSON), or declined and said what it used.
-        const billed: ProviderResult | null = res ?? e?.billed ?? null;
+        const billed: ProviderResult | null = res ?? error?.billed ?? null;
         recordAiCall({ ...row, latencyMs: Date.now() - t0, inputTokens: billed?.inputTokens, outputTokens: billed?.outputTokens, costUsd: billed?.costUsd, searches: billed?.searches, ok: false, error: e });
-        if (viaOr) {
+        if (customer) {
+          if (e.account) throw new RadarError(e.message, 409, 'byok_unavailable');
+        } else if (viaOr) {
           noteOpenrouterOutcome(e);
           if (isOpenrouterAccountError(e)) { markOpenrouterDown(String(e?.message || e)); break; }
           if (isOpenrouterModelMissing(e)) { skipOpenrouterModel(orModel, String(e?.message || e)); break; }

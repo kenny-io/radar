@@ -1,6 +1,7 @@
 // Perplexity Search spend records (LG-3, LG-5): one ai_calls row per HTTP request, so a retried request writes its own.
 // fetch is mocked (Perplexity is never called); the db mock captures the rows.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('@/server/billing/byokKeys', () => ({ getBusinessByok: async () => null }));
 
 const H = vi.hoisted(() => ({ inserted: [] as any[], values: (_row: any): any => Promise.resolve() }));
 vi.mock('@/server/db', () => ({ db: { insert: () => ({ values: (row: any) => { H.inserted.push(row); return H.values(row); } }) }, schema: { aiCalls: {} } }));
