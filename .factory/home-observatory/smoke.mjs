@@ -48,7 +48,9 @@ try {
     assert.doesNotMatch(copy, /illustrative|fieldnote|sample results|free check|every night|nightly/i);
     assert.match(copy, /Checked every week/);
     const hero = page.locator('section[aria-labelledby="hero-t"]');
-    assert.match(await hero.locator('h1 + p').innerText(), /what to publish to earn a mention/);
+    const intro = await hero.locator('h1 + p').innerText();
+    assert.match(intro, /people and AI tools find you/);
+    assert.match(intro, /customer questions into articles, social posts, and replies in your voice/);
     assert.doesNotMatch(await hero.innerText(), /weekly|AI visibility checks/i);
     const bars = await page.locator('footer .brand rect').evaluateAll(els => els.map(el => getComputedStyle(el).fill));
     assert.equal(bars[1], accent);

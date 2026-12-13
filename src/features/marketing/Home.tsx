@@ -77,7 +77,7 @@ export function Home() {
     <HomeNavigation />
     <main id="main">
       <HomeHero>
-        <p>Radar shows you when AI recommends your competitors and what to publish to earn a mention.</p>
+        <p>Radar helps people and AI tools find you. It turns customer questions into articles, social posts, and replies in your voice.</p>
         <div className={s.actions}>
           <HomeCheck />
           <a className={s.secondary} href="#how">See how it works <Arrow /></a>
