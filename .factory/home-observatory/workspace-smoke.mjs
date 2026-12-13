@@ -35,6 +35,12 @@ try {
   await page.setViewportSize({width: 390, height: 844});
   const menu = page.getByRole('button', {name: 'Menu', exact:true});
   await menu.click();
+  for (const toggle of await sidebar.locator('button[aria-haspopup="menu"]').all()) {
+    await toggle.click();
+    await page.keyboard.press('Escape');
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    assert(await sidebar.isVisible());
+  }
   await page.keyboard.press('Escape');
   await sidebar.waitFor({state:'hidden'});
   await menu.click();

@@ -83,9 +83,25 @@ export function GhostDash({ name }: { name?: string | null }) {
   return <div className="page" style={{ opacity: .5 }}><div className="col" style={{ gap: 16 }}><span className="sub">{name ? 'Welcome, ' + name.split(' ')[0] + '.' : 'Welcome.'}</span><Skel w="55%" h={40} /><div className="grid-2" style={{ marginTop: 24 }}><Skel h={280} style={{ borderRadius: 20 }} /><Skel h={280} style={{ borderRadius: 20 }} /></div></div></div>;
 }
 
+// Close the nested menu before Escape reaches the mobile drawer.
+function useMenuEscape(open: boolean, setOpen: (open: boolean) => void, anchor: React.RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setOpen(false);
+      anchor.current?.querySelector('button')?.focus();
+    };
+    document.addEventListener('keydown', close);
+    return () => document.removeEventListener('keydown', close);
+  }, [open, setOpen, anchor]);
+}
+
 export function Side({ open, onClose, workspace }: { workspace?: boolean; open: boolean; onClose: () => void }) {
   const { B, me, go, route, switchBusiness, onboarding } = useApp();
   const [sw, setSw] = useState(false); const swRef = useRef<HTMLDivElement>(null); const page = route.page;
+  useMenuEscape(sw, setSw, swRef);
   const ct: Partial<Record<Page, number | null>> = { brief: B?.counts.briefOpen || null, calendar: B?.counts.review || null, backlinks: B?.counts.backlinksPending || null };
   const initials = (me.user.name || '?').split(' ').map(x => x[0]).join('').slice(0, 2);
   const nav = (p: Page) => { onClose(); go(p); };
@@ -117,6 +133,7 @@ export function Side({ open, onClose, workspace }: { workspace?: boolean; open: 
  *  returns to sign in; business data stays saved. */
 function UserMenu({ name, email, initials, onNavigate }: { name: string; email: string; initials: string; onNavigate: () => void }) {
   const [open, setOpen] = useState(false); const ref = useRef<HTMLDivElement>(null); const [busy, setBusy] = useState(false);
+  useMenuEscape(open, setOpen, ref);
   const logout = async () => {
     setBusy(true); setOpen(false); onNavigate();
     try { await fetch('/api/auth/signout', { method: 'POST' }); } catch { /* the session cookie is cleared server-side when reachable */ }
