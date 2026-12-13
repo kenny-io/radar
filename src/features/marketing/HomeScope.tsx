@@ -7,11 +7,11 @@ import home from './Home.module.css';
 import s from './HomeScope.module.css';
 
 const assistants = [
-  { name: 'ChatGPT', x: 29, y: 18, topic: 'Mentions', text: 'See which customer questions lead ChatGPT to recommend you.' },
-  { name: 'Gemini', x: 70, y: 19, topic: 'Citations', text: 'Find out which pages Gemini cites when it answers your customers.' },
+  { name: 'ChatGPT', x: 29, y: 18, topic: 'Mentions', text: 'See if ChatGPT suggests your product when people ask what to use.' },
+  { name: 'Gemini', x: 70, y: 19, topic: 'Citations', text: 'See which sites Gemini cites when people compare products.' },
   { name: 'Claude', x: 84, y: 56, topic: 'Position', text: 'See where Claude places you alongside the alternatives.' },
   { name: 'Perplexity', x: 62, y: 84, topic: 'Sources', text: 'Follow the links Perplexity uses to support its answers.' },
-  { name: 'Grok', x: 16, y: 52, topic: 'Questions', text: 'Track how Grok answers the questions you hear on sales calls.' },
+  { name: 'Grok', x: 16, y: 52, topic: 'Questions', text: 'Check if Grok mentions you when people ask for alternatives.' },
 ];
 
 function ScopeFace() {

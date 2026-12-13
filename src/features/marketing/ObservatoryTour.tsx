@@ -18,7 +18,7 @@ const assistants = [
   {
     name: 'ChatGPT',
     question: 'Does ChatGPT recommend you?',
-    detail: 'Radar sends your buyers’ questions to ChatGPT with web search on. Read the full answer with your product name highlighted wherever it appears.',
+    detail: 'Radar uses your website to work out what people might search for. It asks ChatGPT and highlights your product in the answer if it appears.',
   },
   {
     name: 'Claude',
@@ -38,7 +38,7 @@ const assistants = [
   {
     name: 'Grok',
     question: 'Which questions leave you out?',
-    detail: 'Check which Grok answers mention you and which ones skip you. Add a question you’ve heard on a sales call and run a fresh check whenever you like.',
+    detail: 'See which products Grok suggests for the problem you solve. Add your own question and run a fresh check whenever you like.',
   },
 ];
 

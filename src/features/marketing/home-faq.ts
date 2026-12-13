@@ -10,8 +10,8 @@ export const HOME_FAQS = [
     answer: 'Radar checks your prompts every week across ChatGPT, Perplexity, Gemini, Claude and Grok. Read the answers, see where you appear and follow the sources each assistant cites. If a check fails, Radar keeps the last result. Questions with no results yet show “Not collected”.',
   },
   {
-    question: 'My website is new. Can Radar help?',
-    answer: 'Yes. Radar finds keywords you can compete for, conversations worth joining and questions AI assistants answer without mentioning you. Rankings and AI recommendations take time and aren’t guaranteed.',
+    question: 'Can I use Radar before I have customers?',
+    answer: 'Yes. Start with your website. Radar finds search terms a new site can compete for, drafts articles around them and points you to people already looking for a solution like yours. Rankings and AI recommendations take time and aren’t guaranteed.',
   },
   {
     question: 'Do I need Google Search Console?',
