@@ -119,7 +119,7 @@
 .brief-forecast strong { font: 450 26px/1.1 var(--workspace-serif, Newsreader, Georgia, serif); letter-spacing: -.03em }
 .brief-forecast p { margin-top: 10px; font-size: 14px; color: var(--mute) }
 .app[data-workspace="brief"] .brief-grid { gap: 24px }
-.app[data-workspace="brief"] .brief-qi.on { background:var(--signal-wash); box-shadow: inset 3px 0 var(--signal) }
+.app[data-workspace="brief"] .brief-qi.on { background:var(--signal-wash); box-shadow: none }
 .app[data-workspace="brief"] .brief-dw { box-shadow: 0 6px 24px -14px #21100624 }
 
 /* The paper calendar reflects the saved start date, including rollover into a new month. */
