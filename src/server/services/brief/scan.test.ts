@@ -23,6 +23,9 @@ import { enqueueScan, maybeRescan } from './jobs';
 import { dayMark, getDay } from './store';
 import { RESCAN_EVERY_MS } from './rescan';
 import { DAY_REPLIES, FIRST_SCAN_REPLIES } from './cap';
+import { threadKey, type Candidate } from './plan';
+import * as rank from './rank';
+import * as sources from './sources';
 
 const ON = !!process.env.DATABASE_URL;
 const F = new Fixtures();
@@ -57,6 +60,48 @@ describe.skipIf(!ON)('background rescans (database, dev stubs)', () => {
   afterAll(() => F.cleanup());
   let seeded: { items: BriefItem[]; candidates: any[]; stats: any } | null = null;
 
+  it('rechecks only a manual empty brief’s eligible legacy misses once, retaining the full history', async () => {
+    const b = await biz({ platforms: ['reddit'], accounts: ['founder'] }), date = todayIn(TZ);
+    const cand = (id: string): Candidate => ({
+      id, plat: 'reddit', title: `How do you track hours for ${id}?`, url: 'https://reddit.com/r/test/comments/abc/',
+      postedAt: null, who: '', where: '', body: '', engN: 0, eng: '', engagementKnown: id === 'zero',
+    });
+    const mark = (id: string, score = 0.4447, reject = 'none') => ({ id, plat: 'reddit', tk: threadKey(cand(id)), score, reject, at: '2026-12-01' });
+    const previous = [
+      mark('close'), mark('filtered', 0.4109), mark('zero'), mark('low', 0.3959), mark('high', 0.45),
+      mark('unsafe', 0.44, 'hostile'), mark('alias'), { ...mark('other', 0.42, 'off-topic'), tk: threadKey(cand('alias')) },
+    ];
+    const key = and(eq(schema.briefDays.businessId, b.id), eq(schema.briefDays.date, date));
+    await db.insert(schema.briefDays).values({ businessId: b.id, date, scannedAt: '06:00', items: [], candidates: previous, stats: {} });
+    // Both aliases arrive first. One original still has its old title, the other has been edited.
+    const source = vi.fn(async () => [
+      { ...cand('close'), id: 'duplicate-close' }, { ...cand('filtered'), id: 'duplicate-filtered' },
+      ...previous.slice(0, -1).map(m => m.id === 'filtered' ? { ...cand(m.id), title: 'A changed title with different words' } : cand(m.id)),
+      { ...cand('close'), title: 'Another title for the same result' },
+    ]);
+    vi.spyOn(sources, 'sourceFor').mockReturnValue(source);
+    const rerank = vi.spyOn(rank, 'rankCandidates').mockImplementation(async (_profile, _plan, fresh) => [
+      { ...fresh[0], score: 0.428, reject: 'none', fit: 0.4, canHelp: 0.5, intent: 'discussion', asks: false, brand: false, theme: 'tracking', replyToIdx: null },
+    ]);
+    const scan = (background = false) => enqueueScan(b.id, date, 'again', undefined, { background }).then(run);
+    await scan(true);
+    await actedAgo(b.id, date, 1000); await scan(); await actedAgo(b.id, date, null);
+    await db.update(schema.briefDays).set({ items: [{ kind: 'post', id: 'existing' }] }).where(key);
+    await scan();
+    await db.update(schema.briefDays).set({ items: [] }).where(key);
+    expect(rerank).not.toHaveBeenCalled();
+    const job = await scan();
+    expect(job.result).toMatchObject({ added: 0, perPlat: { reddit: { fresh: 2, ranked: 1, rejected: 0, belowThreshold: 1, picked: 0, drafted: 0 } } });
+    expect(rerank.mock.calls[0][2].map(c => c.id)).toEqual(['close', 'filtered']);
+    source.mockResolvedValue([cand('close'), cand('filtered'), { ...cand('filtered'), id: 'another-id' }]);
+    expect((await scan()).result).toMatchObject({ added: 0, perPlat: { reddit: { fresh: 0 } } });
+    expect(rerank).toHaveBeenCalledTimes(1);
+    expect(source).toHaveBeenCalledTimes(5);
+    const saved = (await getDay(b.id, date))!.candidates as any[];
+    expect(saved.slice(0, previous.length)).toEqual(previous);
+    expect(saved.slice(previous.length)).toEqual([expect.objectContaining({ id: 'close', scoreVersion: 2 }), expect.objectContaining({ id: 'filtered' })]);
+  }, 20_000);
+
   it('nothing without today’s brief: no rescan is enqueued, and a background job never creates a day', async () => {
     const b = await biz(); const today = todayIn(TZ);
     expect(await maybeRescan(b)).toBeNull();
@@ -72,6 +117,20 @@ describe.skipIf(!ON)('background rescans (database, dev stubs)', () => {
     expect(first.status).toBe('done');
     const day0 = (await getDay(b.id, today))!;
     seeded = { items: day0.items as BriefItem[], candidates: day0.candidates as any[], stats: day0.stats };
+    // Per-stage diagnostics are confined to the job result. Day counts still accumulate raw reads alone.
+    const result = (first.result as any).perPlat;
+    for (const [plat, counts] of Object.entries(result)) {
+      const fresh = seeded.candidates.filter(c => c.plat === plat);
+      const ranked = fresh.filter(c => c.score != null);
+      const drafted = seeded.items.filter(i => i.kind === 'reply' && i.plat === plat).length;
+      expect(counts).toEqual({
+        read: seeded.stats[plat].read, fresh: fresh.length, ranked: ranked.length,
+        rejected: ranked.filter(c => c.reject !== 'none').length,
+        belowThreshold: ranked.filter(c => c.reject === 'none' && c.score < 0.45).length, picked: drafted, drafted,
+      });
+      expect(Object.keys(seeded.stats[plat])).toEqual(['read']);
+    }
+    expect(result.reddit.drafted).toBe(2);
     // Stub cap math: the first scan stops at 2 (Reddit is full); X still has a company slot.
     expect(most(day0.items as BriefItem[])).toBe(FIRST_SCAN_REPLIES);
     expect([count(day0.items as BriefItem[], 'founder:reddit'), count(day0.items as BriefItem[], 'company:x')]).toEqual([2, 1]);
@@ -107,6 +166,7 @@ describe.skipIf(!ON)('background rescans (database, dev stubs)', () => {
     expect(j.progress).toMatchObject({ step: 'done', quiet: true, mode: 'again' });
     expect(r).toMatchObject({ mode: 'again', since: '06:00', notified: true, background: true, round: 1, skippedPlats: [] });
     expect(r.failed).toBeUndefined();
+    expect(r.perPlat.reddit).toMatchObject({ fresh: 1, ranked: 1, picked: 1, drafted: 1 });
     expect(r.added).toBeGreaterThanOrEqual(2);
     const day1 = (await getDay(b.id, today))!;
     const added = (day1.items as BriefItem[]).filter(i => r.addedIds.includes(i.id));

@@ -73,7 +73,7 @@ export function BriefScan({ platforms, progress, err, onRetry, onCancel, busy, w
   return <div className="brief-scan enter">
     <div className="brief-scope"><RadarSweep phase={phase} kept={platforms.length * 2 + 2} /></div>
     <div className="col" style={{ gap: 0, minWidth: 0 }}>
-      <span className="eyebrow" style={{ marginBottom: 14 }}>{read.toLocaleString('en-US')} threads read</span>
+      <span className="eyebrow" style={{ marginBottom: 14 }}>{read.toLocaleString('en-US')} search {read === 1 ? 'result' : 'results'} reviewed</span>
       {steps.map((s, j) => {
         const done = j < i || (cur === 'done' && j === i), now = j === i && !err && !done, bad = !!err && j === i;
         const isPlat = !!BPLAT[s.k as BriefPlatform];

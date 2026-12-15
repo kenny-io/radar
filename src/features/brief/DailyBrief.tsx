@@ -238,7 +238,7 @@ export function DailyBrief() {
   const enabledAccts = accountsOf(br.settings);
   const scope = (k: BriefPlatform) => (enabledAccts.includes(cur) ? [cur] : enabledAccts).some(a => platsFor(a, [k]).length > 0);
   const quietPlats: BriefPlatform[] = D ? PORDER.filter(k => (isToday ? br.settings.platforms.includes(k) : !!D.stats?.[k]) && scope(k) && !items.some(i => i.kind === 'reply' && i.plat === k)) : [];
-  const quietList = quietPlats.length ? <div className="col brief-quiet" style={{ gap: 8 }}>{quietPlats.map(k => { const n = D?.stats?.[k]?.read; return <span key={k} className="row xs sub" style={{ gap: 8 }}><PlatLogo k={k} s={13} /><span>{BPLAT[k]} · {n == null ? 'Not scanned yet. Scan again to include it.' : `Nothing worth joining${isToday ? ' yet' : ''} · ${n === 0 ? 'no recent threads found' : `read ${n} ${n === 1 ? 'thread' : 'threads'}`}`}</span></span>; })}</div> : null;
+  const quietList = quietPlats.length ? <div className="col brief-quiet" style={{ gap: 8 }}>{quietPlats.map(k => { const n = D?.stats?.[k]?.read; return <span key={k} className="row xs sub" style={{ gap: 8 }}><PlatLogo k={k} s={13} /><span>{BPLAT[k]} · {n == null ? 'Not scanned yet. Scan again to include it.' : `No matches${isToday ? ' yet' : ''} · ${n === 0 ? 'no recent results' : `${n} search ${n === 1 ? 'result' : 'results'} across scans`}`}</span></span>; })}</div> : null;
   return <div className="page">
     <PageHead title="Daily Brief" sub={isToday ? 'Conversations worth joining today, with replies drafted in your voice. You choose what to post.' : `What Radar found on ${fmtD(day, { weekday: 'long', month: 'long', day: 'numeric' })}.`}>
       <div className="row" style={{ gap: 4 }}>
@@ -251,15 +251,15 @@ export function DailyBrief() {
     {!scan && D && <div className="row small brief-meta">
       {accts.length > 1 && <Seg value={cur} onChange={switchAcct} options={accts.map(a => { const n = isToday ? openOf(a) : 0; return { v: a, l: <span className="row" style={{ gap: 7 }}>{a === 'founder' ? 'You' : name}{n > 0 && <span className="num" style={{ color: 'var(--mute)', fontWeight: 400 }}>{n}</span>}</span> }; })} />}
       <span className="grow hide-sm" />
-      <span className="sub">{isToday ? `Found at ${fmtTime(D.scannedAt)}` : `Scanned at ${fmtTime(D.scannedAt)}`}</span>
+      <span className="sub">Scanned at {fmtTime(D.scannedAt)}</span>
       {isToday && <Btn kind="link" className="small" onClick={() => runScan('again')}>Scan again</Btn>}
     </div>}
     {scan ? <BriefScan key={scan.jobId || 'pending'} who={enabledAccts.length > 1 ? 'both' : enabledAccts[0]} name={name} platforms={scan.platforms} progress={progress} err={failedName} busy={scan.busy}
         onRetry={() => runScan(scan.kind, { retryOf: scan.jobId || undefined })}
         onCancel={br.days[today] ? () => { if (scan.jobId) app.act('brief.keep', { jobId: scan.jobId }, { silent: true }).catch(() => {}); setResult(null); setScan(null); } : null} />
     : !D ? <Empty icon="brief" title="No brief for this day" body="Radar only keeps briefs from days it scanned." />
-    : !items.length ? <Empty icon="brief" title={isToday ? 'Nothing worth joining yet' : 'Nothing worth joining that day'}
-        body={isToday ? `Radar read today’s conversations but none were a good fit for ${name}. It scans again tomorrow at ${fmtTime(br.settings.time)}, or you can scan again later today.` : 'Radar scanned but found no conversations that were a good fit.'}>
+    : !items.length ? <Empty icon="brief" title={isToday ? 'No matching conversations yet' : 'No matching conversations that day'}
+        body={isToday ? `Radar hasn’t found a conversation to recommend for ${name} today. You can scan again now or wait until tomorrow at ${fmtTime(br.settings.time)}.` : 'Radar found no conversations to recommend that day.'}>
         {isToday && <Btn kind="secondary" onClick={() => runScan('again')}>Scan again</Btn>}
         {quietList && <div style={{ flexBasis: '100%', display: 'flex', justifyContent: 'center', marginTop: 16 }}>{quietList}</div>}
       </Empty>

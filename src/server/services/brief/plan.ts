@@ -16,6 +16,8 @@ export interface Candidate {
   postedAt: string | null;
   engN: number;
   eng: string;
+  /** False when a source supplies no count. Existing candidates and measured zeros keep their original weight. */
+  engagementKnown?: boolean;
   comments?: { who: string; text: string }[];
   /** Subreddit/community name, when the platform has one */
   community?: string;
@@ -82,7 +84,7 @@ export function seedSubreddits(p: Profile, max = 3): string[] {
 
 const plural = (s: string) => (/s$/i.test(s) ? s : /[^aeiou]y$/i.test(s) ? s.slice(0, -1) + 'ies' : s + 's');
 
-export function buildPlan(p: Profile): Plan {
+export function buildPlan(p: Profile, round = 0): Plan {
   const pri = p.keywords.list.filter(k => k.priority).map(k => k.kw);
   const terms = [...new Set([...pri, ...p.keywords.list.filter(k => !k.priority).map(k => k.kw)])].slice(0, 8);
   const needs = p.audience.needs.map(lcf);
@@ -92,6 +94,12 @@ export function buildPlan(p: Profile): Plan {
   const short = (s: string) => s.split(/\s+/).length <= 6 && s.length <= 60;
   const q0 = [...new Set([...terms.filter(short), ...competitors.slice(0, 3).map(c => `${c} alternative`)])].filter(Boolean);
   const queries = q0.length ? q0 : [lcf(p.business.industry || p.business.name)].filter(Boolean);
+  // Give rescans more phrases to rotate through without expanding the per-source request budget.
+  // Reuse only inputs that also contribute to lexical relevance. Keep long profile prose out of search.
+  if (round > 0) {
+    const extra = [...needs, ...offerings, ...terms.slice(0, 3).map(t => `${t} recommendations`)];
+    for (const q of extra) if (short(q) && tokenize(q).length >= 2 && !queries.includes(q)) queries.push(q);
+  }
   const subreddits = seedSubreddits(p);
   const xTerms = (pri.length ? pri : terms).slice(0, 3);
   const quoraTerms = (pri.length ? pri : terms).slice(0, 2);
@@ -136,12 +144,17 @@ export function seenOf(cands: { id: string; tk?: string }[], items: { kind: stri
 
 /** New candidates, one per thread: never a thread the day has seen (by id or thread key), and of two new threads with the
  *  same key only the one with more engagement (then the newer) is kept. */
-export function uniqueCands(cs: Candidate[], seen: ReturnType<typeof seenOf>): Candidate[] {
+export function uniqueCands(cs: Candidate[], seen: ReturnType<typeof seenOf>, retry?: ReadonlyMap<string, string | undefined>): Candidate[] {
   const out = new Map<string, Candidate>();
+  const retried = new Set<string>();
   const newer = (a: Candidate, b: Candidate) => Date.parse(a.postedAt || '') > Date.parse(b.postedAt || '');
   for (const c of cs) {
     const tk = threadKey(c);
-    if (seen.ids.has(c.id) || (tk && seen.keys.has(tk))) continue;
+    // A one-time retry exempts only that ID and its own previous title, never another ID using the same title.
+    const retrying = c.engagementKnown === false && retry?.has(c.id) && !retried.has(c.id);
+    if (seen.ids.has(c.id) && !retrying) continue;
+    if (tk && seen.keys.has(tk) && (!retrying || retry?.get(c.id) !== tk)) continue;
+    if (retrying) retried.add(c.id);
     const k = tk || 'id:' + c.id; const cur = out.get(k);
     if (!cur || (cur.id !== c.id && (c.engN > cur.engN || (c.engN === cur.engN && newer(c, cur))))) out.set(k, c);
   }
@@ -150,6 +163,13 @@ export function uniqueCands(cs: Candidate[], seen: ReturnType<typeof seenOf>): C
 
 /** "214 comments" / "38 replies" */
 export const engLabel = (n: number, noun: 'comments' | 'replies' | 'answers') => `${n.toLocaleString('en-US')} ${n === 1 ? noun.replace(/ies$/, 'y').replace(/s$/, '') : noun}`;
+
+/** Keep a numeric placeholder for sorting and totals, but don't label or score a missing count as zero. */
+export function engagementFields(count: unknown, noun: 'comments' | 'replies' | 'answers') {
+  if (typeof count !== 'number' || !Number.isFinite(count) || count < 0) return { engN: 0, eng: '', engagementKnown: false };
+  const engN = Math.round(count);
+  return { engN, eng: engLabel(engN, noun), engagementKnown: true };
+}
 
 /** Short stable hash for item ids. */
 export function shortHash(s: string): string {

@@ -2,7 +2,7 @@
 // respect subreddit rules, store where = r/…
 import { env } from '@/server/env';
 import { fetchJson } from '@/server/ai/adapters/http';
-import { clip, engLabel, queriesFor, relevance, type Candidate } from '../plan';
+import { clip, engagementFields, queriesFor, relevance, type Candidate } from '../plan';
 import { PROMO_RULE_RE } from '../rules';
 import { withRetry, type Source } from './types';
 
@@ -65,7 +65,7 @@ export const redditSource: Source = async (ctx) => {
         out.push({
           id: `reddit:${d.name}`, plat: 'reddit', where: 'r/' + d.subreddit, who: 'u/' + d.author, url: 'https://www.reddit.com' + d.permalink,
           title: clip(d.title, 300), body: clip(d.selftext || '', 600), postedAt: new Date(d.created_utc * 1000).toISOString(),
-          engN: d.num_comments || 0, eng: engLabel(d.num_comments || 0, 'comments'), community: d.subreddit, promoBanned,
+          ...engagementFields(d.num_comments, 'comments'), community: d.subreddit, promoBanned,
         });
       }
     }
