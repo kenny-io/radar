@@ -77,6 +77,8 @@ export function PackView({ pack, library = { q: '' } }: { pack: SocialPack; libr
   useEffect(() => { if (rp && keys.includes(rp)) setCur(rp); }, [rp]); // eslint-disable-line react-hooks/exhaustive-deps
   const [, tick] = useState(0); useEffect(() => { const iv = setInterval(() => tick(x => x + 1), 30000); return () => clearInterval(iv); }, []);
   const p = pack.posts && pack.posts[cur];
+  const stagedStyle = pendingStyle?.packId === pack.id ? pendingStyle.style : undefined;
+  const nextImageStyle = stagedStyle ?? (p?.style === 'custom' ? 'illustration' : p?.style);
   const headline = (pack as any).headline || pack.source.label;
   const patchPost = (k: Platform, patch: Partial<SocialPost>) => (b: Workspace): Workspace => ({ ...b, social: { ...b.social, packs: b.social.packs.map(x => {
     if (x.id !== pack.id) return x;
@@ -87,7 +89,8 @@ export function PackView({ pack, library = { q: '' } }: { pack: SocialPack; libr
   const regen = async (what: 'text' | 'image', prompt?: string, platforms?: Platform[]) => {
     if (packBusy || busy.text || busy.image) return;
     const bid = app.bid, packId = pack.id;
-    const selectedStyle = what === 'image' && pendingStyle?.packId === packId ? pendingStyle.style : undefined;
+    // All platforms uses the displayed style. A single target may differ from the previewed platform.
+    const selectedStyle = what === 'text' ? undefined : platforms === undefined ? nextImageStyle : stagedStyle;
     setBusy(b => ({ ...b, [what]: true })); setRegenNotice(null);
     try {
       await app.flushLater();
@@ -159,7 +162,7 @@ export function PackView({ pack, library = { q: '' } }: { pack: SocialPack; libr
           {regenNotice && <p className="small" role="status" style={{ paddingTop: 10 }}>{regenNotice}</p>}
           <div className="row" style={{ padding: '14px 0', gap: 8, flexWrap: 'wrap', borderBottom: '1px solid var(--line2)' }}><span className="grow small" style={{ minWidth: 100 }}>Text{cur === 'x' && <span className="num" style={{ marginLeft: 8, color: len > 280 ? 'var(--bad)' : 'var(--mute)' }}>{len}/280</span>}</span><RegenerationMenu label="Regenerate text" context={`${app.bid}:${pack.id}:${cur}:text`} targets={plans.text.targets} disabled={B.role === 'Viewer' || packBusy || !!busy.text || !!busy.image} loading={!!(busy.text || packBusy && jobKind === 'text')} onChoose={platforms => regen('text', undefined, platforms)} /></div>
           {!explainerTarget && <div className="row" style={{ padding: '14px 0', gap: 8, flexWrap: 'wrap', borderBottom: '1px solid var(--line2)' }}><span className="grow small" style={{ minWidth: 100 }}>Image · {(STYLES.find(s => s.k === p.style) || STYLES[1]).l}</span><RegenerationMenu label="Regenerate images" context={`${app.bid}:${pack.id}:${cur}:image`} targets={plans.image.targets} disabled={B.role === 'Viewer' || packBusy || !!busy.text || !!busy.image} loading={!!(busy.image || packBusy && jobKind === 'image')} onChoose={platforms => regen('image', undefined, platforms)} /></div>}
-          {!explainerTarget && <div className="col" style={{ padding: '14px 0', gap: 8 }}><div className="row"><span className="grow small">Next image style</span><select className="input" style={{ width: 170, height: 34, fontSize: 13 }} value={pendingStyle?.packId === pack.id ? pendingStyle.style : p.style} disabled={imageDisabled} aria-label="Image style" onChange={e => setPendingStyle({ packId: pack.id, style: e.target.value as ImageStyle })}>{STYLES.filter(s => s.k !== 'custom').map(s => <option key={s.k} value={s.k}>{s.l}</option>)}</select></div><p className="xs sub">Applies to the versions you choose when you click Regenerate or Generate images.</p></div>}
+          {!explainerTarget && <div className="col" style={{ padding: '14px 0', gap: 8 }}><div className="row"><span className="grow small">Next image style</span><select className="input" style={{ width: 170, height: 34, fontSize: 13 }} value={nextImageStyle} disabled={imageDisabled} aria-label="Image style" onChange={e => setPendingStyle({ packId: pack.id, style: e.target.value as ImageStyle })}>{STYLES.filter(s => s.k !== 'custom').map(s => <option key={s.k} value={s.k}>{s.l}</option>)}</select></div><p className="xs sub">Choose All platforms to apply this style to every editable image. A single platform keeps its style unless you change it here.</p></div>}
         </div>}
         {!custom && !explainerTarget && <div className="col" style={{ gap: 12 }}>
           <Field label="Describe your image" hint="Edit this suggested prompt, then choose a platform or All platforms from Generate image. Individual platforms use their current post; All platforms uses pack context. Generated scenes may differ from real subjects.">
