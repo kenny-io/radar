@@ -2,7 +2,7 @@
 // Relevance-ranked search (not newest-first) with every word optional: a multi-word keyword like "keep docs in sync
 // with code" rarely appears verbatim, so threads matching most of its words rank first and ranking filters the rest.
 import { fetchJson } from '@/server/ai/adapters/http';
-import { clip, engLabel, stripHtml, type Candidate } from '../plan';
+import { clip, engagementFields, queriesFor, stripHtml, type Candidate } from '../plan';
 import { withRetry, type Source } from './types';
 
 const API = 'https://hn.algolia.com/api/v1/search';
@@ -12,7 +12,10 @@ const whereOf = (title: string, tags: string[] = []) => (tags.includes('ask_hn')
 export const hnSource: Source = async (ctx) => {
   const since = Math.floor(ctx.sinceMs / 1000);
   const out = new Map<string, Candidate>();
-  const queries = [...new Set([...ctx.plan.terms.slice(0, 5), ...ctx.plan.competitors.slice(0, 2)])];
+  // Keep the original request count even for small profiles. Rotate the last slots on subsequent scans.
+  const { terms, competitors } = ctx.plan;
+  const initial = [...new Set([...terms.slice(0, 5), ...competitors.slice(0, 2)])];
+  const queries = queriesFor([...new Set([...initial, ...terms.slice(5), ...competitors.slice(2), ...ctx.plan.queries])], initial.length, ctx.round);
   for (const q of queries) {
     const words = q.toLowerCase().replace(/[^a-z0-9.+# -]/g, ' ').split(/\s+/).filter(w => w && !STOPW.has(w));
     if (!words.length) continue;
@@ -29,7 +32,8 @@ export const hnSource: Source = async (ctx) => {
       if (!h.title || out.has('hn:' + h.objectID)) continue;
       out.set('hn:' + h.objectID, {
         id: 'hn:' + h.objectID, plat: 'hn', where: whereOf(h.title, h._tags), who: h.author, url: `https://news.ycombinator.com/item?id=${h.objectID}`,
-        title: h.title, body: clip(stripHtml(h.story_text || ''), 600), postedAt: h.created_at || null, engN: h.num_comments || 0, eng: engLabel(h.num_comments || 0, 'comments'),
+        title: h.title, body: clip(stripHtml(h.story_text || ''), 600), postedAt: h.created_at || null,
+        ...engagementFields(h.num_comments, 'comments'),
       });
     }
     for (const h of (comments?.hits || []).filter(strong)) {
@@ -38,7 +42,7 @@ export const hnSource: Source = async (ctx) => {
       if (text.length < 40) continue;
       out.set('hn:' + h.objectID, {
         id: 'hn:' + h.objectID, plat: 'hn', where: whereOf(h.story_title, h._tags), who: h.author, url: `https://news.ycombinator.com/item?id=${h.objectID}`,
-        title: h.story_title, body: '', postedAt: h.created_at || null, engN: 0, eng: '', comments: [{ who: h.author, text }],
+        title: h.story_title, body: '', postedAt: h.created_at || null, engN: 0, eng: '', engagementKnown: false, comments: [{ who: h.author, text }],
       });
     }
   }

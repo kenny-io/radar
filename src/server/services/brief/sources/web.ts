@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { ai } from '@/server/ai';
 import { BPLAT } from '@/lib/constants';
 import type { BriefPlatform } from '@/lib/types';
-import { clip, engLabel, queriesFor, shortHash, type Candidate } from '../plan';
+import { clip, engagementFields, queriesFor, shortHash, type Candidate } from '../plan';
 import { SourceError, type Source } from './types';
 
 export const HOSTS: Partial<Record<BriefPlatform, RegExp>> = {
@@ -58,12 +58,11 @@ export const webSource = (plat: BriefPlatform): Source => async (ctx) => {
     const posted = t.postedAt && !isNaN(Date.parse(t.postedAt)) ? new Date(t.postedAt).toISOString() : null;
     if (posted && Date.parse(posted) < sinceMs - 864e5) continue;
     const who = clip(t.author || '', 60);
-    const n = Math.max(0, Math.round(t.engagementCount || 0));
     out.push({
       id: `${plat}:w${shortHash(norm(t.url))}`, plat,
       where: plat === 'linkedin' ? [who, clip(t.authorHeadline || '', 60)].filter(Boolean).join(' · ') || 'LinkedIn' : plat === 'reddit' ? ('r/' + (u.pathname.split('/')[2] || '')) : plat === 'x' ? '@' + (u.pathname.split('/')[1] || '') : 'Quora',
       who: who || (plat === 'x' ? '@' + u.pathname.split('/')[1] : ''), url: t.url, title: clip(t.title, 300), body: clip(t.excerpt || '', 600), postedAt: posted,
-      engN: n, eng: n ? engLabel(n, plat === 'quora' ? 'answers' : plat === 'x' ? 'replies' : 'comments') : '',
+      ...engagementFields(t.engagementCount, plat === 'quora' ? 'answers' : plat === 'x' ? 'replies' : 'comments'),
       community: plat === 'reddit' ? u.pathname.split('/')[2] : undefined,
       // Subreddit rules can't be read without the Reddit API: the plug is drafted, and the user is asked to check them.
       rulesUnknown: plat === 'reddit' ? true : undefined,

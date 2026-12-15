@@ -11,7 +11,7 @@ import type { BriefAccount, BriefItem, BriefPlatform, BriefSettings, Profile } f
 import { DRAFT_SUB, DRAFT_SUB_BOTH, DRAFT_SUB_CO, RANK_SUB, accountsOf, enabledInOrder, platsFor, type BriefScanProgress, type BriefScanResult, type ScanMode, type ScanStep, type ScanStepKey } from '@/features/brief/model';
 import { buildPlan, clip, relevance, seenOf, threadKey, uniqueCands, type Candidate } from './plan';
 import { sourceFor } from './sources';
-import { rankCandidates, selectReplies, type Scored } from './rank';
+import { ENGAGEMENT_WEIGHT, MIN_SCORE, rankCandidates, selectReplies, type Scored } from './rank';
 import { draftCompanyReply, draftPosts, draftReply, feedThemes } from './draft';
 import { createDay, getDay, mergeStats, withDay, type CandMark, type DayStats } from './store';
 import { fitToCap, slotsLeft } from './cap';
@@ -30,6 +30,14 @@ const WINDOW_MS = 48 * 3600e3;
 
 /** Candidates kept with a failed job so "Keep this morning’s brief" can use them without re-reading. */
 const slim = (c: Candidate): Candidate => ({ ...c, body: clip(c.body, 400), comments: (c.comments || []).slice(0, 3) });
+
+/** An empty brief can reconsider borderline pre-normalization results that this scan actually found again.
+ *  A later mark (even unranked) or a rejection protects both the ID and any known thread aliases. */
+function retryableMarks(marks: CandMark[]) {
+  const blocked = seenOf(marks.filter(m => m.scoreVersion != null || m.reject !== 'none' || m.score == null ||
+    m.score < MIN_SCORE * (1 - ENGAGEMENT_WEIGHT) || m.score >= MIN_SCORE), []);
+  return new Map(marks.filter(m => !blocked.ids.has(m.id) && (!m.tk || !blocked.keys.has(m.tk))).map(m => [m.id, m.tk]));
+}
 
 export async function runScan(ctx: JobCtx<ScanPayload>): Promise<BriefScanResult> {
   const bid = ctx.businessId!;
@@ -55,7 +63,7 @@ export async function runScan(ctx: JobCtx<ScanPayload>): Promise<BriefScanResult
   // A background rescan can only add replies, so when no account has a reply slot left on any platform today it stops
   // here: no source is read and no model is called. Manual Scan again, Keep and the morning scan carry on as always.
   if (background && accts.every(a => Object.values(slotsLeft((existing?.items || []) as BriefItem[], a, platsFor(a, plats), 'again')).every(n => n === 0))) return { mode: 'again', added: 0, addedIds: [], since, skipped: 'no_slots' };
-  const plan = buildPlan(profile);
+  const plan = buildPlan(profile, round);
   const draftSub = both ? DRAFT_SUB_BOTH : accts[0] === 'company' ? DRAFT_SUB_CO : DRAFT_SUB;
 
   let steps: ScanStep[] = [...plats.map(k => ({ k, sub: plan.subs[k] })), { k: 'rank', sub: RANK_SUB }, { k: 'draft', sub: draftSub }];
@@ -68,7 +76,9 @@ export async function runScan(ctx: JobCtx<ScanPayload>): Promise<BriefScanResult
 
   // ── Collect ──
   // Threads the day has seen, by id and by thread key: the same post found again under another id is not new.
-  const seen = seenOf((existing?.candidates || []) as CandMark[], (existing?.items || []) as BriefItem[]);
+  const previous = (existing?.candidates || []) as CandMark[];
+  const dayItems = (existing?.items || []) as BriefItem[];
+  const seen = seenOf(previous, dayItems);
   let cands: Candidate[] = [];
   const skippedPlats: BriefPlatform[] = [];
   // Background rescans: real-time sources (the X API) read only threads posted since the previous scan that read them.
@@ -101,7 +111,9 @@ export async function runScan(ctx: JobCtx<ScanPayload>): Promise<BriefScanResult
   }
   // Every platform failed: nothing was read, so the day (and its "Found at") is left alone; the next rescan tries again.
   if (background && plats.length && skippedPlats.length === plats.length) throw new Error('Every source failed (background rescan)');
-  const fresh = uniqueCands(cands, seen).filter(c => plats.includes(c.plat));
+  const recheck = existing && !dayItems.length && !existing.actedAt && ctx.payload.mode === 'again' &&
+    !background && !ctx.payload.autopilotActivationId && date === bizToday(b);
+  const fresh = uniqueCands(cands, seen, recheck ? retryableMarks(previous) : undefined).filter(c => plats.includes(c.plat));
 
   // ── Rank ──
   step = 'rank'; await push();
@@ -109,7 +121,6 @@ export async function runScan(ctx: JobCtx<ScanPayload>): Promise<BriefScanResult
 
   // ── Select: per platform per account, 2 on the first scan and up to 4 for the day on later scans (cap.ts, DBR-8),
   // counting what the day already has. Threads already in the day (either account) are never drafted twice.
-  const dayItems = (existing?.items || []) as BriefItem[];
   const capFor = (a: BriefAccount, ps: BriefPlatform[]) => slotsLeft(dayItems, a, ps, mode);
   const fPlats = accts.includes('founder') ? platsFor('founder', plats) : [];
   const cPlats = accts.includes('company') ? platsFor('company', plats) : [];
@@ -148,7 +159,7 @@ export async function runScan(ctx: JobCtx<ScanPayload>): Promise<BriefScanResult
   const scannedAt = nowHMIn(b.timezone || 'America/New_York');
   const at = new Date().toISOString();
   const tk = (c: Candidate) => { const k = threadKey(c); return k ? { tk: k } : {}; };
-  const marks: CandMark[] = scored.map(s => ({ id: s.id, plat: s.plat, ...tk(s), score: s.score, theme: s.theme, reject: s.reject, at }));
+  const marks: CandMark[] = scored.map(s => ({ id: s.id, plat: s.plat, ...tk(s), score: s.score, scoreVersion: 2, theme: s.theme, reject: s.reject, at }));
   // Candidates that never reached ranking (pre-filtered) are still "seen" for Scan again.
   for (const c of fresh) if (!marks.find(m => m.id === c.id)) marks.push({ id: c.id, plat: c.plat, ...tk(c), at });
   let addedIds: string[] = [];
@@ -163,6 +174,7 @@ export async function runScan(ctx: JobCtx<ScanPayload>): Promise<BriefScanResult
   } else {
     addedIds = (await withDay(bid, date, row => {
       const items = row.items as BriefItem[];
+      if (recheck && (items.length || row.actedAt || ((row.candidates || []) as CandMark[]).length !== previous.length)) return null;
       // Re-check the cap under the lock (items may have changed while drafting).
       const add = fitToCap(items, replies, mode);
       return { items: [...add, ...items], candidates: [...((row.candidates || []) as CandMark[]), ...marks], scannedAt: mode === 'keep' ? undefined : scannedAt, stats: mergeStats(row.stats as DayStats, stats), ret: add.map(a => a.id) };
@@ -173,5 +185,16 @@ export async function runScan(ctx: JobCtx<ScanPayload>): Promise<BriefScanResult
   // a Scan again click that joined the job not to toast a second time.
   const notified = (mode === 'keep' || background) && addedIds.length > 0;
   if (notified) await notify(bid, `${addedIds.length} new ${addedIds.length === 1 ? 'conversation' : 'conversations'} since ${fmtTime(since)}`, { tone: 'signal' });
-  return { mode, added: addedIds.length, addedIds, since, ...(notified ? { notified } : {}), ...({ threadsRead, replies: replies.length, posts: posts.length, perPlat: stats, ...(background ? { background, round, skippedPlats } : {}) } as object) };
+  // Job-only diagnostics. Keep cumulative day stats as read counts and omit thread content from the result.
+  const picked = [...fPicked, ...cPicked];
+  const perPlat = Object.fromEntries(plats.filter(p => !skippedPlats.includes(p)).map(p => {
+    const ranked = scored.filter(s => s.plat === p);
+    return [p, {
+      read: stats[p]?.read || 0, fresh: fresh.filter(c => c.plat === p).length, ranked: ranked.length,
+      rejected: ranked.filter(s => s.reject !== 'none').length,
+      belowThreshold: ranked.filter(s => s.reject === 'none' && s.score < MIN_SCORE).length,
+      picked: picked.filter(s => s.plat === p).length, drafted: replies.filter(r => r.plat === p).length,
+    }];
+  }));
+  return { mode, added: addedIds.length, addedIds, since, ...(notified ? { notified } : {}), ...({ threadsRead, replies: replies.length, posts: posts.length, perPlat, ...(background ? { background, round, skippedPlats } : {}) } as object) };
 }

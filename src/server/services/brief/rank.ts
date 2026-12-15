@@ -29,6 +29,7 @@ export interface Scored extends Candidate {
 }
 
 export const MIN_SCORE = 0.45;
+export const ENGAGEMENT_WEIGHT = 0.12;
 const INTENT_W: Record<RankRow['intent'], number> = { 'asks-for-tool': 1, 'asks-for-help': 0.85, discussion: 0.5, other: 0.2 };
 
 export function recencyOf(c: Candidate, now = Date.now()) {
@@ -39,7 +40,9 @@ export function recencyOf(c: Candidate, now = Date.now()) {
 export const engagementOf = (c: Candidate) => Math.min(1, Math.log10(1 + c.engN) / 2.5);
 
 export function scoreOf(c: Candidate, r: Pick<RankRow, 'fit' | 'canHelp' | 'intent'>) {
-  return +(0.32 * r.fit + 0.25 * r.canHelp + 0.15 * INTENT_W[r.intent] + 0.16 * recencyOf(c) + 0.12 * engagementOf(c)).toFixed(4);
+  const base = 0.32 * r.fit + 0.25 * r.canHelp + 0.15 * INTENT_W[r.intent] + 0.16 * recencyOf(c);
+  // Score only the available signals. An observed zero still contributes its full weight.
+  return +(c.engagementKnown === false ? base / (1 - ENGAGEMENT_WEIGHT) : base + ENGAGEMENT_WEIGHT * engagementOf(c)).toFixed(4);
 }
 
 export function describeCandidate(c: Candidate, now = Date.now()) {

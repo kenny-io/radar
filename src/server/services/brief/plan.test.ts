@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildPlan, queriesFor, seenOf, threadKey, uniqueCands, type Candidate } from './plan';
+import { scoreOf, selectReplies, type Scored } from './rank';
 
 const profile: any = {
   business: { name: 'Thally', industry: 'Developer tools', description: 'Docs that stay in sync', offerings: ['Thally Track: impact analysis on your last five merged PRs'], differentiators: [] },
@@ -18,6 +19,35 @@ describe('buildPlan queries', () => {
   it('falls back to the industry when nothing short is available', () => {
     const p = buildPlan({ ...profile, audience: { ...profile.audience, competitors: [] }, keywords: { list: [{ kw: 'a very long keyword phrase that nobody would ever type in', priority: true }] } });
     expect(p.queries).toEqual(['developer tools']);
+  });
+  it('expands a short rescan plan with relevant short phrases while keeping the morning plan and budget', () => {
+    const p = { ...profile, audience: { ...profile.audience, needs: [...profile.audience.needs, 'Reduce API documentation drift'] } };
+    const morning = buildPlan(p), later = buildPlan(p, 1);
+    expect(morning.queries).toEqual(plan.queries);
+    expect(later.queries).toContain('reduce API documentation drift');
+    expect(later.queries.every(q => q.split(/\s+/).length <= 6 && q.length <= 60)).toBe(true);
+    const rotated = queriesFor(later.queries, 5, 1);
+    expect(rotated.slice(0, 3)).toEqual(morning.queries.slice(0, 3));
+    expect(rotated).not.toEqual(morning.queries);
+    expect(rotated.length).toBeLessThanOrEqual(5);
+  });
+});
+
+describe('ranking with unreported engagement', () => {
+  const c: Candidate = { id: 'reddit:1', plat: 'reddit', title: 'API drift', postedAt: null, body: '', where: '', who: '', url: '', engN: 0, eng: '' };
+  const r = { fit: 0.51, canHelp: 0.57, intent: 'discussion' as const };
+  it('retains measured zeros, positive counts and the legacy default but normalizes missing evidence before rounding', () => {
+    expect(scoreOf(c, r)).toBe(0.4447);
+    expect(scoreOf({ ...c, engagementKnown: true }, r)).toBe(0.4447);
+    expect(scoreOf({ ...c, engagementKnown: true, engN: 9 }, r)).toBe(0.4927);
+    expect(scoreOf({ ...c, engagementKnown: false }, r)).toBe(0.5053);
+    expect(scoreOf({ ...c, engagementKnown: false, engN: 9 }, { ...r, canHelp: 0.57018 })).toBe(0.5054);
+  });
+  it('admits a qualifying discussion without relaxing the cutoff, safety or company requirements', () => {
+    const discussion: Scored = { ...c, ...r, engagementKnown: false, score: scoreOf({ ...c, engagementKnown: false }, r), reject: 'none', brand: false, asks: false, theme: 'API drift', replyToIdx: null };
+    const rows: Scored[] = [discussion, { ...discussion, id: 'weak', score: 0.4499 }, { ...discussion, id: 'ad', score: 0.9, reject: 'promotional' }];
+    expect(selectReplies(rows, ['reddit'], { reddit: 2 })).toEqual([discussion]);
+    expect(selectReplies(rows, ['reddit'], { reddit: 2 }, { brand: true })).toEqual([]);
   });
 });
 

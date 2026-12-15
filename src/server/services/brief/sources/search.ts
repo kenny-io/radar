@@ -14,7 +14,11 @@ import { SourceError, withRetry, type Source } from './types';
 
 export const hasSearchApi = () => !!env.perplexityKey;
 
-const DOMAIN: Partial<Record<BriefPlatform, string>> = { reddit: 'reddit.com', linkedin: 'linkedin.com', quora: 'quora.com', x: 'x.com' };
+// Scope search itself to conversation paths so profiles and company pages don't crowd out the result budget.
+const DOMAINS: Partial<Record<BriefPlatform, string[]>> = {
+  reddit: ['reddit.com'], linkedin: ['linkedin.com/posts', 'linkedin.com/feed/update', 'linkedin.com/pulse'],
+  quora: ['quora.com'], x: ['x.com'],
+};
 
 /** "How do I … : r/webdev" · "r/webdev on Reddit: How do I …" · "… | LinkedIn" → "How do I …" */
 export function cleanTitle(t: string): string {
@@ -27,8 +31,8 @@ export function cleanTitle(t: string): string {
 }
 
 export const searchSource = (plat: BriefPlatform): Source => async (ctx) => {
-  const domain = DOMAIN[plat];
-  if (!domain) return [];
+  const domains = DOMAINS[plat];
+  if (!domains) return [];
   const queries = queriesFor(ctx.plan.queries, 5, ctx.round);
   if (!queries.length) return [];
   // The managed Perplexity search key must never be used for a customer-funded business.
@@ -43,7 +47,7 @@ export const searchSource = (plat: BriefPlatform): Source => async (ctx) => {
         const res = await fetchJson('https://api.perplexity.ai/search', {
           method: 'POST', timeoutMs: 30000,
           headers: { authorization: `Bearer ${env.perplexityKey}`, 'content-type': 'application/json' },
-          body: JSON.stringify({ query: queries, max_results: 20, search_domain_filter: [domain], search_recency_filter: 'week' }),
+          body: JSON.stringify({ query: queries, max_results: 20, search_domain_filter: domains, search_recency_filter: 'week' }),
         });
         recordAiCall({ ...row, latencyMs: Date.now() - t0, requests: 1, ok: true });
         return res;
@@ -69,7 +73,7 @@ export const searchSource = (plat: BriefPlatform): Source => async (ctx) => {
     out.set(id, {
       id, plat, url: r.url, title: clip(cleanTitle(r.title || ''), 300), body: clip(r.snippet || '', 600), postedAt: posted,
       where: plat === 'reddit' ? 'r/' + sub : plat === 'x' ? handle : plat === 'linkedin' ? 'LinkedIn' : 'Quora',
-      who: handle, engN: 0, eng: '', community: sub,
+      who: handle, engN: 0, eng: '', engagementKnown: false, community: sub,
       // Subreddit rules can't be read without the Reddit API: the plug is drafted, and the user is asked to check them.
       rulesUnknown: plat === 'reddit' ? true : undefined,
     });
