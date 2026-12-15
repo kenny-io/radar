@@ -72,6 +72,11 @@ const USAGE = {
   openrouter: (j: any): Billed => ({ ...USAGE.chat(j), costUsd: num(j?.usage?.cost) }),
   // OpenAI and Anthropic bill each web search on top of the tokens (prices.ts SEARCH_FEE).
   chatgpt: (j: any): Billed => ({ ...USAGE.responses(j), searches: Array.isArray(j?.output) ? j.output.filter((o: any) => o?.type === 'web_search_call').length : undefined }),
+  grok: (j: any): Billed => {
+    // xAI reports the full bill, including server tools, in 10 billion ticks per USD. Otherwise use the token estimate.
+    const ticks = num(j?.usage?.cost_in_usd_ticks);
+    return { ...USAGE.responses(j), costUsd: ticks != null && ticks >= 0 && Number.isSafeInteger(ticks) ? ticks / 1e10 : undefined };
+  },
   claude: (j: any): Billed => ({ ...USAGE.responses(j), searches: num(j?.usage?.server_tool_use?.web_search_requests) }),
   perplexity: (j: any): Billed => ({ ...USAGE.chat(j), costUsd: num(j?.usage?.cost?.total_cost) }),
   gemini: (j: any): Billed => ({ inputTokens: num(j?.usageMetadata?.promptTokenCount), outputTokens: sum(j?.usageMetadata?.candidatesTokenCount, j?.usageMetadata?.thoughtsTokenCount) }),
@@ -93,11 +98,15 @@ async function logged(bid: string, model: string, provider: string, send: () => 
   return { ...a, raw: j };
 }
 
-async function askOpenrouter(model: string, prompt: string, bid: string, customer?: CustomerRouter): Promise<EngineAnswer> {
+async function askOpenrouter(engine: AiEngine, model: string, prompt: string, bid: string, customer?: CustomerRouter): Promise<EngineAnswer> {
   const t0 = Date.now(); const row = { businessId: bid, task: 'visibility', purpose: 'visibility.collect', model, provider: customer ? 'openrouter-byok' : 'openrouter' };
   // OpenRouter reserves the maximum possible cost for each concurrent question. Keep Claude's existing limit.
   const body: any = { model, max_tokens: model.startsWith('anthropic/') ? 2048 : 8192, messages: [{ role: 'user', content: prompt }] };
-  if (!model.startsWith('perplexity/')) body.tools = [WEB_SEARCH_TOOL];
+  if (engine === 'Grok' && model.startsWith('x-ai/')) {
+    // Native xAI ignores OpenRouter's excerpt and search limits. Keep Grok as the model and bound its search context via Exa.
+    body.max_tool_calls = 2;
+    body.tools = [{ ...WEB_SEARCH_TOOL, parameters: { engine: 'exa', max_uses: 2, max_results: 5, max_total_results: 10, max_characters: 1500 } }];
+  } else if (!model.startsWith('perplexity/')) body.tools = [WEB_SEARCH_TOOL];
   // Streamed like every OpenRouter text call (45 s idle timeout), within the same 90 s total as the official APIs.
   // `raw` is the reassembled chat.completion.
   let j: any, m: ReturnType<typeof openrouterMessage>;
@@ -130,13 +139,13 @@ export async function askEngine(engine: AiEngine, prompt: string, ctx: { stub: {
   if (customer) {
     const model = openrouterVisModel(engine);
     if (!model) throw new EngineUnavailable(engine);
-    return askOpenrouter(model, prompt, ctx.stub.bid, customer);
+    return askOpenrouter(engine, model, prompt, ctx.stub.bid, customer);
   }
   let orErr: any = null;
   const model = openrouterEnabled() ? openrouterVisModel(engine) : null;
   // The breaker (repeated OpenRouter timeouts/5xx) only skips OpenRouter when the engine's official API is configured.
   if (model && !openrouterDown() && !(openrouterTripped() && hasDirect(engine))) {
-    try { return await askOpenrouter(model, prompt, ctx.stub.bid); } catch (e: any) {
+    try { return await askOpenrouter(engine, model, prompt, ctx.stub.bid); } catch (e: any) {
       orErr = e;
       await reportFailure(e, { source: 'visibility', operation: 'visibility.collect', businessId: ctx.stub.bid, provider: 'openrouter', model, retrying: hasDirect(engine), degraded: true });
       // A reservation rejected for this question can still fit once other in-flight requests finish.
@@ -193,8 +202,13 @@ async function askDirect(engine: AiEngine, prompt: string, bid: string): Promise
     }
     case 'Grok': {
       if (!env.xaiKey) throw new EngineUnavailable(engine);
-      // xAI publishes no per-search fee that can be cited, so this row's cost is tokens only.
-      return logged(bid, env.visGrokModel, 'SpaceX', () => post('https://api.x.ai/v1/responses', { authorization: `Bearer ${env.xaiKey}` }, { model: env.visGrokModel, input: [{ role: 'user', content: prompt }], tools: [{ type: 'web_search' }] }), USAGE.responses, responsesText);
+      // Keep searches sequential. xAI produces its final answer when the turn budget is reached.
+      return logged(bid, env.visGrokModel, 'SpaceX', () => post('https://api.x.ai/v1/responses', { authorization: `Bearer ${env.xaiKey}` }, {
+        model: env.visGrokModel, input: [{ role: 'user', content: prompt }], tools: [{ type: 'web_search' }], max_turns: 2, parallel_tool_calls: false,
+      }), USAGE.grok, j => {
+        if (j.status != null && j.status !== 'completed') throw new Error('Incomplete Grok response');
+        return responsesText(j);
+      });
     }
   }
 }

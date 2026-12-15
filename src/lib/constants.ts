@@ -23,7 +23,7 @@ export const AI_TASKS = [
   { k: 'research', l: 'Web research', d: 'Daily Brief scans of Reddit, X, LinkedIn and more.' },
 ] as const;
 /** The standard default per kind. The server may override it per deployment (src/server/ai/tiers.ts: standardDefault). */
-export const AI_DEFAULT = { writing: 'claude-opus-5.5', research: 'claude-opus-5.5' };
+export const AI_DEFAULT = { writing: 'claude-opus-5.5', research: 'claude-sonnet-5.5' };
 export function aiFind(id: string) {
   for (const g of AI_MODELS) { const m = g.list.find(x => x.id === id); if (m) return { ...m, p: g.p }; }
   return null;

@@ -35,7 +35,7 @@ Required env: `DATABASE_URL`, `APP_URL`, `RADAR_SECRET_KEY` (encrypts OAuth toke
 Then add credentials for the integrations you want — every one is optional and listed in `.env.example`:
 
 - **Google** OAuth client (sign-in + Search Console, scope `webmasters.readonly`)
-- **AI models**: Anthropic, OpenAI, xAI (Settings → AI models picks per business; default for writing and research = Claude Opus 5.5). Radar also picks by task: scoring and extraction run on a small model, and article drafts, refresh drafts and calendar topics ask Claude Fable 5.2 first (`RADAR_AI_TIERS` and the other `RADAR_AI_*` switches are in `.env.example`)
+- **AI models** support Anthropic, OpenAI and xAI. Standard writing defaults to Claude Opus 5.5 and research to Claude Sonnet 5.5. Each business can change these choices in Settings → AI models. Scoring and extraction run on a small model. Article drafts, refresh drafts and calendar topics ask Claude Fable 5.2 first by default. See `.env.example` for `RADAR_AI_TIERS` and the other `RADAR_AI_*` switches.
 - **AI Visibility** targets: OpenAI (ChatGPT), Perplexity, Gemini, Anthropic (Claude), xAI (Grok)
 - **DataForSEO** (keyword volume/difficulty/related/competitor gaps), **YouTube Data API**, **OpenPageRank** (authority)
 - **Reddit** app + **X API** bearer token (Daily Brief)

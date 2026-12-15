@@ -102,6 +102,15 @@ describe('owner-funded AI', () => {
     expect(JSON.parse(M.fetch.mock.calls[0][1].body).tools).toEqual([{ type: 'openrouter:web_search' }]);
     expect(JSON.parse(M.fetch.mock.calls[1][1].body).response_format.type).toBe('json_schema');
   });
+  it('applies Grok search limits on a customer key without retrying on managed credentials', async () => {
+    M.fetch.mockResolvedValueOnce(denied(402));
+    await expect(askEngine('Grok', 'question', { stub: { bid: 'a', profile: {}, pages: [], manual: false } })).rejects.toThrow();
+    expect(auths()).toEqual(['Bearer ' + A]);
+    expect(JSON.parse(M.fetch.mock.calls[0][1].body)).toMatchObject({ model: 'x-ai/grok-4.7', max_tool_calls: 2, tools: [{ parameters: { max_total_results: 10 } }] });
+    expect(M.rows).toMatchObject([{ businessId: 'a', provider: 'openrouter-byok', costUsd: 0, ok: false }]);
+    expect(openrouterDown()).toBe(false);
+    privateDiagnostics();
+  });
   it('serves images and visibility without any managed OpenRouter or image route', async () => {
     Object.assign(env, { openrouterKey: '', openaiKey: '', xaiKey: '' });
     M.fetch.mockResolvedValueOnce(Response.json({ data: [{ b64_json: Buffer.from('test image').toString('base64') }] })).mockResolvedValueOnce(answer('visibility'));
