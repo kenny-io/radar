@@ -13,10 +13,6 @@ function color(value: string, fallback = '#17181C') {
 export function lum(hex: string) { const n = parseInt(color(hex).slice(1), 16); const c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
 export const contrast = (a: string, b: string) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05);
 export const onColor = (hex: string) => { const foreground = contrast(hex, '#17181C') >= contrast(hex, '#FFFFFF') ? '#17181C' : '#FFFFFF'; return contrast(hex, foreground) >= 4.5 ? foreground : '#000000'; };
-function blend(a: string, b: string, fraction: number) {
-  const one = parseInt(color(a).slice(1), 16), two = parseInt(color(b).slice(1), 16);
-  return '#' + [16, 8, 0].map(shift => Math.round(((one >> shift) & 255) * fraction + ((two >> shift) & 255) * (1 - fraction)).toString(16).padStart(2, '0')).join('');
-}
 const graphemes = (value: string): string[] => typeof Intl.Segmenter === 'function' ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(value)].map(s => s.segment) : Array.from(value);
 interface TextContext { font: string; measureText(text: string): { width: number; actualBoundingBoxAscent?: number; actualBoundingBoxDescent?: number; actualBoundingBoxLeft?: number; actualBoundingBoxRight?: number } }
 export interface TextFit { size: number; lines: string[]; lineHeight: number; ascent: number; descent: number; height: number }
@@ -58,72 +54,22 @@ export function fitHeadline(ctx: TextContext, headline: string, width: number, h
   }
   return layout(Math.floor(low * 100) / 100);
 }
-interface Box { x: number; y: number; w: number; h: number }
-function drawHeadline(ctx: any, headline: string, box: Box, size: number, foreground: string, family: string, align: 'left' | 'center' = 'left', vertical: 'top' | 'center' | 'bottom' = 'center', weight = 600) {
-  const fit = fitHeadline(ctx, headline, box.w, box.h, size, family, weight);
-  ctx.font = `${weight} ${fit.size}px ${family}`; ctx.fillStyle = foreground; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
-  const top = box.y + (vertical === 'top' ? 0 : (box.h - fit.height) * (vertical === 'bottom' ? 1 : .5));
-  fit.lines.forEach((line, i) => { const m = ctx.measureText(line); const x = box.x + Math.max(0, m.actualBoundingBoxLeft || 0) + (align === 'center' ? (box.w - inkWidth(ctx, line)) / 2 : 0); ctx.fillText(line, x, top + fit.ascent + i * fit.lineHeight); });
-  return fit;
-}
 function wrapText(ctx: any, text: string, maxW: number) { const words = String(text).split(' '); const lines: string[] = []; let l = ''; words.forEach(w => { const t = l ? l + ' ' + w : w; if (ctx.measureText(t).width > maxW && l) { lines.push(l); l = w; } else l = t; }); if (l) lines.push(l); return lines; }
 export function mulberry(a: number) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-/** Number of "Branded graphic" compositions (the seed picks one). */
-export const BRANDED_LAYOUTS = 4;
 /** Number of "Infographic" compositions (the seed picks one). */
 export const INFOGRAPHIC_LAYOUTS = 5;
 export function drawVisual(ctx: any, { w, h, style, brand, headline, seed = 1, name, fontFamily }: VisualOpts) {
   const R = mulberry(seed * 9973); let P = brand.primary, S = brand.secondary; const F = fontFamily || '"Geist", system-ui, sans-serif';
   ctx.clearRect(0, 0, w, h); const u = Math.min(w, h) / 100;
   const text = (t: string, x: number, y: number, size: number, color: string, maxW: number, weight = 600, lh = 1.08) => { ctx.font = `${weight} ${size}px ${F}`; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic'; const ls = wrapText(ctx, t, maxW).slice(0, 4); ls.forEach((l, i) => ctx.fillText(l, x, y + i * size * lh)); return ls.length * size * lh; };
-  if (style === 'branded') {
-    // Four publication-like compositions, each with a different hierarchy and generous protected type area.
-    // Neutral paper and ink let the actual brand colors act as accents, rather than repeating one full-color tile.
-    const n = Math.floor(Math.abs(seed)), layout = n % BRANDED_LAYOUTS;
-    const paper = '#F7F6F2', ink = '#171B1C';
-    P = color(P); S = color(S, '#D5DFB8');
-    const dark = blend(P, ink, .18), tint = blend(S, paper, .20), pad = Math.min(w, h) * .085;
-    const titleSize = Math.min(w * .115, h * .175);
-    const credit = (box: Box, foreground: string, align: 'left' | 'center' = 'left') => drawHeadline(ctx, name || '', box, Math.min(w, h) * .027, foreground, F, align, 'center', 500);
-    const rect = (fill: string, x: number, y: number, width: number, height: number) => { ctx.fillStyle = fill; ctx.fillRect(x, y, width, height); };
-    ctx.save();
-    if (layout === 0) { // Paper editorial: quiet masthead, generous leading title, brand-colored foot rule.
-      rect(paper, 0, 0, w, h);
-      rect(P, pad, pad, pad * .5, Math.max(3, pad * .055));
-      credit({ x: pad, y: pad * 1.45, w: w - pad * 2, h: h * .055 }, ink);
-      rect(blend(ink, paper, .18), pad, h * .235, w - pad * 2, Math.max(1, h / 700));
-      drawHeadline(ctx, headline, { x: pad, y: h * .30, w: w - pad * 2, h: h * .54 }, titleSize, ink, F, 'left');
-      rect(P, pad, h - pad * .8, (w - pad * 2) * .68, Math.max(3, h * .008));
-      rect(S, pad + (w - pad * 2) * .68, h - pad * .8, (w - pad * 2) * .32, Math.max(3, h * .008));
-    } else if (layout === 1) { // Night edition: a full, confident headline on brand-tinted ink, with a quiet signature.
-      rect(dark, 0, 0, w, h);
-      const brightAccent = contrast(S, dark) >= 3 ? S : paper;
-      rect(brightAccent, w - pad - w * .13, pad, w * .13, h * .018);
-      drawHeadline(ctx, headline, { x: pad, y: h * .16, w: w - pad * 2, h: h * .60 }, titleSize * 1.08, '#FFFFFF', F);
-      credit({ x: pad, y: h - pad - h * .035, w: w - pad * 2, h: h * .055 }, '#FFFFFF');
-    } else if (layout === 2) { // Split folio: a solid brand panel beside the reading column; reflows to a footer on tall formats.
-      rect(tint, 0, 0, w, h);
-      if (w >= h) {
-        const panel = w * .235;
-        rect(P, 0, 0, panel, h); rect(S, panel - Math.max(4, w * .006), 0, Math.max(4, w * .006), h);
-        credit({ x: pad * .65, y: h - pad * 1.8, w: panel - pad * 1.3, h: pad * .9 }, onColor(P));
-        drawHeadline(ctx, headline, { x: panel + pad, y: pad, w: w - panel - pad * 2, h: h - pad * 2 }, titleSize * .88, ink, F);
-      } else {
-        rect(P, 0, h * .80, w, h * .20); rect(S, 0, h * .80, w, Math.max(4, h * .006));
-        drawHeadline(ctx, headline, { x: pad, y: pad, w: w - pad * 2, h: h * .70 - pad }, titleSize * 1.02, ink, F);
-        credit({ x: pad, y: h * .86, w: w - pad * 2, h: h * .055 }, onColor(P));
-      }
-    } else { // Inset poster: a substantial paper field framed by the primary brand color.
-      rect(P, 0, 0, w, h);
-      const frame = Math.min(w, h) * .065;
-      rect(paper, frame, frame, w - frame * 2, h - frame * 2 - h * .13);
-      rect(S, frame, frame, w - frame * 2, Math.max(4, h * .012));
-      drawHeadline(ctx, headline, { x: frame + pad * .75, y: frame + pad * .65, w: w - frame * 2 - pad * 1.5, h: h - frame * 2 - h * .13 - pad * 1.3 }, titleSize, ink, F, 'center');
-      credit({ x: pad, y: h - frame - h * .07, w: w - pad * 2, h: h * .06 }, onColor(P), 'center');
-    }
-    ctx.restore();
-  } else if (style === 'infographic') {
+  // Only an explicitly selected infographic can typeset a headline. Illustration and legacy
+  // cover keys share the flat workspace scene. Photography uses an editorial fallback.
+  if (style === 'photography') style = 'editorial';
+  else if (style === 'custom') style = 'handdrawn';
+  else if (!['editorial', 'flat', 'render3d', 'handdrawn', 'infographic'].includes(style)) style = 'flat';
+  P = color(P); S = color(S, '#D5DFB8');
+  if (style === 'infographic') {
     // Five chart compositions picked by the seed (Regenerate steps the seed by 11 → a new one each time). A big number
     // is shown only when the headline really contains one: the template never invents a statistic.
     ctx.fillStyle = '#FAF8F3'; ctx.fillRect(0, 0, w, h);
@@ -157,11 +103,11 @@ export function drawVisual(ctx: any, { w, h, style, brand, headline, seed = 1, n
     }
     ctx.font = `500 ${u * 3.2}px ${F}`; ctx.fillStyle = '#6B6E78'; ctx.fillText(name || '', u * 7, h - u * 7);
   // New styles (UPDATE-2026-10-21-image-options): instant previews and the fallback when no image model is configured.
-  } else if (style === 'editorial'||style==='flat'||style==='render3d'||style==='handdrawn'){
+  } else {
     // Regenerate steps the seed by 11: across 4 variants that is always a new one (mirrored and/or brand colors swapped).
     const nv = Math.floor(Math.abs(seed)) % 4; if (nv & 2) [P, S] = [S, P];
     ctx.save(); if (nv & 1) { ctx.translate(w, 0); ctx.scale(-1, 1); }
-        const W2=w,H2=h,m=Math.min(w,h),cx=w*(.5+(R()-.5)*.12),cy=h*.5;
+    const W2=w,H2=h,m=Math.min(w,h),cx=w*(.5+(R()-.5)*.12),cy=h*.5;
     if(style==='editorial'){
       ctx.fillStyle='#EEE7DA';ctx.fillRect(0,0,W2,H2);
       ctx.fillStyle=S;ctx.fillRect(0,H2*.7,W2,H2*.3);
@@ -197,18 +143,5 @@ export function drawVisual(ctx: any, { w, h, style, brand, headline, seed = 1, n
       for(let k=0;k<2;k++){ctx.lineWidth=u*(.7+k*.2);ctx.beginPath();for(let x=0;x<=W2;x+=u*2){const y=H2*(.72+k*.08)+Math.sin(x/(u*14)+k)*u*3+(R()-.5)*u*.8;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}
     }
     ctx.restore();
-  } else if (style === 'photography') {
-    const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#D9CBB8'); g.addColorStop(.55, '#A89582'); g.addColorStop(1, '#5E5248'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 6; i++) { const rg = ctx.createRadialGradient(R() * w, R() * h, 0, R() * w, R() * h, u * (20 + R() * 40)); rg.addColorStop(0, `rgba(255,240,220,${.25 + R() * .3})`); rg.addColorStop(1, 'rgba(255,240,220,0)'); ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h); }
-    const img = ctx.getImageData(0, 0, w, h); for (let i = 0; i < img.data.length; i += 4) { const n = (R() - .5) * 18; img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n; } ctx.putImageData(img, 0, 0);
-    const gr = ctx.createLinearGradient(0, h * .45, 0, h); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
-    ctx.font = `600 ${u * 6.6}px ${F}`; const ls = wrapText(ctx, headline, w - u * 14).slice(0, 3); text(headline, u * 6, h - u * 8 - (ls.length - 1) * u * 7.1, u * 6.6, '#fff', w - u * 14);
-    ctx.fillStyle = S; ctx.fillRect(u * 6, h - u * 8 - ls.length * u * 7.1 - u * 1, u * 8, u * 1.1);
-  } else {
-    const light = style === 'custom' ? '#17181C' : '#F6F2EA'; ctx.fillStyle = light; ctx.fillRect(0, 0, w, h);
-    const cols = [P, S, onColor(light) === '#FFFFFF' ? '#F6F2EA' : '#17181C'];
-    for (let i = 0; i < 7; i++) { ctx.fillStyle = cols[i % 3]; ctx.globalAlpha = i % 3 === 2 ? .9 : 1; const x = w * .45 + R() * w * .5, y = R() * h * .75, r = u * (5 + R() * 16); if (R() > .5) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); } else { ctx.beginPath(); ctx.arc(x, y, r, Math.PI, 0); ctx.fill(); } }
-    ctx.globalAlpha = 1; text(headline, u * 7, h - u * 24, u * 6.4, onColor(light), w * .6);
-    ctx.font = `500 ${u * 3.2}px ${F}`; ctx.fillStyle = onColor(light); ctx.globalAlpha = .6; ctx.fillText(name || '', u * 7, h - u * 7); ctx.globalAlpha = 1;
   }
 }

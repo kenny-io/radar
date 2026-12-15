@@ -48,7 +48,7 @@ registerStub('article.meta', (_i, ctx: { e: CalendarEntry; profile: Profile; sty
   return {
     seoTitle: t.length > 60 ? t.slice(0, 57).replace(/\s+\S*$/, '') : t,
     meta: `${t}. A practical guide for ${lc(seg(ctx.profile))}, from ${ctx.profile.business.name}.`.slice(0, 155),
-    alt: `${({ branded: 'Branded graphic', illustration: 'Illustration', photography: 'Photograph', infographic: 'Infographic' } as Record<string, string>)[ctx.style] || 'Image'} for “${t}”`,
+    alt: `${({ illustration: 'Illustration', photography: 'Photograph', infographic: 'Infographic' } as Record<string, string>)[ctx.style] || 'Image'} for “${t}”`,
   };
 });
 

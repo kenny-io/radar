@@ -78,7 +78,7 @@ export function defaultArticle(e: Pick<CalendarEntry, 'id' | 'kw' | 'title' | 'r
     entryId: e.id, generated: false, body: [],
     brief: { angle: e.relevance, words: 1400, outline: [] },
     seo: { title: e.title, meta: '', slug: slugify(e.kw) },
-    img: { style: 'branded', seed: 1, prompt: 'Calm, editorial image about ' + e.kw, alt: '', url: null, urlKey: null },
+    img: { style: 'illustration', seed: 1, prompt: 'Calm, editorial image about ' + e.kw, alt: '', url: null, urlKey: null },
     videos: [], videoMeta: [], sources: [], claims: [], draftedAt: null,
   };
 }

@@ -1,3 +1,4 @@
+import { imageStyle } from '@/lib/imageStyle';
 import { reportFailure, reportTerminalFailure } from '@/server/observability/failures';
 // The publisher: scheduled entry → payload → draft on the platform → publish (02-system.md §7, §12).
 import { canRun } from '../autopilot/guard';
@@ -49,12 +50,13 @@ async function heroImage(b: BizRow, e: CalendarEntry, a: Article): Promise<strin
   if (a.img?.url) return a.img.url;
   const p = b.profile as Profile;
   try {
-    const style = a.img?.style || 'branded', seed = a.img?.seed ?? 1;
-    const { url, placeholder } = await renderImageFile({ bid: b.id, style, brand: { primary: p.brand.primary, secondary: p.brand.secondary }, headline: e.title, name: p.business.name || b.domain, seed, prompt: a.img?.prompt, literal: a.img?.promptBy === 'radar', w: 1200, h: 628, kind: 'hero' });
+    const style = imageStyle(a.img?.style), seed = a.img?.seed ?? 1;
+    const { url, placeholder } = await renderImageFile({ bid: b.id, style, brand: { primary: p.brand.primary, secondary: p.brand.secondary }, headline: e.title, name: p.business.name || b.domain, seed, prompt: a.img?.prompt, literal: a.img?.promptBy === 'radar', modelRequired: !!a.img?.modelRequired, w: 1200, h: 628, kind: 'hero' }, (!a.img?.style || a.img.style === 'branded') && !a.img?.modelRequired ? 'template' : undefined);
     // Keep it on the article so the editor shows the same image that went live: the url with the style and variation it
     // was drawn for (the editor shows a stored cover only when `urlKey` matches). A model style that fell back to the
     // brand template is published as it is, and marked in the same statement so the editor says so afterwards.
-    const withUrl = sql`jsonb_set(jsonb_set(${schema.articles.data}, '{img,url}', ${JSON.stringify(url)}::jsonb, true), '{img,urlKey}', ${JSON.stringify(`${style}:${seed}`)}::jsonb, true)`;
+    const withStyle = sql`jsonb_set(${schema.articles.data}, '{img,style}', ${JSON.stringify(style)}::jsonb, true)`;
+    const withUrl = sql`jsonb_set(jsonb_set(${withStyle}, '{img,url}', ${JSON.stringify(url)}::jsonb, true), '{img,urlKey}', ${JSON.stringify(`${style}:${seed}`)}::jsonb, true)`;
     const data = placeholder ? sql`jsonb_set(${withUrl}, '{img,placeholder}', ${JSON.stringify({ reason: placeholder, at: new Date().toISOString() })}::jsonb, true)` : withUrl;
     await db.update(schema.articles).set({ data, updatedAt: laterV() }).where(eq(schema.articles.entryId, e.id));
     return url;

@@ -65,10 +65,33 @@ describe('custom image input validation', () => {
 });
 
 describe.skipIf(!process.env.DATABASE_URL)('custom social images (database)', () => {
+  it('keeps legacy pack jobs free while allowing new packs to use the image model', async () => {
+    const f = await fixture();
+    const args = { source: f.pack.source, platforms: ['linkedin', 'x'] };
+    const old = await act(social, 'social.generate', f.ctx, { ...args, token: 'legacy-pack', style: 'branded' });
+    expect((await getJob(old.jobId))?.payload).toMatchObject({ style: 'illustration', localIllustration: true });
+    const next = await act(social, 'social.generate', f.ctx, { ...args, token: 'modern-pack', style: 'illustration' });
+    const payload = (await getJob(next.jobId))!.payload;
+    expect(payload.style).toBe('illustration');
+    expect(payload.localIllustration).toBeFalsy();
+    await act(social, 'social.style', f.ctx, { packId: f.id, platform: 'x', style: 'branded' });
+    expect(M.file.mock.calls[0][1]).toBe('template');
+    expect((await getPack(f.biz.id, f.id))?.posts.x).toMatchObject({ style: 'illustration', photo: false });
+  });
+  it('saves a free automatic preference until the owner explicitly switches to model illustrations', async () => {
+    const f = await fixture();
+    const auto = { on: true, freq: 'daily', days: [], platforms: ['linkedin', 'x'], time: '08:00', style: 'branded' };
+    const saved = await act(social, 'social.auto', f.ctx, { auto });
+    expect(saved).toMatchObject({ style: 'illustration', localIllustration: true });
+    await act(social, 'social.auto', f.ctx, { auto: { ...saved, time: '09:00' } });
+    expect((await getBiz(f.biz.id)).socialAuto).toMatchObject({ time: '09:00', style: 'illustration', localIllustration: true });
+    await act(social, 'social.auto', f.ctx, { auto: { ...saved, localIllustration: false } });
+    expect((await getBiz(f.biz.id)).socialAuto).toMatchObject({ style: 'illustration', localIllustration: false });
+  });
   it('sends a selected platform subject with exact dimensions, persists it on reload and reuses it on regeneration', async () => {
     const f = await fixture();
     await act(social, 'social.regenImage', f.ctx, { packId: f.id, platform: 'linkedin', prompt: '  Sobha Sapphire at sunset  ' });
-    expect(M.file.mock.calls[0][0]).toMatchObject({ style: 'branded', prompt: expect.stringContaining('Sobha Sapphire at sunset'), modelRequired: true, w: 1200, h: 628 });
+    expect(M.file.mock.calls[0][0]).toMatchObject({ style: 'illustration', prompt: expect.stringContaining('Sobha Sapphire at sunset'), modelRequired: true, w: 1200, h: 628 });
     expect(M.file.mock.calls[0][0].prompt).toContain('Post summary');
     expect(M.file.mock.calls[0][0].prompt).toContain('Keep this LinkedIn post');
     const pack = (await getPack(f.biz.id, f.id))!;
@@ -124,7 +147,7 @@ describe.skipIf(!process.env.DATABASE_URL)('custom social images (database)', ()
 describe.skipIf(!process.env.DATABASE_URL)('custom Daily Brief visuals (database)', () => {
   it('persists prompt and pending settings, replaces a complete set atomically and keeps edited post text', async () => {
     const f = await fixture();
-    const r = await act(brief, 'brief.visuals', f.ctx, { date: f.day, id: f.item.id, style: 'photography', n: 2, prompt: expect.stringContaining('Sobha Sapphire at sunset') });
+    const r = await act(brief, 'brief.visuals', f.ctx, { date: f.day, id: f.item.id, style: 'photography', n: 2, prompt: 'Sobha Sapphire at sunset' });
     expect((await savedItem(f)).img).toMatchObject({ urls: ['/old-brief.png'], status: 'generating', prompt: expect.stringContaining('Sobha Sapphire at sunset'), pending: { style: 'photography', n: 2 }, jobId: r.jobId });
     let calls = 0;
     M.file.mockImplementation(async req => {

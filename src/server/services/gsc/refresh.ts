@@ -50,7 +50,7 @@ export async function acceptSuggestion(bid: string, id: string): Promise<{ entry
     entryId, generated: true, body,
     brief: { angle: r.json!.angle, outline: r.json!.outline, words: words > 1800 ? 2200 : words > 1100 ? 1400 : 900 },
     seo: { title: s.diff.title ? s.diff.title[1] : crawl?.title || title, meta: s.diff.meta ? s.diff.meta[1] : crawl?.description || '', slug: s.page.split('/').filter(Boolean).pop() || slugify(kw) },
-    img: { style: 'branded', seed: Math.floor(Math.random() * 1e6), prompt: title, alt: title, url: null },
+    img: { style: 'illustration', seed: Math.floor(Math.random() * 1e6), prompt: title, alt: title, url: null },
     videos: [], videoMeta: [], sources: crawl ? [{ title: crawl.title || s.page, url: crawl.url, use: 'The published article this refresh updates' }] : [], claims: [],
     draftedAt: new Date().toISOString(),
   };

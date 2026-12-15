@@ -25,6 +25,8 @@ export interface ScanPayload {
   background?: boolean;
   /** Earlier `brief.scan` jobs for this date (query rotation, `queriesFor`). First scans always search round 0. */
   round?: number;
+  /** Internal, additive refresh of selected sources in an existing brief. */
+  platforms?: BriefPlatform[];
 }
 const WINDOW_MS = 48 * 3600e3;
 
@@ -59,7 +61,12 @@ export async function runScan(ctx: JobCtx<ScanPayload>): Promise<BriefScanResult
   const accts = accountsOf(settings);
   const both = accts.length > 1;
   // Read only where some account drafts (the company alone never reads Reddit, Hacker News or Quora).
-  const plats = enabledInOrder([...new Set(accts.flatMap(a => platsFor(a, settings.platforms)))]);
+  const enabled = enabledInOrder([...new Set(accts.flatMap(a => platsFor(a, settings.platforms)))]);
+  const scope = ctx.payload.platforms;
+  const plats = scope === undefined ? enabled : enabled.filter(p => Array.isArray(scope) && scope.includes(p));
+  if (scope !== undefined && (ctx.payload.mode !== 'again' || background || !existing || date !== bizToday(b) || !plats.length)) {
+    return { mode, added: 0, addedIds: [], since, skipped: !existing ? 'no_day' : date !== bizToday(b) ? 'past' : 'no_slots' };
+  }
   // A background rescan can only add replies, so when no account has a reply slot left on any platform today it stops
   // here: no source is read and no model is called. Manual Scan again, Keep and the morning scan carry on as always.
   if (background && accts.every(a => Object.values(slotsLeft((existing?.items || []) as BriefItem[], a, platsFor(a, plats), 'again')).every(n => n === 0))) return { mode: 'again', added: 0, addedIds: [], since, skipped: 'no_slots' };
@@ -92,7 +99,10 @@ export async function runScan(ctx: JobCtx<ScanPayload>): Promise<BriefScanResult
       step = p; stats[p] = stats[p] || { read: 0 }; await push();
       try {
         const got = await sourceFor(p)({
-          plan, profile, bid, mode, round, sinceMs: Date.now() - WINDOW_MS, newSinceMs: background ? newSinceFor(earlier, p) : undefined,
+          plan, profile, bid, mode, round,
+          discovery: !background && (p === 'x' || p === 'linkedin') && !dayItems.some(i => i.kind === 'reply' && i.plat === p)
+            ? { seen } : undefined,
+          sinceMs: Date.now() - WINDOW_MS, newSinceMs: background ? newSinceFor(earlier, p) : undefined,
           onRead: n => { threadsRead += n; stats[p] = { read: (stats[p]?.read || 0) + n }; push().catch(() => {}); },
           setSub: s => { steps = steps.map(x => (x.k === p ? { ...x, sub: s } : x)); push().catch(() => {}); },
         });
@@ -158,7 +168,7 @@ export async function runScan(ctx: JobCtx<ScanPayload>): Promise<BriefScanResult
   if (ctx.payload.autopilotActivationId && !(await canRun(bid, ctx.payload.autopilotActivationId))) return { mode, skipped: 'past', added: 0 };
   const scannedAt = nowHMIn(b.timezone || 'America/New_York');
   const at = new Date().toISOString();
-  const tk = (c: Candidate) => { const k = threadKey(c); return k ? { tk: k } : {}; };
+  const tk = (c: Candidate) => { const k = threadKey(c); return { ...(k ? { tk: k } : {}), ...(c.postKey ? { postKey: c.postKey } : {}) }; };
   const marks: CandMark[] = scored.map(s => ({ id: s.id, plat: s.plat, ...tk(s), score: s.score, scoreVersion: 2, theme: s.theme, reject: s.reject, at }));
   // Candidates that never reached ranking (pre-filtered) are still "seen" for Scan again.
   for (const c of fresh) if (!marks.find(m => m.id === c.id)) marks.push({ id: c.id, plat: c.plat, ...tk(c), at });

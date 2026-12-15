@@ -4,13 +4,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Article, CalendarEntry, Profile } from '@/lib/types';
 
-const H = vi.hoisted(() => ({ run: vi.fn(), file: vi.fn(), body: vi.fn(), defaultStyle: 'illustration' as 'illustration' | 'branded' }));
+const H = vi.hoisted(() => ({ run: vi.fn(), file: vi.fn(), body: vi.fn() }));
 vi.mock('../../db', () => {
   const rows: any = { where: () => rows, limit: async () => [], then: (resolve: any) => Promise.resolve([]).then(resolve) };
   return { db: { select: () => ({ from: () => rows }) }, schema: { crawlPages: { businessId: 'businessId' }, calendarEntries: {} } };
 });
 vi.mock('../../ai', () => ({ ai: { run: H.run }, profileContext: () => 'BUSINESS PROFILE' }));
-vi.mock('../images', () => ({ renderImageFile: H.file, renderImage: vi.fn(), defaultArticleImageStyle: () => H.defaultStyle, MODEL_STYLES: ['editorial', 'flat', 'render3d', 'handdrawn', 'photography', 'illustration'] }));
+vi.mock('../images', () => ({ renderImageFile: H.file, renderImage: vi.fn(), MODEL_STYLES: ['editorial', 'flat', 'render3d', 'handdrawn', 'photography', 'illustration'] }));
 vi.mock('./bodyImages', () => ({ generateArticleBodyImages: H.body }));
 // This file is about generated covers. Its scripted article has a building as its subject, so without this every draft
 // here would start a search of the business's site for a real picture (draft.realCover.test.ts covers that).
@@ -45,7 +45,7 @@ const ANSWER = {
 let directions: () => Promise<any>;
 let renders = 0;
 beforeEach(() => {
-  H.run.mockReset(); H.file.mockReset(); H.body.mockReset(); H.defaultStyle = 'illustration'; renders = 0;
+  H.run.mockReset(); H.file.mockReset(); H.body.mockReset(); renders = 0;
   vi.spyOn(console, 'error').mockImplementation(() => {}); vi.spyOn(console, 'warn').mockImplementation(() => {});
   directions = async () => ({ json: ANSWER });
   H.run.mockImplementation(async (_task: string, input: any) => {
@@ -104,11 +104,10 @@ describe('a new draft', () => {
     expect(a.bodyImages).toHaveLength(2);
   });
   it('an entry made before image models were available is moved to the illustration style, from the direction as loaded', async () => {
-    expect((await draft()).img.style).toBe('illustration'); // defaultArticle starts as `branded` with the default direction
-    H.defaultStyle = 'branded';
-    const template = await draft();
-    expect(template.img).toMatchObject({ style: 'branded', prompt: COVER, promptBy: 'radar', urlKey: 'branded:1' });
-    expect(H.file.mock.calls.at(-1)![0]).toMatchObject({ style: 'branded', modelRequired: false });
+    expect(defaultArticle(entry).img.style).toBe('illustration');
+    const legacy = await draft({ img: { ...defaultArticle(entry).img, style: 'branded' } });
+    expect(legacy.img).toMatchObject({ style: 'illustration', prompt: COVER, promptBy: 'radar', urlKey: 'illustration:1' });
+    expect(H.file.mock.calls.at(-1)![0]).toMatchObject({ style: 'illustration', modelRequired: false });
   });
 });
 
@@ -229,10 +228,18 @@ describe('rewriting an article that already has a cover', () => {
     const a = await draft(drafted({ alt: 'My own alt', altBy: 'owner' }));
     expect(a.img).toMatchObject({ prompt: COVER, promptBy: 'radar', alt: 'My own alt', altBy: 'owner' });
   });
-  it('a template style takes the new direction text and is not drawn again', async () => {
-    const a = await draft(drafted({ style: 'branded', urlKey: 'branded:1' }));
+  it('keeps existing legacy article files on rewrite and uses local artwork if one is missing', async () => {
+    const old = await draft(drafted({ style: 'branded', urlKey: 'branded:1' }));
     expect(H.file).not.toHaveBeenCalled();
-    expect(a.img).toMatchObject({ style: 'branded', prompt: COVER, promptBy: 'radar', url: '/api/files/biz/hero/old.png', urlKey: 'branded:1' });
+    expect(old.img).toMatchObject({ style: 'illustration', url: '/api/files/biz/hero/old.png', urlKey: 'illustration:1' });
+    const missing = await draft(drafted({ style: 'branded', urlKey: null, url: null }));
+    expect(H.file).toHaveBeenCalledWith(expect.objectContaining({ style: 'illustration', modelRequired: false }), 'template');
+    expect(missing.img).toMatchObject({ style: 'illustration', urlKey: 'illustration:1' });
+  });
+  it('a template style takes the new direction text and is not drawn again', async () => {
+    const a = await draft(drafted({ style: 'infographic', urlKey: 'infographic:1' }));
+    expect(H.file).not.toHaveBeenCalled();
+    expect(a.img).toMatchObject({ style: 'infographic', prompt: COVER, promptBy: 'radar', url: '/api/files/biz/hero/old.png', urlKey: 'infographic:1' });
   });
   it('a cover whose style or variation no longer matches is drawn again, and may fall back like a first cover', async () => {
     const a = await draft(drafted({ prompt: COVER, promptBy: 'radar', urlKey: 'photography:1' }));

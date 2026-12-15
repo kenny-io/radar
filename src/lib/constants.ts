@@ -111,7 +111,7 @@ export const PLAT: { k: Platform; l: string; d: string; ratio: number }[] = [
   { k: 'quora', l: 'Quora', d: 'Written as a helpful answer', ratio: 1.91 },
 ];
 export const plat = (k: string) => PLAT.find(p => p.k === k)!;
-export const STYLES = [{ k: 'photography', l: 'Photography' }, { k: 'illustration', l: 'Illustration' }, { k: 'branded', l: 'Branded graphic' }, { k: 'infographic', l: 'Infographic' }, { k: 'custom', l: 'Custom direction' }] as const;
+export const STYLES = [{ k: 'photography', l: 'Photography' }, { k: 'illustration', l: 'Illustration' }, { k: 'infographic', l: 'Infographic' }, { k: 'custom', l: 'Custom direction' }] as const;
 export const IMG_SIZES: Record<string, [number, number]> = { hero: [1200, 628], instagram: [1080, 1350], tiktok: [1080, 1920], youtube: [1280, 720], linkedin: [1200, 628], facebook: [1200, 628], quora: [1200, 628], x: [1200, 675], reddit: [1200, 900] };
 
 /* ── Daily Brief ── */

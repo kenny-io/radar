@@ -1,4 +1,5 @@
 // Actions for the Article workspace (01-screens.md §6, 02-system.md §7, CONTRACTS.md content area).
+import { imageStyle } from '@/lib/imageStyle';
 import { z } from 'zod';
 import { and, eq, notInArray } from 'drizzle-orm';
 import { action, manualGeneration, type ActionMap } from './define';
@@ -111,6 +112,11 @@ export const actions: ActionMap = {
     const { e, a, row } = await load(ctx.bid, entryId);
     if (['published', 'publishing', 'pr_open'].includes(row.status)) throw new RadarError('This article is locked while it’s queued or published.');
     if (patch.img) await checkMedia(ctx.bid, entryId);
+    // Old tabs can echo their saved title-card style on unrelated edits. Keep the stored picture and any newer choice.
+    if (patch.img?.style === 'branded') {
+      const { style: _retired, ...img } = patch.img;
+      patch = { ...patch, img };
+    }
     const next: Article = { ...a, ...(patch.body ? { body: patch.body as any } : {}), brief: { ...a.brief, ...(patch.brief || {}) }, seo: { ...a.seo, ...(patch.seo || {}) }, img: patchedCover(a.img, patch.img, e.kw), ...(patch.videos ? { videos: patch.videos } : {}) };
     if (patch.seo?.slug != null) next.seo.slug = patch.seo.slug.toLowerCase().replace(/[^a-z0-9-]/g, '-');
     // A new style needs a new hero render (template styles are instant; photo styles use the image model when configured).
@@ -145,7 +151,7 @@ export const actions: ActionMap = {
   'article.regenerateImage': action({ input: z.object({ entryId: z.string(), prompt: z.string().trim().min(1, 'Describe the image you want.').max(1000).optional() }), run: async (ctx, { entryId, prompt }) => {
     await checkMedia(ctx.bid, entryId); // role, tenant, locks and active work, before any provider time is spent
     const { e, a } = await load(ctx.bid, entryId);
-    let img: Article['img'] = { ...a.img, seed: (a.img.seed || 1) + 1 };
+    let img: Article['img'] = { ...a.img, style: imageStyle(a.img.style), seed: (a.img.seed || 1) + 1 };
     let directions: ArticleImageDirections | undefined;
     const modelStyle = MODEL_STYLES.includes(img.style);
     const owners = coverDirectionIsOwners(a.img, e.kw);
@@ -173,7 +179,7 @@ export const actions: ActionMap = {
       return {
         ...latest,
         img: {
-          ...withoutPlaceholder(latest.img), url: img.url, urlKey: img.urlKey, seed: img.seed, prompt: img.prompt, modelRequired: img.modelRequired,
+          ...withoutPlaceholder(latest.img), style: img.style, url: img.url, urlKey: img.urlKey, seed: img.seed, prompt: img.prompt, modelRequired: img.modelRequired,
           ...(img.promptBy ? { promptBy: img.promptBy } : {}),
           ...((directions || neutralAlt !== undefined) && latest.img.altBy !== 'owner' ? { alt: img.alt } : {}),
           ...(img.placeholder ? { placeholder: img.placeholder } : {}),

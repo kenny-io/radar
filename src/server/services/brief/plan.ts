@@ -6,6 +6,8 @@ import { lcf, listL } from '@/lib/format';
 export interface Candidate {
   /** Stable source id, e.g. "reddit:t3_abc123" */
   id: string;
+  /** Native post identity shared by different search links. */
+  postKey?: string;
   plat: BriefPlatform;
   /** r/freelance · @handle · "Name · Headline" · Ask HN */
   where: string;
@@ -138,8 +140,8 @@ export function threadKey(t: { plat?: string; title: string }): string | null {
 }
 
 /** What the day has already seen: thread ids, and thread keys from earlier scans' candidates and today's replies. */
-export function seenOf(cands: { id: string; tk?: string }[], items: { kind: string; plat?: string; title: string }[]) {
-  return { ids: new Set(cands.map(c => c.id)), keys: new Set([...cands.map(c => c.tk), ...items.filter(i => i.kind === 'reply').map(threadKey)].filter(Boolean) as string[]) };
+export function seenOf(cands: { id: string; tk?: string; postKey?: string }[], items: { kind: string; plat?: string; title: string }[]) {
+  return { ids: new Set(cands.flatMap(c => c.postKey ? [c.id, c.postKey] : [c.id])), keys: new Set([...cands.map(c => c.tk), ...items.filter(i => i.kind === 'reply').map(threadKey)].filter(Boolean) as string[]) };
 }
 
 /** New candidates, one per thread: never a thread the day has seen (by id or thread key), and of two new threads with the
@@ -147,13 +149,16 @@ export function seenOf(cands: { id: string; tk?: string }[], items: { kind: stri
 export function uniqueCands(cs: Candidate[], seen: ReturnType<typeof seenOf>, retry?: ReadonlyMap<string, string | undefined>): Candidate[] {
   const out = new Map<string, Candidate>();
   const retried = new Set<string>();
+  const posts = new Set<string>();
   const newer = (a: Candidate, b: Candidate) => Date.parse(a.postedAt || '') > Date.parse(b.postedAt || '');
   for (const c of cs) {
     const tk = threadKey(c);
     // A one-time retry exempts only that ID and its own previous title, never another ID using the same title.
     const retrying = c.engagementKnown === false && retry?.has(c.id) && !retried.has(c.id);
     if (seen.ids.has(c.id) && !retrying) continue;
+    if (c.postKey && (posts.has(c.postKey) || (seen.ids.has(c.postKey) && !retrying))) continue;
     if (tk && seen.keys.has(tk) && (!retrying || retry?.get(c.id) !== tk)) continue;
+    if (c.postKey) posts.add(c.postKey);
     if (retrying) retried.add(c.id);
     const k = tk || 'id:' + c.id; const cur = out.get(k);
     if (!cur || (cur.id !== c.id && (c.engN > cur.engN || (c.engN === cur.engN && newer(c, cur))))) out.set(k, c);

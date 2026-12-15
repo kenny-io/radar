@@ -253,6 +253,15 @@ describe('when the one generation fails', () => {
 });
 
 describe('unchanged paths', () => {
+  it.each([{ auto: false }, { auto: true }])('keeps a normalized local illustration job free when a model is configured (auto=$auto)', async ({ auto }) => {
+    const { gen } = await boot(); mockFetch(answers);
+    await gen.createPack('biz-1', input(['linkedin', 'x'], { style: 'illustration', localIllustration: true, auto }));
+    expect(generations()).toHaveLength(0);
+    const pack = lastPack();
+    expect(pack).toMatchObject({ style: 'illustration', localIllustration: true });
+    expect(pack.posts.x).toMatchObject({ style: 'illustration', photo: false, seed: pack.posts.linkedin.seed });
+    expect((await Promise.all([0, 1].map(decoded))).map(f => f.size)).toEqual([[1200, 628], [1200, 675]]);
+  });
   it('template styles and dev stubs ask no image model', async () => {
     const a = await boot(); mockFetch(answers);
     await a.gen.createPack('biz-1', input(['linkedin', 'x', 'reddit'], { style: 'branded' }));
@@ -261,7 +270,9 @@ describe('unchanged paths', () => {
     expect(generations()).toHaveLength(0);
     expect(H.rows).toHaveLength(0);
     expect((await Promise.all(H.stored.map((_f, i) => decoded(i)))).map(f => f.size)).toEqual([[1200, 628], [1200, 675], [1200, 900], [1200, 628], [1200, 675], [1200, 900]]);
-    expect(H.packs[0].posts.x.photo).toBe(false);
+    expect(H.packs[0].posts.x).toMatchObject({ style: 'illustration', photo: false, seed: H.packs[0].posts.linkedin.seed });
+    expect(H.packs[0].style).toBe('illustration');
+    expect(H.packs[1].posts.x).toMatchObject({ style: 'illustration', photo: false });
   });
   it('regenerating one platform (and publish-time rendering) makes its own generation at that platform\'s size with today\'s prompt', async () => {
     const { gen } = await boot(); mockFetch(answers);

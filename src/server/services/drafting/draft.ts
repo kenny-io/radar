@@ -2,12 +2,13 @@
 // the article with the writing model, map every statistic to a source, never invent statistics, read the finished text
 // for what its pictures should show, look for a real picture of the article's subject on the business's own site, then
 // render the hero (when no real picture is the cover) and the body images.
+import { imageStyle } from '@/lib/imageStyle';
 import { RadarError } from '@/server/errors';
 import { z } from 'zod';
 import { and, eq, inArray } from 'drizzle-orm';
 import { db, schema } from '../../db';
 import { ai, profileContext } from '../../ai';
-import { renderImageFile, defaultArticleImageStyle, MODEL_STYLES } from '../images';
+import { renderImageFile, MODEL_STYLES } from '../images';
 import { normKw, topQueries } from '../gsc/metrics';
 import { fmtN, slugify } from '@/lib/format';
 import { blockText, defaultArticle, extractClaims, normNum, parseBlocks, splitStream, statNumbers } from '@/features/article/blocks';
@@ -163,8 +164,8 @@ export async function draftArticle(ctx: JobCtx<DraftPayload>, e: CalendarEntry, 
       const m = await ai.run('writing', {
         purpose: 'article.meta', schema: MetaOut, schemaName: 'meta', maxTokens: 500, temperature: 0.3, instructions: { surface: 'article' },
         system: 'You are Radar, an SEO editor. Write a search title (max 60 characters, include the keyword), a meta description (max 155 characters, specific, no clickbait, no numbers that aren’t in the article) and image alt text (one plain sentence describing a hero image for the article).',
-        prompt: `${profileContext(profile)}\n\nArticle title: ${e.title}\nKeyword: ${e.kw}\nImage style: ${a.img.style}; direction: ${a.img.prompt}\nIntro: ${blockText(body[0] || ['p', ''])}`,
-        stubContext: { e, profile, style: a.img.style },
+        prompt: `${profileContext(profile)}\n\nArticle title: ${e.title}\nKeyword: ${e.kw}\nImage style: ${imageStyle(a.img.style)}; direction: ${a.img.prompt}\nIntro: ${blockText(body[0] || ['p', ''])}`,
+        stubContext: { e, profile, style: imageStyle(a.img.style) },
       }, { businessId: bid });
       const j = m.json!;
       if (!keepSeo) seo = { title: fit(j.seoTitle || e.title, 60), meta: fit(j.meta, 155), slug: a.seo.slug && a.seo.slug !== slugify(e.kw) ? a.seo.slug : slugify(e.kw) };
@@ -176,18 +177,19 @@ export async function draftArticle(ctx: JobCtx<DraftPayload>, e: CalendarEntry, 
   if (!seo.slug) seo.slug = slugify(e.kw);
 
   // Hero image (1200×628) in the article's style.
-  let img: Article['img'] = { ...a.img, alt };
-  // Entries created before AI images were available kept the template default; upgrade it on the first real draft
-  // unless the user picked a style themselves (the default direction text is untouched).
-  if (img.style === 'branded' && !(a.body || []).length && /^Calm, editorial image about /.test(img.prompt || '') && await defaultArticleImageStyle(bid) === 'illustration') img.style = 'illustration';
+  let img: Article['img'] = { ...a.img, alt, style: imageStyle(a.img.style) };
   const key = `${img.style}:${img.seed}`;
-  const hadCover = !!a.img.url && a.img.urlKey === key;
+  const hadCover = !!a.img.url && a.img.urlKey === `${a.img.style}:${img.seed}`;
+  if (hadCover) img.urlKey = key; // Keep a matching picture visible when its legacy style key is normalized.
   const owners = coverDirectionIsOwners(a.img, e.kw);
   const modelStyle = MODEL_STYLES.includes(img.style);
   // Take Radar's new direction when there is no usable cover, the cover is a placeholder, or it predates contextual directions.
   const adopt = !owners && (!hadCover || !!a.img.placeholder || a.img.promptBy !== 'radar');
   const next: Partial<Article['img']> = adopt ? { prompt: dir.cover.prompt, promptBy: 'radar', ...(a.img.altBy !== 'owner' && (a.generated || !a.img.alt) ? { alt: dir.cover.alt } : {}) } : {};
-  const render = !hadCover || (adopt && modelStyle);
+  // An unrelated rewrite of an old article must not quietly buy a cover. Reuse its file or
+  // use the built-in illustration when missing. First drafts and explicit model requests stay unchanged.
+  const localIllustration = a.img.style === 'branded' && a.generated && !img.modelRequired;
+  const render = !hadCover || (adopt && modelStyle && !localIllustration);
   const strict = !!img.modelRequired || hadCover; // an existing picture is never replaced by a template
 
   // A real picture of the subject, from the business's own site, is the cover when Radar is sure of one. A real cover
@@ -220,7 +222,7 @@ export async function draftArticle(ctx: JobCtx<DraftPayload>, e: CalendarEntry, 
   if (real) { /* the cover is a real picture: no image is generated */ }
   else if (render) {
     try {
-      img = withCover({ ...img, ...next }, await renderImageFile({ bid, style: img.style, brand: profile.brand, headline: e.title, name, seed: img.seed, prompt: next.prompt ?? img.prompt, literal: (next.promptBy ?? img.promptBy) === 'radar', modelRequired: strict, w: 1200, h: 628, kind: 'hero' }));
+      img = withCover({ ...img, ...next }, await renderImageFile({ bid, style: img.style, brand: profile.brand, headline: e.title, name, seed: img.seed, prompt: next.prompt ?? img.prompt, literal: (next.promptBy ?? img.promptBy) === 'radar', modelRequired: strict, w: 1200, h: 628, kind: 'hero' }, localIllustration ? 'template' : undefined));
     } catch (err: any) {
       console.error('[draft] image failed', err?.message);
       if (hadCover) { /* keep the cover and its direction exactly as they were; the next rewrite tries again */ }

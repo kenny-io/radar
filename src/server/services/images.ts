@@ -1,4 +1,4 @@
-// Image generation (02-system.md §7 Images). Server renders brand templates ("Branded graphic", "Infographic") with
+// Image generation (02-system.md §7 Images). Server renders built-in illustrations and infographics with
 // @napi-rs/canvas; "Photography" / "Illustration" use an image model when configured: OpenRouter (if OPENROUTER_API_KEY),
 // then the OpenAI Images API, then xAI. Exact sizes per use (cover-cropped).
 // Without an image model configured, Photography/Illustration fall back to the brand template (DIVERGENCES), and the
@@ -60,13 +60,11 @@ export function imageModelConfigured(bid?: string) {
   if (bid === undefined) return managed;
   return managed || env.devStubs ? Promise.resolve(managed) : getBusinessByok(bid).then(Boolean);
 }
-/** New articles get a real brand-colored illustration when an image model is available, else the branded graphic. */
-type DefaultStyle = 'illustration' | 'branded';
-export function defaultArticleImageStyle(): DefaultStyle;
-export function defaultArticleImageStyle(bid: string): Promise<DefaultStyle>;
+/** Illustration has a text-free built-in fallback. Provider availability only matters at render time. */
+export function defaultArticleImageStyle(): 'illustration';
+export function defaultArticleImageStyle(bid: string): Promise<'illustration'>;
 export function defaultArticleImageStyle(bid?: string) {
-  const style = (enabled: boolean): DefaultStyle => enabled ? 'illustration' : 'branded';
-  return bid === undefined ? style(imageModelConfigured()) : imageModelConfigured(bid).then(style);
+  return bid === undefined ? 'illustration' : Promise.resolve('illustration' as const);
 }
 
 /** Image providers in order; one that fails on its account (no credit, bad key) is skipped for 10 minutes. */
@@ -264,6 +262,11 @@ export interface RenderedImage { url: string; bytes: number; type: string;
  *  file is cut from the shared image, or is the brand template. An explicit custom request (`modelRequired`) ignores it.
  *  `placeholder` is set only when no `from` was given, the style is a model style, and the template was stored. */
 export async function renderImageFile(r: ImageReq, from?: ImageSource): Promise<RenderedImage> {
+  if (r.style === 'branded') {
+    // Honor the original cost of legacy template jobs. Explicit generation stays strict.
+    if (!r.strict && !r.modelRequired && !from) from = 'template';
+    r = { ...r, style: 'illustration' };
+  }
   let operation = 'image.render';
   try {
     let png: Buffer; let placeholder: ImageIssueReason | undefined;

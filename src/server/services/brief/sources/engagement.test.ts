@@ -25,7 +25,7 @@ beforeEach(() => { H.fetch.mockReset(); H.run.mockReset(); });
 
 describe('source engagement evidence', () => {
   it('preserves the customer-funded search route and distinguishes absent counts from measured zero', async () => {
-    const threads = [null, 0, 12].map((engagementCount, i) => ({ url: 'https://www.linkedin.com/posts/' + i, title: 'A post', engagementCount }));
+    const threads = [null, 0, 12].map((engagementCount, i) => ({ url: 'https://www.linkedin.com/posts/author_activity-' + ((BigInt(Date.now() - 5000) << 22n) + BigInt(i)), title: 'A post', engagementCount }));
     H.run.mockResolvedValue({ citations: threads, json: { threads } });
     expect(await searchSource('linkedin')(ctx())).toMatchObject([missing, zero, { engagementKnown: true, engN: 12, eng: '12 comments' }]);
     expect(H.fetch).not.toHaveBeenCalled();

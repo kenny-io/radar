@@ -1,12 +1,14 @@
 import { reportFailure, type FailureContext } from '@/server/observability/failures';
 import type { Profile } from '@/lib/types';
 import type { ScanMode } from '@/features/brief/model';
-import type { Candidate, Plan } from '../plan';
+import type { Candidate, Plan, seenOf } from '../plan';
 
 export interface SourceCtx {
   plan: Plan; profile: Profile; bid: string; mode: ScanMode;
   /** Scan round of the day (0 = the first scan): sources pick their queries with `queriesFor(plan.queries, n, round)`. */
   round?: number;
+  /** Foreground scans of a platform with no replies yet may use one secondary search. */
+  discovery?: { seen: ReturnType<typeof seenOf> };
   /** Only collect threads posted after this (epoch ms) — about 48h back. */
   sinceMs: number;
   /** Background rescans: only threads posted after the previous scan (real-time sources). Only the X API source uses it:

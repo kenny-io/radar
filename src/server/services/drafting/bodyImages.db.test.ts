@@ -6,7 +6,7 @@ const M = vi.hoisted(() => {
 });
 // M.render answers every image request: a URL, or a whole file result when a test needs the placeholder mark.
 vi.mock('../images', () => {
-  const file = async (req: any) => { const out = await M.render(req); return typeof out === 'string' ? { url: out, bytes: 1, type: 'image/png' } : out; };
+  const file = async (req: any, source?: unknown) => { const out = await M.render(req, source); return typeof out === 'string' ? { url: out, bytes: 1, type: 'image/png' } : out; };
   return { renderImage: async (req: any) => (await file(req)).url, renderImageFile: file, defaultArticleImageStyle: () => 'branded', MODEL_STYLES: ['editorial', 'flat', 'render3d', 'handdrawn', 'photography', 'illustration'] };
 });
 vi.mock('next/headers', async () => (await import('@/server/testing/jar')).headersMock(() => M.jar));
@@ -111,7 +111,7 @@ describe.skipIf(!process.env.DATABASE_URL)('article body images (database)', () 
     const requests = M.render.mock.calls.map(c => c[0]);
     expect(requests).toHaveLength(2);
     for (const [i, r] of requests.entries()) {
-      expect(r).toMatchObject({ kind: 'article-body', modelRequired: true, literal: true, style: 'branded' });
+      expect(r).toMatchObject({ kind: 'article-body', modelRequired: true, literal: true, style: 'illustration' });
       // The cover direction on this older article was typed by a person, so it still guides the body images.
       expect(r.prompt).toBe(`${saved.imageDirections!.sections[i].prompt} Overall look the owner asked for: Custom cover`);
     }
@@ -172,8 +172,8 @@ describe.skipIf(!process.env.DATABASE_URL)('article body images (database)', () 
     expect(saved.body).not.toEqual(f.a.body); expect(saved.body.length).toBeGreaterThan(3);
     expect(saved.bodyImages).toEqual([]);
     expect(saved.bodyImagesIssue).toEqual({ reason: 'failed', at: saved.bodyImagesGeneratedAt });
-    // The cover the owner already had is untouched, and no template was written anywhere.
-    expect(saved.img).toEqual({ ...f.a.img, promptBy: 'owner' });
+    // Keep the owner's picture under its normalized key without rendering a new cover.
+    expect(saved.img).toEqual({ ...f.a.img, style: 'illustration', urlKey: 'illustration:1', promptBy: 'owner' });
     expect(M.render.mock.calls.every(c => c[0].kind === 'article-body' && c[0].modelRequired === true)).toBe(true);
   }, 15_000);
   it('a stub-mode draft (no image model) completes with no body images and says image generation is unavailable', async () => {
@@ -181,16 +181,16 @@ describe.skipIf(!process.env.DATABASE_URL)('article body images (database)', () 
     // What the real image service does without a model: a strict request is refused, a cover falls back to the template.
     M.render.mockImplementation(async req => {
       if (req.modelRequired) throw Object.assign(new Error('Image generation is unavailable right now. Please contact support to enable it.'), { code: 'image_unavailable', status: 503 });
-      return `/api/files/${req.bid}/${req.kind}/template.png`;
+      return { url: `/api/files/${req.bid}/${req.kind}/template.png`, bytes: 1, type: 'image/png', placeholder: 'unavailable' };
     });
     await runDefined(await startDraft(f.biz.id, f.id, 'user'));
     const saved = await article(f.id);
     expect((await entry(f.id)).status).toBe('review');
     expect(saved.bodyImages).toEqual([]);
     expect(saved.bodyImagesIssue).toMatchObject({ reason: 'unavailable' });
-    // The default style offline is the branded title card, which is the owner's style and not a placeholder.
-    expect(saved.img).toMatchObject({ style: 'branded', url: `/api/files/${f.biz.id}/hero/template.png`, urlKey: 'branded:1', promptBy: 'radar', prompt: saved.imageDirections!.cover.prompt });
-    expect('placeholder' in saved.img).toBe(false);
+    // Keep the offline illustration visible and tell the owner it can be regenerated.
+    expect(saved.img).toMatchObject({ style: 'illustration', url: `/api/files/${f.biz.id}/hero/template.png`, urlKey: 'illustration:1', promptBy: 'radar', prompt: saved.imageDirections!.cover.prompt });
+    expect(saved.img.placeholder).toMatchObject({ reason: 'unavailable' });
   }, 15_000);
   it('rewriting an article never downgrades a missing custom cover to a template on generation failure', async () => {
     const f = await fixture();
@@ -247,9 +247,9 @@ describe.skipIf(!process.env.DATABASE_URL)('article body images (database)', () 
     const f = await fixture();
     const input = actions['article.regenerateImage'].input!.parse({ entryId: f.id, prompt: '  Sobha Sapphire at sunset  ' });
     await actions['article.regenerateImage'].run(f.ctx, input);
-    expect(M.render.mock.calls[0][0]).toMatchObject({ prompt: 'Sobha Sapphire at sunset', modelRequired: true, style: 'branded', w: 1200, h: 628 });
+    expect(M.render.mock.calls[0][0]).toMatchObject({ prompt: 'Sobha Sapphire at sunset', modelRequired: true, style: 'illustration', w: 1200, h: 628 });
     const saved = await article(f.id);
-    expect(saved.img).toMatchObject({ prompt: 'Sobha Sapphire at sunset', promptBy: 'owner', modelRequired: true, seed: 2, urlKey: 'branded:2' });
+    expect(saved.img).toMatchObject({ prompt: 'Sobha Sapphire at sunset', promptBy: 'owner', modelRequired: true, seed: 2, urlKey: 'illustration:2', style: 'illustration' });
     expect(M.render.mock.calls[0][0].literal).toBe(false);
     expect(M.directions).toEqual([]);
     expect(saved.body).toEqual(f.a.body); expect(saved.bodyImages).toEqual(f.a.bodyImages);
@@ -341,20 +341,21 @@ describe.skipIf(!process.env.DATABASE_URL)('article body images (database)', () 
     await runDefined(await startDraft(f.biz.id, f.id, 'user'));
     expect((await article(f.id)).img.promptBy).toBe('radar');
   }, 15_000);
-  it.each([['a model style', 'illustration' as const], ['a template style', 'branded' as const]])('Generate from prompt on the unedited creation default of an older drafted article in %s gives it Radar’s contextual direction', async (_name, style) => {
+  it.each([['a model style', 'illustration' as const], ['a retired style', 'branded' as const], ['a template style', 'infographic' as const]])('Generate from prompt on the unedited creation default of an older drafted article in %s gives it Radar’s contextual direction', async (_name, style) => {
     const f = await fixture({ img: { style, prompt: 'Calm, editorial image about docs updates', urlKey: `${style}:1` } });
     await actions['article.regenerateImage'].run(f.ctx, { entryId: f.id, prompt: 'Calm, editorial image about docs updates' });
     const saved = await article(f.id);
     expect(M.directions).toEqual(['Keep docs current']);
     expect(saved.imageDirections).toMatchObject({ source: 'ai' });
-    expect(saved.img).toMatchObject({ style, seed: 2, urlKey: `${style}:2`, prompt: saved.imageDirections!.cover.prompt, promptBy: 'radar', alt: saved.imageDirections!.cover.alt });
+    const active = style === 'branded' ? 'illustration' : style;
+    expect(saved.img).toMatchObject({ style: active, seed: 2, urlKey: `${active}:2`, prompt: saved.imageDirections!.cover.prompt, promptBy: 'radar', alt: saved.imageDirections!.cover.alt });
     expect(saved.img.prompt).toContain('Keep docs current');
     expect(saved.img.modelRequired).toBeUndefined();
     // The person asked for a generated picture: the model is required for this request, whatever the style.
-    expect(M.render.mock.calls[0][0]).toMatchObject({ style, prompt: saved.img.prompt, literal: true, modelRequired: true });
+    expect(M.render.mock.calls[0][0]).toMatchObject({ style: active, prompt: saved.img.prompt, literal: true, modelRequired: true });
     // Plain Regenerate afterwards is as before: a template style draws a new template and asks no model.
     await actions['article.regenerateImage'].run(f.ctx, { entryId: f.id });
-    expect(M.render.mock.calls[1][0]).toMatchObject({ style, seed: 3, modelRequired: style === 'illustration', literal: true });
+    expect(M.render.mock.calls[1][0]).toMatchObject({ style: active, seed: 3, modelRequired: active === 'illustration', literal: true });
   });
   it('Generate from prompt on the unedited default before the first draft marks nothing, and the draft then adopts Radar’s direction', async () => {
     const f = await fixture({ generated: false, img: { prompt: 'Calm, editorial image about docs updates' } });
@@ -362,7 +363,7 @@ describe.skipIf(!process.env.DATABASE_URL)('article body images (database)', () 
     let saved = await article(f.id);
     expect(M.directions).toEqual([]); // nothing is drafted, so there is no text to read
     expect(M.render.mock.calls[0][0]).toMatchObject({ prompt: 'Calm, editorial image about docs updates', literal: false, modelRequired: true, seed: 2 });
-    expect(saved.img).toEqual({ ...f.a.img, seed: 2, urlKey: 'branded:2', url: saved.img.url });
+    expect(saved.img).toEqual({ ...f.a.img, style: 'illustration', seed: 2, urlKey: 'illustration:2', url: saved.img.url });
     expect('promptBy' in saved.img).toBe(false); expect('modelRequired' in saved.img).toBe(false);
     await runDefined(await startDraft(f.biz.id, f.id, 'user'));
     saved = await article(f.id);
@@ -387,11 +388,11 @@ describe.skipIf(!process.env.DATABASE_URL)('article body images (database)', () 
     expect(saved.imageDirections).toBeUndefined();
   });
   it('Regenerate on a template style draws a new template variation from the title and runs no direction step', async () => {
-    const f = await fixture({ img: { prompt: 'Calm, editorial image about docs updates' } });
+    const f = await fixture({ img: { prompt: 'Calm, editorial image about docs updates', style: 'infographic', urlKey: 'infographic:1' } });
     await actions['article.regenerateImage'].run(f.ctx, { entryId: f.id });
     expect(M.directions).toEqual([]);
-    expect(M.render.mock.calls[0][0]).toMatchObject({ style: 'branded', seed: 2, modelRequired: false, literal: false, prompt: 'Calm, editorial image about docs updates' });
-    expect((await article(f.id)).img).toEqual({ ...f.a.img, seed: 2, urlKey: 'branded:2', url: `/api/files/${f.biz.id}/hero/1.png` });
+    expect(M.render.mock.calls[0][0]).toMatchObject({ style: 'infographic', seed: 2, modelRequired: false, literal: false, prompt: 'Calm, editorial image about docs updates' });
+    expect((await article(f.id)).img).toEqual({ ...f.a.img, seed: 2, urlKey: 'infographic:2', url: `/api/files/${f.biz.id}/hero/1.png` });
   });
   it('Regenerate on a model style never answers with the template: the error is shown and the whole article is kept', async () => {
     const f = await fixture({ img: older });
@@ -499,7 +500,7 @@ describe.skipIf(!process.env.DATABASE_URL)('article body images (database)', () 
     await actions['article.save'].run(untouched.ctx, { entryId: untouched.id, patch: { img: { style: 'branded', prompt: DEFAULT, alt: 'Cover alt' } } });
     expect(await article(untouched.id)).toEqual(untouched.a);
   });
-  it('choosing a model style with no usable image model stores the title card and marks it; choosing a template clears the mark', async () => {
+  it('a missing model stores a placeholder illustration until the owner switches to an infographic', async () => {
     const f = await fixture({ img: { prompt: 'The exterior of a gated community', promptBy: 'radar' } });
     M.render.mockImplementation(async req => ({ url: `/api/files/${req.bid}/hero/${req.style}.png`, bytes: 1, type: 'image/png', ...(req.style === 'illustration' ? { placeholder: 'unavailable' } : {}) }));
     await actions['article.save'].run(f.ctx, { entryId: f.id, patch: { img: { style: 'illustration' } } });
@@ -511,8 +512,12 @@ describe.skipIf(!process.env.DATABASE_URL)('article body images (database)', () 
     await actions['article.save'].run(f.ctx, { entryId: f.id, patch: { seo: { meta: 'Another description' } } });
     expect((await article(f.id)).img.placeholder).toEqual(saved.img.placeholder);
     await actions['article.save'].run(f.ctx, { entryId: f.id, patch: { img: { style: 'branded' } } });
+    // A stale client cannot put back the retired style or spend another render.
+    expect((await article(f.id)).img).toEqual(saved.img);
+    expect(M.render).toHaveBeenCalledTimes(1);
+    await actions['article.save'].run(f.ctx, { entryId: f.id, patch: { img: { style: 'infographic' } } });
     saved = await article(f.id);
-    expect(saved.img).toMatchObject({ style: 'branded', url: `/api/files/${f.biz.id}/hero/branded.png`, urlKey: 'branded:1' });
+    expect(saved.img).toMatchObject({ style: 'infographic', url: `/api/files/${f.biz.id}/hero/infographic.png`, urlKey: 'infographic:1' });
     expect('placeholder' in saved.img).toBe(false);
   });
   it('a successful Regenerate clears the placeholder mark', async () => {
@@ -538,7 +543,14 @@ describe.skipIf(!process.env.DATABASE_URL)('article body images (database)', () 
     expect(M.render).not.toHaveBeenCalled();
     expect(await article(f.id)).toEqual(flagged);
   });
-  it('a cover drawn at publish time that falls back to the title card is marked on the article in the same write', async () => {
+  it('fills a missing legacy cover at publish time with a local illustration and matching key', async () => {
+    const f = await fixture({ img: { style: 'branded', url: null, urlKey: null } });
+    const payload = await buildPayload(f.biz, entryFromRow(f.entry), f.a);
+    expect(M.render).toHaveBeenCalledWith(expect.objectContaining({ style: 'illustration', kind: 'hero', modelRequired: false }), 'template');
+    expect(payload.image!.url).toContain('/hero/1.png');
+    expect((await article(f.id)).img).toMatchObject({ style: 'illustration', urlKey: 'illustration:1', url: `/api/files/${f.biz.id}/hero/1.png` });
+  });
+  it('a cover drawn at publish time that falls back to an illustration is marked on the article in the same write', async () => {
     const f = await fixture({ img: { ...older, promptBy: 'radar', url: null, urlKey: null } });
     M.render.mockImplementation(async req => ({ url: `/api/files/${req.bid}/hero/late.png`, bytes: 1, type: 'image/png', placeholder: 'failed' }));
     const payload = await buildPayload(f.biz, entryFromRow(f.entry), f.a);
@@ -607,7 +619,7 @@ describe.skipIf(!process.env.DATABASE_URL)('article body images (database)', () 
       return `/api/files/${req.bid}/hero/${req.style}-${req.seed}.png`;
     });
     await expect(actions['article.save'].run(f.ctx, { entryId: f.id, patch: { img: { style: 'photography' } } })).rejects.toMatchObject({ code: 'article_changed' });
-    expect((await article(f.id)).img).toMatchObject({ style: 'branded', seed: 2, prompt: 'Latest custom subject', modelRequired: true, urlKey: 'branded:2' });
+    expect((await article(f.id)).img).toMatchObject({ style: 'illustration', seed: 2, prompt: 'Latest custom subject', modelRequired: true, urlKey: 'illustration:2' });
   });
   it('serializes approval, draft admission and manual/cron publishing against active body jobs', async () => {
     const f = await fixture();

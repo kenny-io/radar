@@ -1,6 +1,7 @@
 // Actions for Social Marketing (01-screens §7, 02-system §8): generate, edit and track copies of packs stored in the library.
 // Posting to connected X / LinkedIn accounts lives in ./socialPublish (behind RADAR_SOCIAL_PUBLISHING); here it only adds
 // the edit lock near a post's send time and the image meta the posting checks use.
+import { autoImageStyle, imageStyle } from '@/lib/imageStyle';
 import { z } from 'zod';
 import { VIDEO_STYLE_IDS, legacyVideoStyle } from '@/lib/videoStyles';
 import { and, eq, ne } from 'drizzle-orm';
@@ -57,9 +58,9 @@ async function changeImage(ctx: ActCtx, i: { packId: string; platform: Platform;
     return { ...p, posts: { ...p.posts, [i.platform]: { ...q, imageRequest: request, ...(i.prompt !== undefined ? { imagePrompt: i.prompt } : {}) } } };
   }).catch(e => { if (e?.notFound) throw notFound('Pack'); throw e; });
   const contextHash = regenerationContentHash(reserved);
-  const q = postOr404(reserved, i.platform); const seed = (q.seed || 1) + 11; const style = i.style || q.style;
+  const q = postOr404(reserved, i.platform); const seed = (q.seed || 1) + 11; const style = imageStyle(i.style ?? q.style);
   let result;
-  try { result = await manualGeneration(renderPostImage(ctx.bid, profileOf(ctx.biz), i.platform, { style, seed, imagePrompt: q.imagePrompt, text: q.text }, reserved.headline || reserved.source.label, reserved.custom, undefined, { texts: Object.values(reserved.posts).map(post => post!.text), grounding: reserved.grounding?.brief }), i.style ? 'social.style' : 'social.regenImage', ctx.bid, i.packId); }
+  try { result = await manualGeneration(renderPostImage(ctx.bid, profileOf(ctx.biz), i.platform, { style, seed, imagePrompt: q.imagePrompt, text: q.text }, reserved.headline || reserved.source.label, reserved.custom, (i.style ?? q.style) === 'branded' && !q.imagePrompt ? 'template' : undefined, { texts: Object.values(reserved.posts).map(post => post!.text), grounding: reserved.grounding?.brief }), i.style ? 'social.style' : 'social.regenImage', ctx.bid, i.packId); }
   catch (e: any) { console.error('[social] render failed', e?.message); if (e instanceof RadarError) throw e; throw new RadarError('Radar couldn’t generate this image. Your previous image is kept. Try again.', 502, 'image_failed'); }
   await updatePack(ctx.bid, i.packId, async p => {
     await mediaEditable();
@@ -94,11 +95,11 @@ export const actions: ActionMap = {
       const name = cleanName(i.name, i.posts.map(p => p.text));
       const posts: Partial<Record<Platform, SocialPost>> = {};
       for (const { platform: k, text } of i.posts) posts[k] = {
-        author: 'user', text, style: 'branded', seed: 0, imageUrl: null, imageMeta: null, copiedAt: null, v: 0,
+        author: 'user', text, style: 'illustration', seed: 0, imageUrl: null, imageMeta: null, copiedAt: null, v: 0,
         ...(k === 'youtube' ? { publishOptions: { title: youtubeTitle(name) }, publishOptionsRevision: 0 } : {}),
       };
       const id = 'c' + Date.now().toString(36) + randomToken(4);
-      const pack: StoredPack = { id, name, source: { kind: 'custom', label: name, ref: null }, created: bizToday(ctx.biz), style: 'branded', custom: '', voice: '', auto: false, order: platforms, posts };
+      const pack: StoredPack = { id, name, source: { kind: 'custom', label: name, ref: null }, created: bizToday(ctx.biz), style: 'illustration', custom: '', voice: '', auto: false, order: platforms, posts };
       await db.insert(schema.socialPacks).values({ id, businessId: ctx.bid, data: pack });
       return { packId: id };
     },
@@ -139,7 +140,7 @@ export const actions: ActionMap = {
       if (media.length) await (await import('../services/social/media/config')).requireMedia(ctx.bid);
       if (i.style === 'custom' && !(i.custom || '').trim()) throw new RadarError('Describe the look you want.');
       const label2 = k === 'article' ? (await db.select({ t: schema.calendarEntries.title }).from(schema.calendarEntries).where(eq(schema.calendarEntries.id, ref!)).limit(1))[0].t : label;
-      const jobId = await enqueue('social.generate', { source: { kind: k, label: label2, ref }, platforms, style: i.style, custom: i.custom?.trim() || '', voice: i.voice?.trim() || '', idea: k === 'suggest' ? i.idea || null : null, ...(media.length ? { media } : {}) }, { businessId: ctx.bid, ref: i.token, maxAttempts: 2, ...(media.length ? { singletonKey: `social.generate:${ctx.bid}:${i.token}` } : {}) });
+      const jobId = await enqueue('social.generate', { source: { kind: k, label: label2, ref }, platforms, ...(i.style === 'branded' ? { style: 'illustration', localIllustration: true } : { style: i.style }), custom: i.custom?.trim() || '', voice: i.voice?.trim() || '', idea: k === 'suggest' ? i.idea || null : null, ...(media.length ? { media } : {}) }, { businessId: ctx.bid, ref: i.token, maxAttempts: 2, ...(media.length ? { singletonKey: `social.generate:${ctx.bid}:${i.token}` } : {}) });
       return { jobId };
     },
   }),
@@ -171,7 +172,7 @@ export const actions: ActionMap = {
     input: z.object({ packId: z.string().min(1).max(64), kind: z.enum(['text', 'image']), platforms: z.array(PlatformZ).min(1).max(8).transform(v => normalizeRegenerationPlatforms(v)!).optional(), style: ImageStyleZ.optional(), useDefaultPrompt: z.boolean().optional(), prompt: z.string().trim().min(1, 'Describe the image you want.').max(1000).optional() }).strict(),
     run: async (ctx, input) => {
       if (input.kind === 'text' && (input.prompt !== undefined || input.useDefaultPrompt || input.style !== undefined)) throw new RadarError('Image settings apply only to image regeneration.');
-      return startPackRegeneration(ctx.biz, input);
+      return startPackRegeneration(ctx.biz, input.style === 'branded' ? { ...input, style: 'illustration', localIllustration: true } : input);
     },
   }),
 
@@ -221,7 +222,7 @@ export const actions: ActionMap = {
   /** Automatic generation settings (AutoModal). */
   'social.auto': action({
     role: 'Editor',
-    input: z.object({ auto: z.object({ on: z.boolean(), freq: z.enum(['daily', 'custom']), days: z.array(z.enum(DAYS as [string, ...string[]])).max(7), platforms: z.array(PlatformZ).max(8), style: ImageStyleZ, time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), post: z.enum(['library', 'schedule']).optional(), generateMedia: z.boolean().optional() }) }),
+    input: z.object({ auto: z.object({ on: z.boolean(), freq: z.enum(['daily', 'custom']), days: z.array(z.enum(DAYS as [string, ...string[]])).max(7), platforms: z.array(PlatformZ).max(8), style: ImageStyleZ, localIllustration: z.boolean().optional(), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), post: z.enum(['library', 'schedule']).optional(), generateMedia: z.boolean().optional() }) }),
     run: async (ctx, { auto }) => {
       if (auto.on && !auto.platforms.length) throw new RadarError('Pick at least one platform.');
       if (auto.on && auto.freq === 'custom' && !auto.days.length) throw new RadarError('Pick at least one day.');
@@ -229,7 +230,7 @@ export const actions: ActionMap = {
       const publishing = await socialOn(ctx.biz);
       const post = !publishing ? (auto.post ? 'library' as const : undefined) : auto.post;
       if (publishing && auto.on && post === 'schedule' && !(await accountRows(ctx.bid)).some(r => !r.expired)) throw new RadarError(COPY.noAccountForAuto, 400, 'no_account');
-      const a = { ...auto, ...(post ? { post } : {}), days: DAYS.filter(d => auto.days.includes(d)), platforms: (['linkedin', 'x', 'facebook', 'reddit', 'quora', 'instagram', 'tiktok', 'youtube'] as Platform[]).filter(k => auto.platforms.includes(k)) };
+      const a = { ...auto, ...autoImageStyle(auto), ...(post ? { post } : {}), days: DAYS.filter(d => auto.days.includes(d)), platforms: (['linkedin', 'x', 'facebook', 'reddit', 'quora', 'instagram', 'tiktok', 'youtube'] as Platform[]).filter(k => auto.platforms.includes(k)) };
       return db.transaction(async tx => {
         const [b] = await tx.select().from(schema.businesses).where(eq(schema.businesses.id, ctx.bid)).for('update');
         const preserved = (await import('@/lib/youtubeAutomation')).youtubeDefaultsState(b?.socialAuto);

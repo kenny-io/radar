@@ -15,8 +15,13 @@ describe('automatic generated-style snapshot', () => {
     await autoRun('synthetic-business', '2026-11-19', mode === 'master' ? 'accepted-activation' : undefined);
     expect(H.capture).toHaveBeenCalledTimes(1);
     expect(H.capture.mock.calls[0][1].media).toEqual([{ platform: 'instagram', format: 'recommended', videoStyle: 'paper-cut' }, { platform: 'tiktok', format: 'video', videoStyle: 'paper-cut' }, { platform: 'youtube', format: 'video', videoStyle: 'paper-cut' }]);
-    expect(H.capture.mock.calls[0][1].auto).toBe(true);
+    expect(H.capture.mock.calls[0][1]).toMatchObject({ auto: true, style: 'illustration', localIllustration: true });
     expect(H.reads).toBeGreaterThanOrEqual(3);
+  });
+  it('respects an explicit model illustration preference', async () => {
+    H.biz.socialAuto.style = 'illustration';
+    await autoRun('synthetic-business');
+    expect(H.capture.mock.calls[0][1]).toMatchObject({ auto: true, style: 'illustration', localIllustration: false });
   });
   it('defaults an unconfigured legacy business to Drawn without enabling any program', async () => {
     delete H.biz.socialAuto.videoStyle; await autoRun('synthetic-business'); expect(H.capture.mock.calls[0][1].media.every((choice: any) => choice.videoStyle === 'drawn')).toBe(true); expect(H.biz.autopilot.enabled).toBe(false);

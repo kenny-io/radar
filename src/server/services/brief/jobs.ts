@@ -24,9 +24,9 @@ const scansOf = (bid: string, date: string) => db.select({ createdAt: schema.job
  *  Later scans carry their round of the day (earlier jobs for the date) so they rotate through the search queries. Keep
  *  runs and background rescans are quiet from the moment they are queued, so the Daily Brief never switches to the scan
  *  view for them on its own. */
-export async function enqueueScan(bid: string, date: string, mode: ScanPayload['mode'], fromJob?: string, opts: { background?: boolean; round?: number } = {}) {
+export async function enqueueScan(bid: string, date: string, mode: ScanPayload['mode'], fromJob?: string, opts: Pick<ScanPayload, 'background' | 'round' | 'platforms'> = {}) {
   const round = mode === 'again' ? opts.round ?? (await scansOf(bid, date)).length : 0;
-  const payload: ScanPayload = { mode, date, fromJob, ...(round ? { round } : {}), ...(opts.background ? { background: true } : {}) };
+  const payload: ScanPayload = { mode, date, fromJob, ...(opts.platforms !== undefined ? { platforms: opts.platforms } : {}), ...(round ? { round } : {}), ...(opts.background ? { background: true } : {}) };
   const quiet = opts.background || mode === 'keep';
   return enqueue('brief.scan', payload, { businessId: bid, ref: date, singletonKey: `brief-scan:${bid}:${date}`, ...(quiet ? { progress: { threadsRead: 0, mode, quiet } } : {}) });
 }
