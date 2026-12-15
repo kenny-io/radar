@@ -124,6 +124,8 @@ function bodyError(err: any, where: string): Error {
   const code = Number(err?.code);
   const e: any = new Error(`${where}: ${err?.code ?? ''} ${msg}`.slice(0, 300));
   e.status = code >= 400 && code < 600 ? code : /quota|credit|billing|insufficient|payment/i.test(msg) ? 402 : 500;
+  // Visibility needs this distinction even with a generic message. Do not retain the provider's metadata.
+  if (err?.metadata?.reason === 'in_flight_budget_exhausted') e.inFlightBudgetExhausted = true;
   return e;
 }
 
