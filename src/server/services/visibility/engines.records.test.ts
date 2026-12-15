@@ -102,6 +102,47 @@ describe('each engine through OpenRouter writes one row', () => {
   });
 });
 
+describe('Grok visibility search budget', () => {
+  it('keeps the bounded search on a Grok override and preserves citations, costs and the original question on direct fallback', async () => {
+    const vis = await bootOR({ OPENROUTER_VIS_MODELS: '{"Grok":"x-ai/grok-4.6"}', VIS_GROK_MODEL: 'grok-4.6' });
+    const bodies: any[] = [];
+    mockFetch((url, body) => {
+      bodies.push(body);
+      if (isOR(url)) return json({ error: { code: 503, message: 'busy' } }, 503);
+      return json({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: ANSWER, annotations: [{ type: 'url_citation', url: 'https://src.example/' }] }] }],
+        usage: { input_tokens: 100, output_tokens: 50, cost_in_usd_ticks: 37_756_000 } });
+    });
+    await expect(vis.askEngine('Grok', PROMPT, ctx)).resolves.toMatchObject({ text: ANSWER, cites: ['https://src.example/'] });
+    expect(urls).toEqual(['https://openrouter.ai/api/v1/chat/completions', 'https://api.x.ai/v1/responses']);
+    expect(bodies[0]).toMatchObject({ model: 'x-ai/grok-4.6', max_tokens: 8192, max_tool_calls: 2, messages: [{ role: 'user', content: PROMPT }],
+      tools: [{ type: 'openrouter:web_search', parameters: { engine: 'exa', max_uses: 2, max_results: 5, max_total_results: 10, max_characters: 1500 } }] });
+    expect(bodies[1]).toEqual({ model: 'grok-4.6', input: [{ role: 'user', content: PROMPT }], tools: [{ type: 'web_search' }], max_turns: 2, parallel_tool_calls: false });
+    expect(H.inserted).toMatchObject([{ provider: 'openrouter', ok: false }, { provider: 'SpaceX', ok: true, costUsd: 0.0037756 }]);
+  });
+  it('leaves cross-family overrides alone', async () => {
+    const vis = await bootOR({ OPENROUTER_VIS_MODELS: '{"Grok":"perplexity/sonar-pro","ChatGPT":"x-ai/grok-4.7"}' });
+    const bodies: any[] = [];
+    mockFetch((_url, body) => { bodies.push(body); return orAnswer(ANSWER); });
+    await vis.askEngine('Grok', PROMPT, ctx);
+    await vis.askEngine('ChatGPT', PROMPT, ctx);
+    expect(bodies.map(b => b.tools)).toEqual([undefined, [{ type: 'openrouter:web_search' }]]);
+    expect(bodies.map(b => b.max_tool_calls)).toEqual([undefined, undefined]);
+  });
+  it.each(['incomplete', 'failed', 'in_progress'])('rejects a %s response even with text and logs its charge once', async status => {
+    const vis = await boot();
+    mockFetch(() => json({ status, output_text: 'Partial answer', usage: { input_tokens: 250, output_tokens: 50, cost_in_usd_ticks: 10_000_000 } }));
+    await expect(vis.askEngine('Grok', PROMPT, ctx)).rejects.toThrow('Incomplete Grok response');
+    expect(urls).toHaveLength(1);
+    expect(H.inserted).toMatchObject([{ provider: 'SpaceX', inputTokens: 250, outputTokens: 50, costUsd: 0.001, ok: false }]);
+  });
+  it.each([[0, 0], [-1, 0.008], [1.5, 0.008], ['bad', 0.008]] as const)('keeps valid ticks including zero and estimates invalid ticks (%j)', async (ticks, costUsd) => {
+    const vis = await boot();
+    mockFetch(() => json({ output_text: ANSWER, usage: { input_tokens: 1000, output_tokens: 1000, cost_in_usd_ticks: ticks } }));
+    await vis.askEngine('Grok', PROMPT, ctx);
+    expect(H.inserted).toMatchObject([{ provider: 'SpaceX', costUsd, ok: true }]);
+  });
+});
+
 describe('failures are rows too', () => {
   it('OpenRouter fails, then the engine\'s own API answers: two requests, two rows', async () => {
     const vis = await bootOR(); mockFetch(u => (isOR(u) ? json({ error: { code: 500, message: 'upstream down' } }, 500) : direct(u)));

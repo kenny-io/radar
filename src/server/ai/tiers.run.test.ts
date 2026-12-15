@@ -226,6 +226,20 @@ describe('reasoning effort', () => {
 /* ════════════════════════════ standard ════════════════════════════ */
 
 describe('standard tier', () => {
+  it.each([false, true])('article research uses Sonnet for both search and structuring, including direct failover (%s)', async fallback => {
+    const ai = await bootOR();
+    mockFetch((url, body) => {
+      if (url === OR && fallback) return err(402, 'out of credits');
+      return anyText(body.tools ? 'findings' : '{"sources":[]}')(url);
+    });
+    const result = await ai.run('research', { purpose: 'article.research', prompt: 'p', schema: z.object({ sources: z.array(z.string()) }), webSearch: true, maxTokens: 3000 }, { businessId: 'biz' });
+    expect(calls.map(tag)).toEqual(fallback
+      ? ['or:anthropic/claude-sonnet-5.5', 'an:claude-sonnet-5-5', 'an:claude-sonnet-5-5']
+      : ['or:anthropic/claude-sonnet-5.5', 'or:anthropic/claude-sonnet-5.5']);
+    expect(calls.at(-1)!.body.messages.at(-1).content).toContain('findings');
+    expect(result).toMatchObject({ model: 'claude-sonnet-5.5', provider: fallback ? 'Anthropic' : 'openrouter', json: { sources: [] } });
+    expect(H.inserted.at(-1)).toMatchObject({ task: 'research', purpose: 'article.research', model: 'claude-sonnet-5.5', ok: true });
+  });
   it('with no business choice, writing asks Claude Opus 5.5 and sends no effort field (OpenRouter and direct)', async () => {
     let ai = await bootOR();
     mockFetch(() => orText('hello'));
@@ -703,7 +717,7 @@ describe('an answer the provider billed and Radar rejected', () => {
     const ai = await boot(only);
     mockFetch(() => json({ content: [{ type: 'text', text: 'findings' }], stop_reason: 'end_turn', usage: { input_tokens: 1000, output_tokens: 1000, server_tool_use: { web_search_requests: 3 } } }));
     await ai.run('research', { purpose: 'brief.scan', prompt: 'p', webSearch: true });
-    expect(H.inserted[0]).toMatchObject({ ok: true, inputTokens: 1000, outputTokens: 1000, costUsd: expect.closeTo((1000 * 4 + 1000 * 20) / 1e6 + 0.03, 12) });
+    expect(H.inserted[0]).toMatchObject({ ok: true, model: 'claude-sonnet-5.5', inputTokens: 1000, outputTokens: 1000, costUsd: expect.closeTo((1000 * 2 + 1000 * 10) / 1e6 + 0.03, 12) });
     const oa = await boot({ ANTHROPIC_API_KEY: undefined, XAI_API_KEY: undefined, RADAR_AI_RESEARCH_MODEL: 'gpt-6-sol' });
     mockFetch(() => json({ output: [{ type: 'web_search_call' }, { type: 'web_search_call' }, { type: 'message', content: [{ type: 'output_text', text: 'findings', annotations: [] }] }], usage: { input_tokens: 1000, output_tokens: 1000 } }));
     await oa.run('research', { purpose: 'brief.scan', prompt: 'p', webSearch: true });
@@ -719,7 +733,7 @@ describe('a web-search-plus-schema call whose first pass was billed before the s
   const opus = (i: number, o: number, searches: number) => (i * 4 + o * 20) / 1e6 + searches * 0.01;
   const sol = (i: number, o: number, searches: number) => (i * 2 + o * 10) / 1e6 + searches * 0.01;
   const ROUTES = [
-    ['direct Anthropic', { OPENAI_API_KEY: undefined, XAI_API_KEY: undefined }, anFound, 'Anthropic'],
+    ['direct Anthropic', { OPENAI_API_KEY: undefined, XAI_API_KEY: undefined, RADAR_AI_RESEARCH_MODEL: 'claude-opus-5.5' }, anFound, 'Anthropic'],
     ['direct OpenAI', { ANTHROPIC_API_KEY: undefined, XAI_API_KEY: undefined, RADAR_AI_RESEARCH_MODEL: 'gpt-6-sol' }, oaFound, 'OpenAI'],
     // One model on one route each, so the call writes exactly one row (OpenRouter is kept to GPT-6 Sol by the model map).
     ['OpenRouter', { ANTHROPIC_API_KEY: undefined, OPENAI_API_KEY: undefined, XAI_API_KEY: undefined, OPENROUTER_API_KEY: 'or-key', RADAR_AI_RESEARCH_MODEL: 'gpt-6-sol', OPENROUTER_MODEL_MAP: '{"claude-opus-5.5":"","grok-4.7":""}' }, orFound, 'openrouter'],
@@ -772,15 +786,16 @@ describe('a web-search-plus-schema call whose first pass was billed before the s
 /* ════════════════════════════ Settings ════════════════════════════ */
 
 describe('Settings → AI models', () => {
-  it('shows the model standard calls really use: Claude Opus 5.5 by default, the old default with tiers off, a saved choice always', async () => {
+  it('shows Opus for writing and Sonnet for research by default and honors saved choices and legacy defaults', async () => {
     await boot();
     const { aiPrefsOf } = await import('../workspace');
     const biz = (ai: any) => ({ ai }) as any;
-    expect(aiPrefsOf(biz({}))).toEqual({ writing: 'claude-opus-5.5', research: 'claude-opus-5.5' });
-    expect(aiPrefsOf(biz(null))).toEqual({ writing: 'claude-opus-5.5', research: 'claude-opus-5.5' });
-    expect(aiPrefsOf(biz({ writing: 'grok-4.7', instructions: { all: 'Use British spelling.' } }))).toEqual({ writing: 'grok-4.7', research: 'claude-opus-5.5' });
+    expect(aiPrefsOf(biz({}))).toEqual({ writing: 'claude-opus-5.5', research: 'claude-sonnet-5.5' });
+    expect(aiPrefsOf(biz(null))).toEqual({ writing: 'claude-opus-5.5', research: 'claude-sonnet-5.5' });
+    expect(aiPrefsOf(biz({ writing: 'grok-4.7', instructions: { all: 'Use British spelling.' } }))).toEqual({ writing: 'grok-4.7', research: 'claude-sonnet-5.5' });
+    expect(aiPrefsOf(biz({ research: 'claude-opus-5.5' })).research).toBe('claude-opus-5.5');
     process.env.RADAR_AI_WRITING_MODEL = 'claude-sonnet-5.5';
-    expect(aiPrefsOf(biz({}))).toEqual({ writing: 'claude-sonnet-5.5', research: 'claude-opus-5.5' });
+    expect(aiPrefsOf(biz({}))).toEqual({ writing: 'claude-sonnet-5.5', research: 'claude-sonnet-5.5' });
     process.env.RADAR_AI_TIERS = 'off';
     expect(aiPrefsOf(biz({}))).toEqual({ writing: 'gpt-6-sol', research: 'claude-opus-5.5' });
     expect(aiPrefsOf(biz({ writing: 'claude-fable-5.2' }))).toEqual({ writing: 'claude-fable-5.2', research: 'claude-opus-5.5' });

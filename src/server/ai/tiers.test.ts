@@ -79,7 +79,8 @@ describe('resolve: the model plan for a call', () => {
   it('standard: the business choice, else the default, with the kind as the logged task', () => {
     expect(resolve('writing', 'social.post', {}, FB)).toEqual({ tier: 'standard', logTask: 'writing', chosen: 'claude-opus-5.5', steps: [{ chosen: 'claude-opus-5.5', fallbacks: FB.writing, boost: 'standard' }] });
     expect(resolve('writing', 'social.post', { writing: 'gpt-6-sol' }, FB).steps).toEqual([{ chosen: 'gpt-6-sol', fallbacks: FB.writing, boost: 'standard' }]);
-    expect(resolve('research', 'brief.scan', {}, FB).steps).toEqual([{ chosen: 'claude-opus-5.5', fallbacks: FB.research, boost: 'standard' }]);
+    expect(resolve('research', 'brief.scan', {}, FB).steps).toEqual([{ chosen: 'claude-sonnet-5.5', fallbacks: FB.research, boost: 'standard' }]);
+    expect(resolve('research', 'article.research', { research: 'claude-opus-5.5' }, FB).chosen).toBe('claude-opus-5.5');
   });
 
   it('standard: only the three purposes a person waits on carry an effort, and it is low', () => {
