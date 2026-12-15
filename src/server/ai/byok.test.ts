@@ -112,6 +112,17 @@ describe('owner-funded AI', () => {
     expect(auths()).toEqual(['Bearer ' + A, 'Bearer ' + B]);
     expect(M.rows.map(r => [r.task, r.provider, r.costUsd])).toEqual([['image', 'openrouter-byok', 0], ['visibility', 'openrouter-byok', 0]]);
   });
+  it('bounds owner-funded visibility and rejects a partial result without falling back to managed credentials', async () => {
+    M.fetch.mockResolvedValueOnce(Response.json({
+      choices: [{ message: { content: 'partial answer' }, finish_reason: 'length' }],
+      usage: { completion_tokens: 8192, cost: 0.08 },
+    }));
+    await expect(visibility('a')).rejects.toMatchObject({ truncated: true });
+    expect(auths()).toEqual(['Bearer ' + A]);
+    expect(JSON.parse(M.fetch.mock.calls[0][1].body).max_tokens).toBe(8192);
+    expect(M.rows).toMatchObject([{ provider: 'openrouter-byok', ok: false, outputTokens: 8192, costUsd: 0 }]);
+    privateDiagnostics();
+  });
   it('never tries managed providers or opens shared breakers on key or credit errors', async () => {
     M.fetch.mockImplementation(async () => denied(402));
     await expect(write('a')).rejects.toMatchObject({ code: 'byok_unavailable' });

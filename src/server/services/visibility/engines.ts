@@ -95,9 +95,9 @@ async function logged(bid: string, model: string, provider: string, send: () => 
 
 async function askOpenrouter(model: string, prompt: string, bid: string, customer?: CustomerRouter): Promise<EngineAnswer> {
   const t0 = Date.now(); const row = { businessId: bid, task: 'visibility', purpose: 'visibility.collect', model, provider: customer ? 'openrouter-byok' : 'openrouter' };
-  const body: any = { model, messages: [{ role: 'user', content: prompt }] };
+  // OpenRouter reserves the maximum possible cost for each concurrent question. Keep Claude's existing limit.
+  const body: any = { model, max_tokens: model.startsWith('anthropic/') ? 2048 : 8192, messages: [{ role: 'user', content: prompt }] };
   if (!model.startsWith('perplexity/')) body.tools = [WEB_SEARCH_TOOL];
-  if (model.startsWith('anthropic/')) body.max_tokens = 2048; // as the direct Claude request
   // Streamed like every OpenRouter text call (45 s idle timeout), within the same 90 s total as the official APIs.
   // `raw` is the reassembled chat.completion.
   let j: any, m: ReturnType<typeof openrouterMessage>;
@@ -106,6 +106,8 @@ async function askOpenrouter(model: string, prompt: string, bid: string, custome
     j = await openrouterChat(body, { timeoutMs: 90_000 }, customer);
     usage = usageOf(USAGE.openrouter, j);
     m = openrouterMessage(j);
+    // A partial list could turn a mention into a false miss. Keep the billed usage and let the usual fallback run.
+    if (j?.choices?.[0]?.finish_reason === 'length') throw Object.assign(new Error('OpenRouter answer cut off at the token limit'), { truncated: true });
   } catch (error) {
     const e = customer ? customerFailure(error) : error;
     if (!customer) noteOpenrouterOutcome(e);
@@ -137,8 +139,12 @@ export async function askEngine(engine: AiEngine, prompt: string, ctx: { stub: {
     try { return await askOpenrouter(model, prompt, ctx.stub.bid); } catch (e: any) {
       orErr = e;
       await reportFailure(e, { source: 'visibility', operation: 'visibility.collect', businessId: ctx.stub.bid, provider: 'openrouter', model, retrying: hasDirect(engine), degraded: true });
-      if (isOpenrouterAccountError(e)) markOpenrouterDown(String(e?.message || e));
-      console.warn(`[visibility] ${engine} via OpenRouter failed, trying its official API: ${String(e?.message || e).slice(0, 200)}`);
+      // A reservation rejected for this question can still fit once other in-flight requests finish.
+      const reason = String(e?.message || e);
+      const reservationDenied = e?.status === 402 && (e.inFlightBudgetExhausted ||
+        /in_flight_budget_exhausted|given your current in-flight requests|maximum cost exceeds your available credits/i.test(reason));
+      if (!reservationDenied && isOpenrouterAccountError(e)) markOpenrouterDown(reason);
+      console.warn(`[visibility] ${engine} via OpenRouter failed, trying its official API: ${reason.slice(0, 200)}`);
     }
   }
   try { return await askDirect(engine, prompt, ctx.stub.bid); } catch (e) {

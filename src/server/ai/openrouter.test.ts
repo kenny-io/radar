@@ -289,21 +289,48 @@ describe('AI Visibility via OpenRouter', () => {
     const a = await askEngine('ChatGPT', 'best docs tool?', ctx);
     expect(a.text).toBe('Try Acme and Foo.');
     expect(a.cites).toEqual(['https://acme.example/', 'https://foo.example/x']);
-    expect(calls[0].body).toEqual({ model: 'openai/gpt-6-sol', messages: [{ role: 'user', content: 'best docs tool?' }], tools: [{ type: 'openrouter:web_search' }], provider: { data_collection: 'deny' }, stream: true });
+    expect(calls[0].body).toEqual({ model: 'openai/gpt-6-sol', max_tokens: 8192, messages: [{ role: 'user', content: 'best docs tool?' }], tools: [{ type: 'openrouter:web_search' }], provider: { data_collection: 'deny' }, stream: true });
   });
   it('uses each engine\'s model family; Perplexity searches on its own', async () => {
     mockFetch(() => json({ choices: [{ message: { content: 'answer' } }], citations: ['https://p.example/1'] }));
     const p = await askEngine('Perplexity', 'q', ctx);
     expect(p.cites).toEqual(['https://p.example/1']);
     expect(calls[0].body.model).toBe('perplexity/sonar-pro');
+    expect(calls[0].body.max_tokens).toBe(8192);
     expect(calls[0].body.tools).toBeUndefined();
     for (const [engine, model] of [['Claude', 'anthropic/claude-sonnet-5.5'], ['Grok', 'x-ai/grok-4.7'], ['Gemini', 'google/gemini-4-argon']] as const) {
       await askEngine(engine, 'q', ctx);
       expect(calls.at(-1)!.body.model).toBe(model);
+      expect(calls.at(-1)!.body.max_tokens).toBe(engine === 'Claude' ? 2048 : 8192);
     }
     env.openrouterVisModels = '{"gemini":"google/gemini-other"}';
     await askEngine('Gemini', 'q', ctx);
     expect(calls.at(-1)!.body.model).toBe('google/gemini-other');
+  });
+  const reserved = { error: { code: 402, message: 'Insufficient credits', metadata: { reason: 'in_flight_budget_exhausted' } } };
+  it.each([
+    ['HTTP 402', () => json(reserved, 402)],
+    ['JSON error after HTTP 200', () => json(reserved)],
+    ['stream error after HTTP 200', () => sseRaw(sseData([reserved]))],
+    ['concurrent requests', () => json({ error: { code: 402, message: 'Insufficient credits given your current in-flight requests.' } }, 402)],
+    ['maximum cost', () => json({ error: { code: 402, message: 'The request’s maximum cost exceeds your available credits.' } }, 402)],
+  ] as const)('falls back for a single reservation denial and tries the next question on OpenRouter (%s)', async (_, denied) => {
+    mockFetch(url => !isOR(url) ? oaOk() : calls.length === 1 ? denied() : orText('next answer'));
+    expect((await askEngine('ChatGPT', 'first', ctx)).text).toBe('direct');
+    expect((await askEngine('Grok', 'next', ctx)).text).toBe('next answer');
+    expect(calls.map(c => c.url)).toEqual(['https://openrouter.ai/api/v1/chat/completions', 'https://api.openai.com/v1/responses', 'https://openrouter.ai/api/v1/chat/completions']);
+    expect(inserted.map(r => [r.provider, r.ok])).toEqual([['openrouter', false], ['OpenAI', true], ['openrouter', true]]);
+  });
+  it('records the cost of a length-limited answer and uses the complete direct answer instead', async () => {
+    mockFetch(url => isOR(url) ? sseRaw(sseData([
+      { choices: [{ delta: { content: 'partial' }, finish_reason: 'length' }] },
+      { usage: { prompt_tokens: 11, completion_tokens: 8192, cost: 0.08 } }, 'data: [DONE]\n\n',
+    ])) : oaOk());
+    expect((await askEngine('ChatGPT', 'q', ctx)).text).toBe('direct');
+    expect(inserted).toMatchObject([
+      { provider: 'openrouter', ok: false, inputTokens: 11, outputTokens: 8192, costUsd: 0.08 },
+      { provider: 'OpenAI', ok: true },
+    ]);
   });
   it('falls back to the official API on any OpenRouter failure', async () => {
     mockFetch((url) => (isOR(url) ? json({ choices: [{ message: { content: '' } }] }) : json({ output: [{ type: 'message', content: [{ type: 'output_text', text: 'direct answer', annotations: [{ type: 'url_citation', url: 'https://d.example' }] }] }] })));
