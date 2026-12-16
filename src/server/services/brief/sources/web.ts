@@ -6,6 +6,7 @@ import { ai } from '@/server/ai';
 import { BPLAT } from '@/lib/constants';
 import type { BriefPlatform } from '@/lib/types';
 import { clip, engagementFields, queriesFor, shortHash, type Candidate } from '../plan';
+import { verifiedPost } from './postUrl';
 import { SourceError, type Source } from './types';
 
 export const HOSTS: Partial<Record<BriefPlatform, RegExp>> = {
@@ -54,14 +55,17 @@ export const webSource = (plat: BriefPlatform): Source => async (ctx) => {
   for (const t of list) {
     let u: URL; try { u = new URL(t.url); } catch { continue; }
     if (!HOSTS[plat]!.test(u.hostname) || !PATHS[plat]!.test(u.pathname)) continue;
-    if (found.size && !found.has(norm(t.url))) continue; // must come from the search itself
-    const posted = t.postedAt && !isNaN(Date.parse(t.postedAt)) ? new Date(t.postedAt).toISOString() : null;
+    const direct = plat === 'x' || plat === 'linkedin';
+    const post = direct ? verifiedPost(plat, t.url) : null;
+    if (direct && !post) continue;
+    if ((direct || found.size) && !found.has(norm(t.url))) continue;
+    const posted = post?.postedAt ?? (t.postedAt && !isNaN(Date.parse(t.postedAt)) ? new Date(t.postedAt).toISOString() : null);
     if (posted && Date.parse(posted) < sinceMs - 864e5) continue;
     const who = clip(t.author || '', 60);
     out.push({
-      id: `${plat}:w${shortHash(norm(t.url))}`, plat,
+      id: `${plat}:w${shortHash(norm(t.url))}`, plat, ...(post ? { postKey: post.key } : {}),
       where: plat === 'linkedin' ? [who, clip(t.authorHeadline || '', 60)].filter(Boolean).join(' · ') || 'LinkedIn' : plat === 'reddit' ? ('r/' + (u.pathname.split('/')[2] || '')) : plat === 'x' ? '@' + (u.pathname.split('/')[1] || '') : 'Quora',
-      who: who || (plat === 'x' ? '@' + u.pathname.split('/')[1] : ''), url: t.url, title: clip(t.title, 300), body: clip(t.excerpt || '', 600), postedAt: posted,
+      who: who || (plat === 'x' ? '@' + u.pathname.split('/')[1] : ''), url: post?.url ?? t.url, title: clip(t.title, 300), body: clip(t.excerpt || '', 600), postedAt: posted,
       ...engagementFields(t.engagementCount, plat === 'quora' ? 'answers' : plat === 'x' ? 'replies' : 'comments'),
       community: plat === 'reddit' ? u.pathname.split('/')[2] : undefined,
       // Subreddit rules can't be read without the Reddit API: the plug is drafted, and the user is asked to check them.

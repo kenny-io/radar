@@ -60,6 +60,40 @@ describe.skipIf(!ON)('background rescans (database, dev stubs)', () => {
   afterAll(() => F.cleanup());
   let seeded: { items: BriefItem[]; candidates: any[]; stats: any } | null = null;
 
+  it('limits a targeted refresh to enabled sources, preserving other replies, activity, history and stats', async () => {
+    const b = await biz({ platforms: ['reddit', 'linkedin', 'x', 'hn'], accounts: ['founder'] }), date = todayIn(TZ);
+    const old = { id: 'original', kind: 'reply', plat: 'reddit', st: 'skipped', title: 'Earlier thread' };
+    const marks = [{ id: 'hn:before', plat: 'hn' }];
+    await db.insert(schema.briefDays).values({ businessId: b.id, date, scannedAt: '06:00', items: [old], candidates: marks,
+      stats: { reddit: { read: 17 } }, actedAt: new Date() });
+    const before = await getDay(b.id, date);
+    H.sources.length = 0;
+    const job = await run(await enqueueScan(b.id, date, 'again', undefined, { platforms: ['linkedin', 'x', 'quora'] }));
+    expect(job.status).toBe('done');
+    expect(H.sources.sort()).toEqual(['linkedin', 'x']);
+    const after = (await getDay(b.id, date))!;
+    expect(after.actedAt).toEqual(before!.actedAt);
+    expect((after.items as any[]).at(-1)).toEqual(old);
+    expect((after.items as any[]).slice(0, -1).every(x => x.kind === 'reply' && ['linkedin','x'].includes(x.plat))).toBe(true);
+    expect((after.items as any[]).length).toBeGreaterThan(1);
+    expect((after.candidates as any[])[0]).toEqual(marks[0]);
+    expect(after.stats).toMatchObject({ reddit: { read: 17 } });
+  });
+
+  it('never broadens or creates a brief for an invalid targeted scan', async () => {
+    const b = await biz({ platforms: ['reddit'] }), date = todayIn(TZ);
+    H.sources.length = 0;
+    await run(await enqueueScan(b.id, date, 'again', undefined, { platforms: ['reddit'] }));
+    expect(await getDay(b.id, date)).toBeFalsy();
+    await db.insert(schema.briefDays).values({ businessId: b.id, date, scannedAt: '06:00', items: [], candidates: [], stats: {} });
+    for (const platforms of [[], ['x'], ['linkedin']] as const) {
+      await run(await enqueueScan(b.id, date, 'again', undefined, { platforms: [...platforms] }));
+    }
+    await run(await enqueueScan(b.id, date, 'first', undefined, { platforms: ['reddit'] }));
+    await run(await enqueueScan(b.id, date, 'again', undefined, { platforms: ['reddit'], background: true }));
+    expect(H.sources).toEqual([]);
+  });
+
   it('rechecks only a manual empty brief’s eligible legacy misses once, retaining the full history', async () => {
     const b = await biz({ platforms: ['reddit'], accounts: ['founder'] }), date = todayIn(TZ);
     const cand = (id: string): Candidate => ({

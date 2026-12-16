@@ -102,7 +102,7 @@ export async function ensureImages(biz: BizRow, t: Target): Promise<Target> {
   if (slides?.length && (t.platform !== 'instagram' || slides.length < 2 || slides.length > 10 || !!t.video)) throw new RadarError('Choose an Instagram carousel of 2–10 slides, or a video.', 400, 'media');
   if (t.src === 'pack' && t.needsRender && t.pack) {
     const post = t.pack.posts[t.platform]!; const p = { ...(biz.profile as Profile), domain: biz.domain };
-    const r = await renderPostImage(bid, p, t.platform, post, t.pack.headline || t.pack.source.label, t.pack.custom);
+    const r = await renderPostImage(bid, p, t.platform, post, t.pack.headline || t.pack.source.label, t.pack.custom, t.pack.localIllustration && post.style === 'illustration' && !post.imagePrompt ? 'template' : undefined);
     await updatePack(bid, t.pack.id, x => { const cur = x.posts[t.platform]; return cur && !cur.imageUrl ? { ...x, posts: { ...x.posts, [t.platform]: { ...cur, imageUrl: r.url, imageMeta: r.meta, photo: r.photo } } } : x; });
     t.images = [{ url: r.url, meta: r.meta }]; t.needsRender = false; t.aiMedia = r.photo;
   }

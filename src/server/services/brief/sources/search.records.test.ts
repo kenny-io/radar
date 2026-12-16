@@ -44,8 +44,9 @@ describe('Perplexity Search rows', () => {
     expect(H.inserted).toEqual([{ ...ROW, latencyMs: expect.any(Number), inputTokens: null, outputTokens: null, costUsd: 0.005, ok: true, error: null }]);
   });
   it('targets LinkedIn conversations in a single search and still verifies returned hosts and paths', async () => {
-    const posts = ['posts/one', 'feed/update/two', 'pulse/three'].map(path => ({ ...THREAD, url: `https://www.linkedin.com/${path}` }));
-    const junk = ['https://linkedin.com/in/author', 'https://linkedin.com/company/abc', 'https://linkedin.com.example.test/posts/one'].map(url => ({ ...THREAD, url }));
+    const id = BigInt(Date.now() - 5000) << 22n;
+    const posts = ['posts/owner_activity-' + id, 'feed/update/urn:li:activity:' + (id + 1n)].map(path => ({ ...THREAD, url: `https://www.linkedin.com/${path}` }));
+    const junk = ['https://linkedin.com/pulse/article', 'https://linkedin.com/in/author', 'https://linkedin.com/company/abc', 'https://linkedin.com.example.test/posts/one'].map(url => ({ ...THREAD, url }));
     mockFetch(() => json({ results: [...posts, ...junk] }));
     const scan = ctx();
     expect((await searchSource('linkedin')(scan)).map(c => c.url)).toEqual(posts.map(c => c.url));
@@ -53,7 +54,7 @@ describe('Perplexity Search rows', () => {
     expect(bodies).toHaveLength(1);
     expect(bodies[0]).toMatchObject({
       query: QUERIES, max_results: 20, search_recency_filter: 'week',
-      search_domain_filter: ['linkedin.com/posts', 'linkedin.com/feed/update', 'linkedin.com/pulse'],
+      search_domain_filter: ['linkedin.com/posts', 'linkedin.com/feed/update'],
     });
   });
   it('a failed request that is retried and then answered writes two rows, the first with no cost', async () => {

@@ -335,14 +335,14 @@ describe.skipIf(!process.env.DATABASE_URL)('autosave on a real cover (database)'
 });
 
 describe.skipIf(!process.env.DATABASE_URL)('use a generated cover instead (database)', () => {
-  it('Branded graphic selected: the template replaces the picture, the record goes, and Radar will not put the picture back', async () => {
-    const f = await fixture({ article: { imageDirections: SUBJECT } }); await withRealCover(f);
+  it('an infographic replaces a real picture and Radar will not put the picture back', async () => {
+    const f = await fixture({ article: { imageDirections: SUBJECT }, img: { style: 'infographic', urlKey: 'infographic:1' } }); await withRealCover(f);
     const out = await actions['article.regenerateImage'].run(f.ctx, { entryId: f.id });
     expect(M.render).toHaveBeenCalledTimes(1);
-    expect(M.render.mock.calls[0][0]).toMatchObject({ kind: 'hero', style: 'branded', modelRequired: false, seed: 2 });
+    expect(M.render.mock.calls[0][0]).toMatchObject({ kind: 'hero', style: 'infographic', modelRequired: false, seed: 2 });
     const saved = await article(f.id);
     expect(out).toEqual({ url: saved.img.url, seed: 2 });
-    expect(saved.img).toEqual({ ...f.a.img, seed: 2, url: `/api/files/${f.biz.id}/hero/generated-1.png`, urlKey: 'branded:2', alt: `Illustration for ${TITLE}`, noReal: true });
+    expect(saved.img).toEqual({ ...f.a.img, seed: 2, url: `/api/files/${f.biz.id}/hero/generated-1.png`, urlKey: 'infographic:2', alt: `Illustration for ${TITLE}`, noReal: true });
     expect(realCoverOf(saved.img)).toBeNull(); expect('real' in saved.img).toBe(false);
   });
   it('a model style: a contextual cover is generated strictly, with its own alt', async () => {
@@ -372,7 +372,8 @@ describe.skipIf(!process.env.DATABASE_URL)('use a generated cover instead (datab
   });
   it('on a generated cover it is Regenerate as before: no mark is set, even with a stale record on the article', async () => {
     const stale: RealCover = { by: 'radar', url: '/api/files/x/hero/replaced-long-ago.png', page: null, src: 'https://harbour.test/old.png', at: '2026-11-01T00:00:00.000Z', w: 1600, h: 900, fit: 'crop' };
-    const plain = await fixture(); const leftover = await fixture({ img: { real: stale } });
+    const img = { style: 'infographic' as const, urlKey: 'infographic:1' };
+    const plain = await fixture({ img }); const leftover = await fixture({ img: { ...img, real: stale } });
     for (const f of [plain, leftover]) {
       await actions['article.regenerateImage'].run(f.ctx, { entryId: f.id });
       const saved = await article(f.id);

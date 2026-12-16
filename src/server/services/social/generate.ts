@@ -1,3 +1,4 @@
+import { imageStyle } from '@/lib/imageStyle';
 import { socialImagePrompt } from '@/lib/socialImagePrompt';
 import { legacyVideoStyle, type VideoStyleId } from '@/lib/videoStyles';
 import { eligibleYouTubeDefaults, initialYouTubePost } from '@/lib/youtubeAutomation';
@@ -13,7 +14,7 @@ import { reportFailure } from '../../observability/failures';
 import { randomToken } from '../../crypto';
 import { IMG_SIZES, plat } from '@/lib/constants';
 import { shortHead } from '@/lib/format';
-import type { ImageStyle, MediaMeta, PackStyle, Platform, Profile, SocialPack, SocialPost } from '@/lib/types';
+import type { MediaMeta, PackStyle, Platform, Profile, SocialPack, SocialPost } from '@/lib/types';
 import { check, enforce, rulesFor } from './rules';
 import { readArticle, readUrl, type Grounding } from './source';
 import './stubs';
@@ -27,11 +28,11 @@ export type SourceKind = SocialPack['source']['kind'];
 export interface IdeaContext { metric?: string; why?: string; tie?: string | null; page?: string | null; q?: string }
 export interface PackInput {
   source: { kind: SourceKind; label: string; ref?: string | null };
-  platforms: Platform[]; style: PackStyle; custom?: string; voice?: string; auto?: boolean; idea?: IdeaContext | null;
+  platforms: Platform[]; style: PackStyle; localIllustration?: boolean; custom?: string; voice?: string; auto?: boolean; idea?: IdeaContext | null;
   media?: { platform: 'instagram' | 'tiktok' | 'youtube'; format: 'recommended' | 'video' | 'carousel'; videoStyle?: VideoStyleId }[];
 }
 /** Stored with the pack (jsonb) so Regenerate stays grounded in the same source. */
-export interface PackExtra { headline: string; order: Platform[]; grounding: { brief: string; link: string | null; idea?: IdeaContext | null } }
+export interface PackExtra { localIllustration?: boolean; headline: string; order: Platform[]; grounding: { brief: string; link: string | null; idea?: IdeaContext | null } }
 export type StoredPack = SocialPack & Partial<PackExtra>;
 
 const KIND_L: Record<SourceKind, string> = { idea: 'an idea from the user', url: 'an article URL', article: 'one of the business’s own Radar articles', suggest: 'a Radar suggestion grounded in business knowledge or search data', custom: 'text the user wrote' };
@@ -95,7 +96,7 @@ export async function writePost(bid: string, p: Profile, k: Platform, o: { kind:
 }
 
 /** Image style actually rendered: "Custom direction" renders as an illustration guided by the custom text. */
-export const renderStyle = (s: PackStyle): ImageStyle => (s === 'custom' ? 'illustration' : s);
+export const renderStyle = imageStyle;
 
 /** What the image model is asked to draw for a post: its own image prompt, else the pack's custom direction, else the headline. */
 const postImagePrompt = (post: Pick<SocialPost, 'imagePrompt'> & Partial<Pick<SocialPost, 'text'>>, headline: string, custom?: string, context?: { texts?: string[]; grounding?: string }) => socialImagePrompt({ headline, texts: context?.texts || (post.text ? [post.text] : []), grounding: context?.grounding, direction: post.imagePrompt || custom });
@@ -115,15 +116,17 @@ export function packAspect(platforms: Platform[]): number {
 export async function renderPostImage(bid: string, p: Profile, k: Platform, post: Pick<SocialPost, 'style' | 'seed' | 'imagePrompt'> & Partial<Pick<SocialPost, 'text'>>, headline: string, custom?: string, from?: ImageSource, options: { strict?: boolean; texts?: string[]; grounding?: string } = {}): Promise<{ url: string; photo: boolean; meta: MediaMeta }> {
   const [w, h] = IMG_SIZES[k];
   const style = renderStyle(post.style);
-  const { url, bytes, type } = await renderImageFile({ bid, kind: 'social', style, brand: p.brand, headline, name: p.business.name, seed: post.seed, prompt: postImagePrompt(post, headline, custom, options), modelRequired: !!post.imagePrompt, strict: options.strict, w, h }, from);
+  if (post.style === 'branded' && !options.strict && !post.imagePrompt && !from) from = 'template';
+  const { url, bytes, type, placeholder } = await renderImageFile({ bid, kind: 'social', style, brand: p.brand, headline, name: p.business.name, seed: post.seed, prompt: postImagePrompt(post, headline, custom, options), modelRequired: !!post.imagePrompt, strict: options.strict, w, h }, from);
+  const photo = !placeholder && (from !== 'template' || !!post.imagePrompt) && (!!post.imagePrompt || style === 'photography' || style === 'illustration') && await imageModelConfigured(bid);
   if (k === 'instagram' && type !== 'image/jpeg') {
     const file = await readStored(bid, url);
     if (!file) throw new Error('Generated image could not be read');
     const jpeg = await compressBytes(file.body);
     const jpegUrl = await putObject(objectKey(bid, 'social', 'jpg'), jpeg, 'image/jpeg');
-    return { url: jpegUrl, photo: (!!post.imagePrompt || style === 'photography' || style === 'illustration') && await imageModelConfigured(bid), meta: { bytes: jpeg.length, type: 'image/jpeg' } };
+    return { url: jpegUrl, photo, meta: { bytes: jpeg.length, type: 'image/jpeg' } };
   }
-  return { url, photo: (!!post.imagePrompt || style === 'photography' || style === 'illustration') && await imageModelConfigured(bid), meta: { bytes, type } };
+  return { url, photo, meta: { bytes, type } };
 }
 
 /** Build and save a pack. `onProgress(done)` fires after each platform finishes (copy + visual). */
@@ -131,7 +134,8 @@ export async function createPack(bid: string, input: PackInput, onProgress?: (do
   if (options.id && await getPack(bid, options.id)) return options.id;
   const b = await getBiz(bid); const p = { ...(b.profile as Profile), domain: b.domain };
   const g = options.grounding || await groundingFor(bid, input.source, input.idea);
-  const style: PackStyle = input.style === 'custom' ? 'illustration' : input.style; // prototype: custom → illustration + custom text
+  const style = renderStyle(input.style);
+  const local = input.style === 'branded' || (input.localIllustration && style === 'illustration');
   const seed0 = Math.floor(Math.random() * 50);
   const posts: Partial<Record<Platform, SocialPost & { photo?: boolean }>> = {};
   const headline = input.source.kind === 'url' ? g.headline : input.source.label;
@@ -140,7 +144,7 @@ export async function createPack(bid: string, input: PackInput, onProgress?: (do
   const media = useGeneratedMedia ? mediaTargets.map(platform => { const choice = input.media?.find(choice => choice.platform === platform); return { platform, format: choice?.format || (platform === 'instagram' ? 'recommended' as const : 'video' as const), videoStyle: choice?.videoStyle || legacyVideoStyle(b.socialAuto?.videoStyle) }; }) : [];
   const stillPlatforms = input.platforms.filter(k => !media.some(choice => choice.platform === k));
   // A style that goes to the image model: one generation for the whole pack, made at the first platform's image step.
-  const modelPack = sharedPackImage() && MODEL_STYLES.includes(renderStyle(style)) && await imageModelConfigured(bid);
+  const modelPack = !local && sharedPackImage() && MODEL_STYLES.includes(style) && await imageModelConfigured(bid);
   let shared: ImageSource | undefined;
   // Write all captions first: the shared artwork is grounded in the richest current platform copy, including late details.
   const captions: Partial<Record<Platform, string>> = {};
@@ -150,7 +154,7 @@ export async function createPack(bid: string, input: PackInput, onProgress?: (do
   for (const k of input.platforms) {
     const text = captions[k]!;
     const selectedMedia = media.find(choice => choice.platform === k);
-    const post: SocialPost & { photo?: boolean } = { text, style, ...(selectedMedia ? { videoStyle: selectedMedia.videoStyle } : {}), seed: seed0 * 7 + i, imageUrl: null, copiedAt: null, v: 0 };
+    const post: SocialPost & { photo?: boolean } = { text, style, ...(selectedMedia ? { videoStyle: selectedMedia.videoStyle } : {}), seed: seed0 * 7 + (local ? 0 : i), imageUrl: null, copiedAt: null, v: 0 };
     if (!media.some(choice => choice.platform === k)) try {
       if (modelPack && shared === undefined) {
         const a = packAspect(stillPlatforms), sizes = new Set(stillPlatforms.map(x => IMG_SIZES[x].join('x')));
@@ -158,7 +162,7 @@ export async function createPack(bid: string, input: PackInput, onProgress?: (do
         try { shared = { raw: await generatePhotoRaw({ bid, kind: 'social', style: renderStyle(style), brand: p.brand, headline, name: p.business.name, seed: seed0 * 7, prompt: postImagePrompt(post, headline, input.custom, imageContext), w: 1200, h: Math.round(1200 / a), cropSafe: sizes.size > 1 }) }; }
         catch (e: any) { await reportFailure(e, { source: 'image', operation: 'image.generate', businessId: bid, degraded: true }); console.error('[social] pack image failed, using templates', e?.message); }
       }
-      const r = await renderPostImage(bid, p, k, post, headline, input.custom, modelPack ? shared : undefined, imageContext);
+      const r = await renderPostImage(bid, p, k, post, headline, input.custom, local ? 'template' : shared, imageContext);
       post.imageUrl = r.url; post.photo = r.photo; post.imageMeta = r.meta;
     }
     catch (e: any) { console.error('[social] image render failed', e?.message); } // the live template shows while imageUrl is missing
@@ -173,7 +177,7 @@ export async function createPack(bid: string, input: PackInput, onProgress?: (do
   const id = options.id || 'p' + Date.now().toString(36) + randomToken(4);
   const pack: StoredPack = {
     id, name: shortHead(input.source.kind === 'url' ? g.headline : input.source.label, input.source.kind === 'suggest' ? 120 : 64), source: { kind: input.source.kind, label: input.source.label, ref: input.source.ref ?? null },
-    created: options.created || bizToday(b), style, custom: input.custom || '', voice: input.voice || '', auto: !!input.auto, posts, order: input.platforms,
+    created: options.created || bizToday(b), style, ...(local ? { localIllustration: true } : {}), custom: input.custom || '', voice: input.voice || '', auto: !!input.auto, posts, order: input.platforms,
     headline, grounding: { brief: g.brief.slice(0, 12000), link: g.link, idea: input.idea || null },
   };
   await options.beforeSave?.();

@@ -28,6 +28,6 @@ export interface EarlierScan { createdAt: Date; status: string; payload: any; re
  *  read `plat` (finished; not failed, skipped or a Keep run; the platform not skipped), minus 10 minutes. Undefined when
  *  there is none, so the source reads its usual window. `earlier` = the day's scans created before this one, newest first. */
 export function newSinceFor(earlier: EarlierScan[], plat: string): number | undefined {
-  const s = earlier.find(j => j.status === 'done' && j.payload?.mode !== 'keep' && !j.result?.failed && !j.result?.skipped && !(j.result?.skippedPlats || []).includes(plat));
+  const s = earlier.find(j => j.status === 'done' && j.payload?.mode !== 'keep' && (!j.payload?.platforms || j.payload.platforms.includes(plat)) && !j.result?.failed && !j.result?.skipped && !(j.result?.skippedPlats || []).includes(plat));
   return s ? s.createdAt.getTime() - NEW_SINCE_MARGIN_MS : undefined;
 }

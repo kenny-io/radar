@@ -1,5 +1,6 @@
 // One regeneration updates the pack's editable platform versions together. Provider work happens outside row locks;
 // the final transaction checks its reservation, source, accounts, publications and content before changing any post.
+import { imageStyle } from '@/lib/imageStyle';
 import { createHash, randomUUID } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 import { db, schema } from '../../db';
@@ -19,7 +20,7 @@ import { packAspect, refuseCustom, renderPostImage, renderStyle, writePost, type
 
 import { connectedPlatforms, regenerationPlan, normalizeRegenerationPlatforms, REGENERATION_PLATFORMS as PLATFORMS, type RegenerationKind, type RegenerationPlan, type RegenerationSkip } from '@/lib/socialRegeneration';
 export { connectedPlatforms, regenerationPlan } from '@/lib/socialRegeneration';
-export interface RegenerationPayload { packId: string; requestId: string; kind: RegenerationKind; prompt?: string; useDefaultPrompt?: boolean; style?: ImageStyle; platforms?: Platform[]; plan: RegenerationPlan; contentHash: string; accountsHash: string }
+export interface RegenerationPayload { packId: string; requestId: string; kind: RegenerationKind; prompt?: string; useDefaultPrompt?: boolean; style?: ImageStyle; localIllustration?: boolean; platforms?: Platform[]; plan: RegenerationPlan; contentHash: string; accountsHash: string }
 export interface RegenerationResult { packId: string; kind: RegenerationKind; updated: Platform[]; skipped: RegenerationSkip[]; style?: ImageStyle }
 export const REGENERATION_DEADLINE_MS = 9 * 60_000; // Shorter than the queue's timeout: a timed-out promise can never commit later.
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -65,11 +66,11 @@ async function lockedPack(tx: Tx, bid: string, id: string): Promise<StoredPack> 
 }
 const save = (tx: Tx, bid: string, pack: StoredPack) => tx.update(schema.socialPacks).set({ data: pack }).where(and(eq(schema.socialPacks.businessId, bid), eq(schema.socialPacks.id, pack.id)));
 
-type RegenerationIntent = Pick<RegenerationPayload, 'kind' | 'prompt' | 'useDefaultPrompt' | 'style' | 'platforms'>;
-export const sameRegenerationIntent = (a: RegenerationIntent, b: RegenerationIntent) => a.kind === b.kind && a.prompt === b.prompt && !!a.useDefaultPrompt === !!b.useDefaultPrompt && a.style === b.style && JSON.stringify(normalizeRegenerationPlatforms(a.platforms)) === JSON.stringify(normalizeRegenerationPlatforms(b.platforms));
+type RegenerationIntent = Pick<RegenerationPayload, 'kind' | 'prompt' | 'useDefaultPrompt' | 'style' | 'localIllustration' | 'platforms'>;
+export const sameRegenerationIntent = (a: RegenerationIntent, b: RegenerationIntent) => a.kind === b.kind && a.prompt === b.prompt && !!a.useDefaultPrompt === !!b.useDefaultPrompt && a.style === b.style && !!a.localIllustration === !!b.localIllustration && JSON.stringify(normalizeRegenerationPlatforms(a.platforms)) === JSON.stringify(normalizeRegenerationPlatforms(b.platforms));
 
 /** Reserve and enqueue in the same transaction. Missing/terminal jobs never strand an old reservation. */
-export async function startPackRegeneration(biz: BizRow, input: { packId: string; kind: RegenerationKind; prompt?: string; useDefaultPrompt?: boolean; style?: ImageStyle; platforms?: Platform[] }) {
+export async function startPackRegeneration(biz: BizRow, input: { packId: string; kind: RegenerationKind; prompt?: string; useDefaultPrompt?: boolean; style?: ImageStyle; localIllustration?: boolean; platforms?: Platform[] }) {
   input = { ...input, ...(input.platforms !== undefined ? { platforms: normalizeRegenerationPlatforms(input.platforms) } : {}) };
   return db.transaction(async tx => {
     const currentBiz = await lockedBusiness(tx, biz.id);
@@ -105,7 +106,7 @@ export async function regeneratePackContent(bid: string, profile: Profile, pack:
   for (const k of payload.plan.targets) {
     checkDeadline();
     const old = pack.posts[k];
-    const post: SocialPost = old ? { ...old } : { text: '', style: pack.style, seed: 1, v: 0, copiedAt: null, imageUrl: null };
+    const post: SocialPost = old ? { ...old } : { text: '', style: imageStyle(pack.style), seed: 1, v: 0, copiedAt: null, imageUrl: null };
     if (payload.kind === 'text' || !old) {
       post.v = (old?.v || 0) + 1;
       post.text = await writePost(bid, profile, k, { kind: pack.source.kind, label: pack.source.label, g, voice: pack.voice, v: post.v + post.seed, previous: old?.text });
@@ -113,12 +114,15 @@ export async function regeneratePackContent(bid: string, profile: Profile, pack:
       if (k === 'tiktok' && post.publishOptions?.tiktok) post.publishOptions = { ...post.publishOptions, tiktok: { ...post.publishOptions.tiktok, consent: false } };
     }
     if (payload.kind === 'image') {
-      if (payload.style !== undefined) post.style = payload.style;
+      const requested = payload.style ?? old?.style ?? pack.style;
+      post.style = imageStyle(requested);
       post.seed = (old?.seed || 1) + 11;
       if (payload.prompt !== undefined) post.imagePrompt = payload.prompt;
-      const key = JSON.stringify([post.style, post.imagePrompt || pack.custom || '']);
+      // Old clients and queued jobs selected a free local render. Explicit prompts still require a model.
+      const local = (requested === 'branded' || !!payload.localIllustration) && !post.imagePrompt && !payload.useDefaultPrompt;
+      const key = JSON.stringify([post.style, post.imagePrompt || pack.custom || '', local]);
       let group = imageGroups.get(key);
-      if (!group) { group = { targets: [], post }; imageGroups.set(key, group); }
+      if (!group) { group = { targets: [], post, source: local ? 'template' : undefined }; imageGroups.set(key, group); }
       group.targets.push(k);
     }
     output[k] = post;
@@ -129,7 +133,7 @@ export async function regeneratePackContent(bid: string, profile: Profile, pack:
   for (const group of imageGroups.values()) {
     checkDeadline();
     const style = renderStyle(group.post.style);
-    if (payload.useDefaultPrompt || group.post.imagePrompt || MODEL_STYLES.includes(style)) {
+    if (group.source !== 'template' && (payload.useDefaultPrompt || group.post.imagePrompt || MODEL_STYLES.includes(style))) {
       const aspect = packAspect(group.targets), sizes = new Set(group.targets.map(k => IMG_SIZES[k].join('x')));
       group.source = { raw: await generatePhotoRaw({ bid, kind: 'social', style, brand: profile.brand, headline, name: profile.business.name, seed: group.post.seed, prompt: socialImagePrompt({ headline, ...imageContext, direction: group.post.imagePrompt || pack.custom }), w: 1200, h: Math.round(1200 / aspect), cropSafe: sizes.size > 1, modelRequired: true }) };
       checkDeadline();
@@ -137,9 +141,9 @@ export async function regeneratePackContent(bid: string, profile: Profile, pack:
     for (const k of group.targets) {
       checkDeadline();
       const post = output[k]!;
-      const rendered = await renderPostImage(bid, profile, k, post, headline, pack.custom, group.source, { strict: true, ...imageContext });
+      const rendered = await renderPostImage(bid, profile, k, post, headline, pack.custom, group.source, { strict: group.source !== 'template', ...imageContext });
       checkDeadline();
-      Object.assign(post, { imageUrl: rendered.url, photo: !!group.source || rendered.photo, imageMeta: rendered.meta, compressed: false, imageRequest: payload.requestId, mediaRevision: (post.mediaRevision || 0) + 1 });
+      Object.assign(post, { imageUrl: rendered.url, photo: (group.source && group.source !== 'template') || rendered.photo, imageMeta: rendered.meta, compressed: false, imageRequest: payload.requestId, mediaRevision: (post.mediaRevision || 0) + 1 });
       if (k === 'tiktok' && post.publishOptions?.tiktok) post.publishOptions = { ...post.publishOptions, tiktok: { ...post.publishOptions.tiktok, consent: false } };
       await progress(++done);
     }
@@ -176,7 +180,7 @@ export async function runPackRegeneration(bid: string, payload: RegenerationPayl
       assertRegenerationCurrent(current, payload, state, deadline);
       await save(tx, bid, { ...current, regeneration: undefined, posts: { ...current.posts, ...Object.fromEntries(Object.entries(replacements).map(([k, post]) => [k, { ...post, copiedAt: current.posts[k as Platform]?.copiedAt ?? null }])) }, order: [...new Set([...(current.order || []), ...payload.plan.targets])] });
     });
-    return { packId: payload.packId, kind: payload.kind, updated: payload.plan.targets, skipped: payload.plan.skipped, ...(payload.style !== undefined ? { style: payload.style } : {}) };
+    return { packId: payload.packId, kind: payload.kind, updated: payload.plan.targets, skipped: payload.plan.skipped, ...(payload.style !== undefined ? { style: imageStyle(payload.style) } : {}) };
   } catch (error) {
     await db.transaction(async tx => {
       await lockedBusiness(tx, bid);

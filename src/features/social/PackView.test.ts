@@ -37,6 +37,15 @@ describe('editor regeneration for a pack with different LinkedIn and X image sty
     });
   });
 
+  it('shows a retired cover as an illustration and offers only active styles', async () => {
+    const html = renderPack('branded');
+    expect(html).toContain('value="illustration" selected=""');
+    expect(html).not.toContain('Branded graphic');
+    expect(html).not.toContain('value="branded"');
+    await menus.get('Regenerate images')!.onChoose();
+    expect(act).toHaveBeenCalledWith('social.regeneratePack', { packId: 'pack', kind: 'image', style: 'illustration' });
+  });
+
   it('keeps legacy custom directions with the supported illustration style', async () => {
     const html = renderPack('custom', 'Show a folded map.');
     expect(html).toContain('value="illustration" selected=""');

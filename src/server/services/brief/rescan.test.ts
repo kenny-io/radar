@@ -66,6 +66,7 @@ describe('X API reads on a background rescan: only posts since the previous scan
   });
   it('passes over scans that didn’t read it: failed, skipped, Keep runs, or the platform skipped', () => {
     const earlier = [
+      { ...scan(0.5 * H), payload: { mode: 'again', platforms: ['reddit'] } },
       scan(1 * H, { status: 'failed' }), scan(2 * H, { result: { failed: 'reddit' } }), scan(3 * H, { result: { skipped: 'no_access' } }),
       scan(4 * H, { mode: 'keep' }), scan(5 * H, { result: { added: 0, skippedPlats: ['x'] } }), scan(6 * H, { mode: 'first' }),
     ];

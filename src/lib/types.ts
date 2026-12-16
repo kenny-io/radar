@@ -215,6 +215,8 @@ export interface SocialPack {
 }
 export interface YouTubeAutoDefaults { acctId: string; privacy: 'private' | 'unlisted' | 'public'; madeForKids: boolean; version: string }
 export interface SocialAuto {
+  /** Built-in illustrations cost no model credits. */
+  localIllustration?: boolean;
   videoStyle?: VideoStyleId;
   youtubeDefaults?: YouTubeAutoDefaults | null;
   youtubeDefaultsVersion?: string;

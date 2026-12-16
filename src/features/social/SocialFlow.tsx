@@ -1,6 +1,7 @@
 'use client';
 // Generate flow — port of SocialFlow + SuggestIdeas (prototype/radar-social.jsx). Generation is the `social.generate`
 // job (ref = client token); the "Creating your posts…" rows follow its progress { done }.
+import { imageStyle } from '@/lib/imageStyle';
 import { PlatName, PlatLogo } from '@/components/brand';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '@/client/app';
@@ -50,7 +51,7 @@ export function SuggestIdeas({ gsc, picked, onPick, onGenerate }: { gsc: boolean
 
 export function SocialFlow({ open, onClose }: { open: boolean; onClose: () => void }) {
   const app = useApp(); const B = app.B!; const { go, toast } = app;
-  const [st, setSt] = useState<St>({ step: 'source', kind: 'idea', idea: '', url: '', article: null, platforms: B.social.auto.platforms.length ? B.social.auto.platforms : ['linkedin', 'x'], style: B.social.auto.style || 'branded', custom: '', voice: '', mediaModes: {}, videoStyle: legacyVideoStyle(B.social.auto.videoStyle) });
+  const [st, setSt] = useState<St>({ step: 'source', kind: 'idea', idea: '', url: '', article: null, platforms: B.social.auto.platforms.length ? B.social.auto.platforms : ['linkedin', 'x'], style: imageStyle(B.social.auto.style), custom: '', voice: '', mediaModes: {}, videoStyle: legacyVideoStyle(B.social.auto.videoStyle) });
   const [gen, setGen] = useState(-1); const [err, setErr] = useState('');
   const [job, setJob] = useState<{ id: string; token: string } | null>(null);
   const articleFromLink = typeof app.route.params?.article === 'string' ? app.route.params.article : null;
@@ -80,7 +81,7 @@ export function SocialFlow({ open, onClose }: { open: boolean; onClose: () => vo
     const token = newToken(); setErr(''); setGen(0);
     const source = st.kind === 'article' ? { kind: st.kind, label: srcLabel, ref: st.article } : { kind: st.kind, label: srcLabel };
     try {
-      const r = await app.act<{ jobId: string }>('social.generate', { token, source, platforms: st.platforms, style: !hasSingleImages && st.style === 'custom' ? 'branded' : st.style, custom: hasSingleImages && st.style === 'custom' ? st.custom : '', voice: st.voice, idea: st.kind === 'suggest' ? st.pickedIdea || null : null, media: mediaChoices }, { silent: true });
+      const r = await app.act<{ jobId: string }>('social.generate', { token, source, platforms: st.platforms, style: !hasSingleImages && st.style === 'custom' ? 'illustration' : st.style, custom: hasSingleImages && st.style === 'custom' ? st.custom : '', voice: st.voice, idea: st.kind === 'suggest' ? st.pickedIdea || null : null, media: mediaChoices }, { silent: true });
       setJob({ id: r.jobId, token });
     } catch (e: any) { setGen(-1); setErr(e?.message || GENERIC); }
   };

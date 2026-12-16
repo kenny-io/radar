@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BRANDED_LAYOUTS, INFOGRAPHIC_LAYOUTS, contrast, drawVisual, fitHeadline, onColor } from './visual';
+import { INFOGRAPHIC_LAYOUTS, contrast, drawVisual, fitHeadline, onColor } from './visual';
 import { createCanvas, GlobalFonts } from '@napi-rs/canvas';
 import path from 'node:path';
 
@@ -7,9 +7,18 @@ const family = 'GraphicsTestGeist';
 GlobalFonts.registerFromPath(path.resolve('node_modules/geist/dist/fonts/geist-sans/Geist-SemiBold.woff2'), family);
 
 // social.regenImage steps the seed by 11; createPack seeds platforms seed0*7+i. Each step must land on a new layout.
-describe('Branded graphic regenerate', () => {
-  it('every regenerate (seed + 11) picks a different composition', () => {
-    for (let s = 1; s < 200; s++) expect((s + 11) % BRANDED_LAYOUTS).not.toBe(s % BRANDED_LAYOUTS);
+describe('Illustration regenerate', () => {
+  it('varies the built-in scene when regenerating, consistently for legacy and current styles', () => {
+    const render = (style: string, seed: number) => {
+      const canvas = createCanvas(320, 180);
+      drawVisual(canvas.getContext('2d'), { w: 320, h: 180, style, seed, brand: { primary: '#43533B', secondary: '#EEDB54' }, headline: 'Docs' });
+      return canvas.toBuffer('image/png');
+    };
+    for (let seed = 0; seed < 4; seed++) {
+      const scene = render('illustration', seed);
+      expect(render('branded', seed).equals(scene)).toBe(true);
+      expect(render('branded', seed + 11).equals(scene)).toBe(false);
+    }
   });
   it('the four new styles (fallback/preview drawings) also change: +11 (social) and +1 (articles) across 4 variants', () => {
     for (let s = 1; s < 200; s++) { expect((s + 11) % 4).not.toBe(s % 4); expect((s + 1) % 4).not.toBe(s % 4); }
@@ -47,14 +56,25 @@ describe('complete fitted headline typography', () => {
     expect(long.lines.length).toBeGreaterThan(1);
     expect(long.size).toBeGreaterThan(25);
   });
-  it('draws all complete headline text inside each composition, including portrait and square', () => {
-    for (const [w, h] of [[1200, 628], [1080, 1080], [1080, 1920]]) for (let seed = 0; seed < BRANDED_LAYOUTS; seed++) {
-      const native = createCanvas(w, h).getContext('2d');
-      const painted: string[] = [];
-      const ctx = new Proxy(native, { get(target, key) { if (key === 'fillText') return (text: string, x: number, y: number) => { const m = target.measureText(text); expect(x - m.actualBoundingBoxLeft).toBeGreaterThanOrEqual(-.01); expect(x + m.actualBoundingBoxRight).toBeLessThanOrEqual(w + .01); expect(y - m.actualBoundingBoxAscent).toBeGreaterThanOrEqual(-.01); expect(y + m.actualBoundingBoxDescent).toBeLessThanOrEqual(h + .01); painted.push(text); }; const value = Reflect.get(target, key); return typeof value === 'function' ? value.bind(target) : value; }, set(target, key, value) { Reflect.set(target, key, value); return true; } });
-      drawVisual(ctx, { w, h, seed, style: 'branded', brand: { primary: '#43533B', secondary: '#EEDB54' }, headline: titles[1], fontFamily: family });
-      expect(painted.join('').replace(/\s/g, '')).toBe(titles[1].replace(/\s/g, ''));
+  it('never paints a title or attribution on a fallback cover across landscape, square and portrait', () => {
+    for (const [w, h] of [[1200, 628], [1080, 1080], [1080, 1920]]) {
+      for (const style of ['branded', 'illustration', 'photography', 'custom']) {
+        const ctx = createCanvas(w, h).getContext('2d');
+        const painted: string[] = [];
+        ctx.fillText = t => { painted.push(t); };
+        drawVisual(ctx, { w, h, seed: 1, style, brand: { primary: '#43533B', secondary: '#EEDB54' }, headline: titles[1], name: 'Docs' });
+        expect(painted).toEqual([]);
+        expect(ctx.getImageData(0, 0, 1, 1).data[3]).toBe(255);
+      }
     }
+  });
+  it('keeps genuine infographic text and attribution', () => {
+    const ctx = createCanvas(1200, 628).getContext('2d');
+    const painted: string[] = [];
+    ctx.fillText = t => { painted.push(t); };
+    drawVisual(ctx, { w: 1200, h: 628, style: 'infographic', brand: { primary: '#43533B', secondary: '#EEDB54' }, headline: 'Readership up 30%', name: 'Docs' });
+    expect(painted).toContain('30%');
+    expect(painted).toContain('Docs');
   });
   it.each(['#fff', '#000', '#777777', '#EEDB54', '#43533B', '#E5E2DA', '#141127'])('chooses readable attribution on %s', background => {
     expect(contrast(background, onColor(background))).toBeGreaterThanOrEqual(4.5);

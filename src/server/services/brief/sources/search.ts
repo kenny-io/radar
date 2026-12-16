@@ -10,13 +10,14 @@ import { listL } from '@/lib/format';
 import type { BriefPlatform } from '@/lib/types';
 import { clip, queriesFor, shortHash, type Candidate } from '../plan';
 import { HOSTS, PATHS, norm, webSource } from './web';
+import { conversationQueries, extraPosts, postCandidate } from './discovery';
 import { SourceError, withRetry, type Source } from './types';
 
 export const hasSearchApi = () => !!env.perplexityKey;
 
 // Scope search itself to conversation paths so profiles and company pages don't crowd out the result budget.
 const DOMAINS: Partial<Record<BriefPlatform, string[]>> = {
-  reddit: ['reddit.com'], linkedin: ['linkedin.com/posts', 'linkedin.com/feed/update', 'linkedin.com/pulse'],
+  reddit: ['reddit.com'], linkedin: ['linkedin.com/posts', 'linkedin.com/feed/update'],
   quora: ['quora.com'], x: ['x.com'],
 };
 
@@ -33,7 +34,8 @@ export function cleanTitle(t: string): string {
 export const searchSource = (plat: BriefPlatform): Source => async (ctx) => {
   const domains = DOMAINS[plat];
   if (!domains) return [];
-  const queries = queriesFor(ctx.plan.queries, 5, ctx.round);
+  const direct = plat === 'linkedin' || plat === 'x';
+  const queries = direct && ctx.discovery && ctx.plan.queries.length ? conversationQueries(ctx) : queriesFor(ctx.plan.queries, 5, ctx.round);
   if (!queries.length) return [];
   // The managed Perplexity search key must never be used for a customer-funded business.
   if (await getBusinessByok(ctx.bid)) return webSource(plat)(ctx);
@@ -49,12 +51,16 @@ export const searchSource = (plat: BriefPlatform): Source => async (ctx) => {
           headers: { authorization: `Bearer ${env.perplexityKey}`, 'content-type': 'application/json' },
           body: JSON.stringify({ query: queries, max_results: 20, search_domain_filter: domains, search_recency_filter: 'week' }),
         });
+        if (!Array.isArray(res?.results)) throw new Error('Invalid Perplexity search response');
         recordAiCall({ ...row, latencyMs: Date.now() - t0, requests: 1, ok: true });
         return res;
       } catch (e) { recordAiCall({ ...row, latencyMs: Date.now() - t0, ok: false, error: e }); throw e; }
     }, 2, { source: 'brief', operation: 'brief.search', businessId: ctx.bid, provider: 'Perplexity', degraded: true });
   } catch (e: any) {
-    console.error(`[brief.search] ${plat}`, e?.message || e);
+    if (direct) {
+      const backup = await extraPosts(plat, ctx, []);
+      if (backup.length) return backup;
+    }
     throw new SourceError(`${BPLAT[plat]} search failed`, e);
   }
   // A multi-query request returns one result list per query.
@@ -62,6 +68,11 @@ export const searchSource = (plat: BriefPlatform): Source => async (ctx) => {
   ctx.onRead(rows.length);
   const out = new Map<string, Candidate>();
   for (const r of rows) {
+    if (direct) {
+      const post = r && postCandidate(plat, { url: r.url, title: typeof r.title === 'string' ? cleanTitle(r.title) : '', snippet: r.snippet });
+      if (post) out.set(post.postKey!, post);
+      continue;
+    }
     let u: URL; try { u = new URL(r.url); } catch { continue; }
     if (!HOSTS[plat]!.test(u.hostname) || !PATHS[plat]!.test(u.pathname)) continue;
     const id = `${plat}:s${shortHash(norm(r.url))}`;
@@ -69,14 +80,18 @@ export const searchSource = (plat: BriefPlatform): Source => async (ctx) => {
     const posted = r.date && !isNaN(Date.parse(r.date)) ? new Date(r.date).toISOString() : null;
     const seg = u.pathname.split('/');
     const sub = plat === 'reddit' ? seg[2] : undefined;
-    const handle = plat === 'x' ? '@' + seg[1] : '';
     out.set(id, {
       id, plat, url: r.url, title: clip(cleanTitle(r.title || ''), 300), body: clip(r.snippet || '', 600), postedAt: posted,
-      where: plat === 'reddit' ? 'r/' + sub : plat === 'x' ? handle : plat === 'linkedin' ? 'LinkedIn' : 'Quora',
-      who: handle, engN: 0, eng: '', engagementKnown: false, community: sub,
+      where: plat === 'reddit' ? 'r/' + sub : 'Quora',
+      who: '', engN: 0, eng: '', engagementKnown: false, community: sub,
       // Subreddit rules can't be read without the Reddit API: the plug is drafted, and the user is asked to check them.
       rulesUnknown: plat === 'reddit' ? true : undefined,
     });
+  }
+  if (direct) {
+    for (const post of await extraPosts(plat, ctx, [...out.values()])) {
+      if (!out.has(post.postKey!)) out.set(post.postKey!, post);
+    }
   }
   const list = [...out.values()];
   if (plat === 'reddit') {

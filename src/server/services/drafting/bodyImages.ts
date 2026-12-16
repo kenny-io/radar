@@ -1,3 +1,4 @@
+import { imageStyle } from '@/lib/imageStyle';
 import { and, eq, inArray } from 'drizzle-orm';
 import { coverDirectionIsOwners, fallbackImageDirections, planArticleBodyImages } from '@/lib/articleImages';
 import type { Article, ArticleBodyImage, ArticleImageDirections, CalendarEntry, Profile } from '@/lib/types';
@@ -24,7 +25,7 @@ export async function generateArticleBodyImages(ctx: Pick<JobCtx, 'businessId' |
   for (const [i, plan] of plans.entries()) {
     const d = sections[i];
     const seed = baseSeed + i;
-    const url = await renderImage({ bid: ctx.businessId!, style: a.img.style, brand: profile.brand, headline: plan.heading || e.title, name: profile.business.name, seed, prompt: owner ? `${d.prompt} Overall look the owner asked for: ${owner}` : d.prompt, literal: true, modelRequired: true, w: 1200, h: 675, kind: 'article-body' });
+    const url = await renderImage({ bid: ctx.businessId!, style: imageStyle(a.img.style), brand: profile.brand, headline: plan.heading || e.title, name: profile.business.name, seed, prompt: owner ? `${d.prompt} Overall look the owner asked for: ${owner}` : d.prompt, literal: true, modelRequired: true, w: 1200, h: 675, kind: 'article-body' });
     if (!url) throw new RadarError('Radar couldn’t save the article images. Try again.', 502, 'image_failed');
     images.push({ id: shortId('abi_'), after: plan.after, url, alt: d.alt, prompt: d.prompt, seed });
     await ctx.progress({ stage: 'images', completed: i + 1, total: plans.length });

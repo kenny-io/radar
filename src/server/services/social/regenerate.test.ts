@@ -118,11 +118,23 @@ describe('pack-wide generation before the atomic commit', () => {
     expect(M.render.mock.calls.map(c => c[3].style)).toEqual(['photography', 'photography']);
     expect(JSON.stringify(p)).toBe(before);
   });
-  it('keeps existing per-platform styles when an older caller supplies no override', async () => {
+  it('upgrades retired styles and keeps current per-platform styles when an older caller supplies no override', async () => {
     const p = pack({ x: post(), linkedin: post({ style: 'infographic' }) });
     const out = await regeneratePackContent('b', profile, p, payload(p, 'image'), async () => {}, () => {});
-    expect(out.x?.style).toBe('branded'); expect(out.linkedin?.style).toBe('infographic');
+    expect(out.x?.style).toBe('illustration'); expect(out.linkedin?.style).toBe('infographic');
     expect(M.generate).not.toHaveBeenCalled();
+    expect(M.render.mock.calls.find(c => c[2] === 'x')?.[6]).toBe('template');
+    expect(out.x).toMatchObject({ photo: false });
+  });
+  it.each([{ style: 'branded' as const }, { style: 'illustration' as const, localIllustration: true }])('keeps old image jobs local while respecting explicit image prompts for $style', async request => {
+    const p = pack({ x: post(), linkedin: post({ style: 'photography', imagePrompt: 'A sailboat.' }) });
+    const out = await regeneratePackContent('b', profile, p, payload(p, 'image', request), async () => {}, () => {});
+    expect(M.generate).toHaveBeenCalledTimes(1);
+    expect(M.generate.mock.calls[0][0]).toMatchObject({ style: 'illustration', modelRequired: true, prompt: expect.stringContaining('A sailboat.') });
+    expect(out.x).toMatchObject({ style: 'illustration', photo: false });
+    expect(out.linkedin).toMatchObject({ style: 'illustration', photo: true });
+    expect(M.render.mock.calls.find(c => c[2] === 'x')?.[6]).toBe('template');
+    expect(M.render.mock.calls.find(c => c[2] === 'linkedin')?.[7].strict).toBe(true);
   });
   it('a failed style change keeps every saved style, media and creative direction intact', async () => {
     const p = pack({ x: post({ imagePrompt: 'Use a blue studio.' }), linkedin: post({ imagePrompt: 'Use a blue studio.' }) }), before = JSON.stringify(p);
