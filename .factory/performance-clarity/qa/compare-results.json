@@ -1,0 +1,319 @@
+{
+ "at": "2026-12-16T21:57:27.450Z",
+ "browser": "Playwright bundled Chromium 156.0.8078.4, headless",
+ "head": "http://localhost:3871",
+ "fingerprint": {
+  "src/features/performance/Performance.tsx": "4f9a0ed26e45ebb4e854f4dc0e16f785340f238f1187f25a7eb03b2e8a563758",
+  "src/features/performance/insights.css": "1cbb9665b26c128f74792468336614c5f61760593ef32e4fef5fcdc577a70593",
+  "src/features/performance/visibilityView.ts": "e2259f5d2ec5a9d39cb6cfaa017ee5bf03d77e8d1719eef40beefec42d5dbf19",
+  "src/features/performance/visibilityView.test.ts": "a266296becaf5a05eed7cee79d3d08407ceb60ab229e6dc2a96579446ba77147",
+  "src/lib/visibilityCadenceCopy.test.ts": "85716fbe1118fd3b03720e8d6ac482d8b26c052ad0c02c4119f9a417c8e5d466"
+ },
+ "base": "http://localhost:3872 = git archive 66f54b74 (scratch copy, same node_modules, same database)",
+ "results": [
+  {
+   "name": "AC11 Search report, every reachable state: identical markup, size and pixels to 66f54b74 (switcher, sub-heading and next row aside)",
+   "status": "pass",
+   "ms": 167771,
+   "detail": {
+    "compared": 37,
+    "allIdentical": true,
+    "states": {
+     "not connected · 1440 dark": "markup identical, 31 elements with 0 style/box differences, 1010×362, 0 px differ",
+     "not connected · 1440 light": "markup identical, 31 elements with 0 style/box differences, 1010×362, 0 px differ",
+     "not connected · 390 dark": "markup identical, 31 elements with 0 style/box differences, 358×505, 0 px differ",
+     "connected with data · 1440 dark": "markup identical, 99 elements with 0 style/box differences, 1010×916, 0 px differ",
+     "connected with data · 1440 dark · after “7 days”": "markup identical, 99 elements with 0 style/box differences, 1010×916, 0 px differ",
+     "connected with data · 1440 dark · after “90 days”": "markup identical, 99 elements with 0 style/box differences, 1010×916, 0 px differ",
+     "connected with data · 1440 dark · after “Impressions”": "markup identical, 99 elements with 0 style/box differences, 1010×916, 0 px differ",
+     "connected with data · 1440 dark · after “CTR”": "markup identical, 99 elements with 0 style/box differences, 1010×916, 0 px differ",
+     "connected with data · 1440 dark · after “Avg. position”": "markup identical, 99 elements with 0 style/box differences, 1010×916, 0 px differ",
+     "connected with data · 1440 dark · after “Queries”": "markup identical, 109 elements with 0 style/box differences, 1010×1054, 0 px differ",
+     "connected with data · 1440 dark · after “Pages”": "markup identical, 104 elements with 0 style/box differences, 1010×1034, 0 px differ",
+     "connected with data · 1440 dark · after “Review changes”": "markup identical, 104 elements with 0 style/box differences, 1010×1034, 0 px differ, sheet identical",
+     "connected with data · 1440 light": "markup identical, 99 elements with 0 style/box differences, 1010×916, 0 px differ",
+     "connected with data · 390 dark": "markup identical, 99 elements with 0 style/box differences, 358×1160, 0 px differ",
+     "connected with data · 390 dark · after “7 days”": "markup identical, 99 elements with 0 style/box differences, 358×1160, 0 px differ",
+     "connected with data · 390 dark · after “90 days”": "markup identical, 99 elements with 0 style/box differences, 358×1160, 0 px differ",
+     "connected with data · 390 dark · after “Impressions”": "markup identical, 99 elements with 0 style/box differences, 358×1160, 0 px differ",
+     "connected with data · 390 dark · after “CTR”": "markup identical, 99 elements with 0 style/box differences, 358×1160, 0 px differ",
+     "connected with data · 390 dark · after “Avg. position”": "markup identical, 99 elements with 0 style/box differences, 358×1160, 0 px differ",
+     "connected with data · 390 dark · after “Queries”": "markup identical, 109 elements with 0 style/box differences, 358×1298, 0 px differ",
+     "connected with data · 390 dark · after “Pages”": "markup identical, 104 elements with 0 style/box differences, 358×1278, 0 px differ",
+     "connected with data · 390 dark · after “Review changes”": "markup identical, 104 elements with 0 style/box differences, 358×1278, 0 px differ, sheet identical",
+     "syncing · 1440 dark": "markup identical, 7 elements with 0 style/box differences, 1010×388, 0 px differ",
+     "syncing · 1440 light": "markup identical, 7 elements with 0 style/box differences, 1010×388, 0 px differ",
+     "syncing · 390 dark": "markup identical, 7 elements with 0 style/box differences, 358×387, 0 px differ",
+     "sync paused (temporary error) · 1440 dark": "markup identical, 107 elements with 0 style/box differences, 1010×970, 0 px differ",
+     "sync paused (temporary error) · 1440 light": "markup identical, 107 elements with 0 style/box differences, 1010×970, 0 px differ",
+     "sync paused (temporary error) · 390 dark": "markup identical, 107 elements with 0 style/box differences, 358×1260, 0 px differ",
+     "authorization lost (reconnect banner) · 1440 dark": "markup identical, 99 elements with 0 style/box differences, 1010×916, 0 px differ",
+     "authorization lost (reconnect banner) · 1440 light": "markup identical, 99 elements with 0 style/box differences, 1010×916, 0 px differ",
+     "authorization lost (reconnect banner) · 390 dark": "markup identical, 99 elements with 0 style/box differences, 358×1160, 0 px differ",
+     "connected, no data yet · 1440 dark": "markup identical, 2 elements with 0 style/box differences, 1010×24, 0 px differ",
+     "connected, no data yet · 1440 light": "markup identical, 2 elements with 0 style/box differences, 1010×24, 0 px differ",
+     "connected, no data yet · 390 dark": "markup identical, 2 elements with 0 style/box differences, 358×23, 0 px differ",
+     "skipped · 1440 dark": "markup identical, 31 elements with 0 style/box differences, 1010×362, 0 px differ",
+     "skipped · 1440 light": "markup identical, 31 elements with 0 style/box differences, 1010×362, 0 px differ",
+     "skipped · 390 dark": "markup identical, 31 elements with 0 style/box differences, 358×505, 0 px differ"
+    }
+   }
+  },
+  {
+   "name": "AC11 what does differ on the Search view: only the sub-heading, the switcher in place of the tabs, and the next row",
+   "status": "pass",
+   "ms": 5144,
+   "detail": {
+    "connected": {
+     "base": {
+      "head": "Performance See how people find you on Google and which pages to improve next.",
+      "between": [
+       "row page-head",
+       "tabs",
+       "enter"
+      ],
+      "reportTop": 295,
+      "afterReport": [],
+      "pageHeight": 1315
+     },
+     "head": {
+      "head": "Performance See how people find paperpixel.test on Google and in AI answers.",
+      "between": [
+       "row page-head",
+       "perf-switch",
+       "enter"
+      ],
+      "reportTop": 412,
+      "afterReport": [
+       "perf-next"
+      ],
+      "pageHeight": 1533
+     }
+    },
+    "not connected": {
+     "base": {
+      "head": "Performance See how people find you on Google and which pages to improve next.",
+      "between": [
+       "row page-head",
+       "tabs",
+       "enter"
+      ],
+      "reportTop": 295,
+      "afterReport": [],
+      "pageHeight": 1000
+     },
+     "head": {
+      "head": "Performance See how people find lanterntea.test on Google and in AI answers.",
+      "between": [
+       "row page-head",
+       "perf-switch",
+       "enter"
+      ],
+      "reportTop": 412,
+      "afterReport": [
+       "perf-next"
+      ],
+      "pageHeight": 1000
+     }
+    }
+   }
+  },
+  {
+   "name": "AC11 shared .tabs on Backlinks: identical markup, computed styles and pixels; other workspace pages pixel-identical",
+   "status": "pass",
+   "ms": 45564,
+   "detail": {
+    "1440 dark · first tab": {
+     "tabs": 4,
+     "markupAndStylesIdentical": true,
+     "tabsPixels": 0,
+     "pagePixels": 0
+    },
+    "1440 dark · second tab": {
+     "tabs": 4,
+     "markupAndStylesIdentical": true,
+     "tabsPixels": 0,
+     "pagePixels": 0
+    },
+    "1440 dark · third tab": {
+     "tabs": 4,
+     "markupAndStylesIdentical": true,
+     "tabsPixels": 0,
+     "pagePixels": 0
+    },
+    "1440 dark · fourth tab": {
+     "tabs": 4,
+     "markupAndStylesIdentical": true,
+     "tabsPixels": 0,
+     "pagePixels": 0
+    },
+    "1440 light · first tab": {
+     "tabs": 4,
+     "markupAndStylesIdentical": true,
+     "tabsPixels": 0,
+     "pagePixels": 0
+    },
+    "1440 light · second tab": {
+     "tabs": 4,
+     "markupAndStylesIdentical": true,
+     "tabsPixels": 0,
+     "pagePixels": 0
+    },
+    "1440 light · third tab": {
+     "tabs": 4,
+     "markupAndStylesIdentical": true,
+     "tabsPixels": 0,
+     "pagePixels": 0
+    },
+    "1440 light · fourth tab": {
+     "tabs": 4,
+     "markupAndStylesIdentical": true,
+     "tabsPixels": 0,
+     "pagePixels": 0
+    },
+    "390 dark · first tab": {
+     "tabs": 4,
+     "markupAndStylesIdentical": true,
+     "tabsPixels": 0,
+     "pagePixels": 0
+    },
+    "390 dark · second tab": {
+     "tabs": 4,
+     "markupAndStylesIdentical": true,
+     "tabsPixels": 0,
+     "pagePixels": 0
+    },
+    "390 dark · third tab": {
+     "tabs": 4,
+     "markupAndStylesIdentical": true,
+     "tabsPixels": 0,
+     "pagePixels": 0
+    },
+    "390 dark · fourth tab": {
+     "tabs": 4,
+     "markupAndStylesIdentical": true,
+     "tabsPixels": 0,
+     "pagePixels": 0
+    },
+    "/dashboard": {
+     "tabsOnPage": 0,
+     "pixels": 0
+    },
+    "/social": {
+     "tabsOnPage": 0,
+     "pixels": 0
+    },
+    "/calendar": {
+     "tabsOnPage": 0,
+     "pixels": 0
+    },
+    "/profile": {
+     "tabsOnPage": 0,
+     "pixels": 0
+    },
+    "/settings": {
+     "tabsOnPage": 0,
+     "pixels": 0
+    },
+    "/brief": {
+     "tabsOnPage": 0,
+     "pixels": 0
+    },
+    "problems": []
+   }
+  },
+  {
+   "name": "Baseline: requests and Viewer behaviour at 66f54b74 beside head (recorded)",
+   "status": "pass",
+   "ms": 20927,
+   "detail": {
+    "base ?tab=ai requests": [
+     "gsc.search",
+     "suggestions.list",
+     "gsc.search",
+     "suggestions.list",
+     "visibility.list",
+     "visibility.list"
+    ],
+    "base /performance requests": [
+     "gsc.search",
+     "suggestions.list",
+     "gsc.search",
+     "suggestions.list"
+    ],
+    "head ?tab=ai requests": [
+     "visibility.list",
+     "visibility.list"
+    ],
+    "head /performance requests": [
+     "gsc.search",
+     "suggestions.list",
+     "gsc.search",
+     "suggestions.list"
+    ],
+    "base viewer": {
+     "formShown": true,
+     "buttonDisabledWhenEmpty": false,
+     "buttonEnabledWithText": true,
+     "addStatus": 403,
+     "toast": [
+      "You don’t have permission to do that."
+     ],
+     "inputKept": true,
+     "collectStatus": 403,
+     "collectToast": [
+      "You don’t have permission to do that."
+     ]
+    },
+    "head viewer": {
+     "formShown": true,
+     "buttonDisabledWhenEmpty": true,
+     "buttonEnabledWithText": true,
+     "addStatus": 403,
+     "toast": [
+      "You don’t have permission to do that."
+     ],
+     "inputKept": true,
+     "collectStatus": 403,
+     "collectToast": [
+      "You don’t have permission to do that."
+     ]
+    },
+    "console": {
+     "base": [],
+     "head": []
+    }
+   }
+  }
+ ],
+ "console": [
+  {
+   "base": "http://localhost:3872",
+   "url": "/performance?tab=ai",
+   "type": "error",
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+   "src": "/api/b/cfb6b479-efa6-49b3-9c49-4490e037c00a/act"
+  },
+  {
+   "base": "http://localhost:3872",
+   "url": "/performance?tab=ai",
+   "type": "error",
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+   "src": "/api/b/cfb6b479-efa6-49b3-9c49-4490e037c00a/act"
+  },
+  {
+   "base": "http://localhost:3871",
+   "url": "/performance?tab=ai",
+   "type": "error",
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+   "src": "/api/b/cfb6b479-efa6-49b3-9c49-4490e037c00a/act"
+  },
+  {
+   "base": "http://localhost:3871",
+   "url": "/performance?tab=ai",
+   "type": "error",
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+   "src": "/api/b/cfb6b479-efa6-49b3-9c49-4490e037c00a/act"
+  }
+ ]
+}

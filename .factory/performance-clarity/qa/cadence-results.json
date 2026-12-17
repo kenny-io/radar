@@ -1,0 +1,104 @@
+{
+ "views": [
+  {
+   "view": "mixed /performance?tab=ai",
+   "characters": 2946,
+   "otherCadenceWords": [],
+   "weeklySentences": 1
+  },
+  {
+   "view": "mixed sheet mentioned",
+   "characters": 3493,
+   "otherCadenceWords": [],
+   "weeklySentences": 1
+  },
+  {
+   "view": "mixed sheet missed",
+   "characters": 3511,
+   "otherCadenceWords": [],
+   "weeklySentences": 1
+  },
+  {
+   "view": "mixed sheet waiting",
+   "characters": 3165,
+   "otherCadenceWords": [],
+   "weeklySentences": 1
+  },
+  {
+   "view": "mixed /performance",
+   "characters": 1079,
+   "otherCadenceWords": [],
+   "weeklySentences": 0
+  },
+  {
+   "view": "none /performance?tab=ai",
+   "characters": 2453,
+   "otherCadenceWords": [],
+   "weeklySentences": 1
+  },
+  {
+   "view": "none /performance",
+   "characters": 616,
+   "otherCadenceWords": [],
+   "weeklySentences": 0
+  },
+  {
+   "view": "waiting /performance?tab=ai",
+   "characters": 1871,
+   "otherCadenceWords": [],
+   "weeklySentences": 1
+  },
+  {
+   "view": "waiting /performance",
+   "characters": 599,
+   "otherCadenceWords": [],
+   "weeklySentences": 0
+  },
+  {
+   "view": "empty /performance?tab=ai",
+   "characters": 712,
+   "otherCadenceWords": [],
+   "weeklySentences": 1
+  },
+  {
+   "view": "empty /performance",
+   "characters": 606,
+   "otherCadenceWords": [],
+   "weeklySentences": 0
+  },
+  {
+   "view": "nolinks /performance?tab=ai",
+   "characters": 1356,
+   "otherCadenceWords": [],
+   "weeklySentences": 1
+  },
+  {
+   "view": "nolinks /performance",
+   "characters": 596,
+   "otherCadenceWords": [],
+   "weeklySentences": 0
+  },
+  {
+   "view": "stress /performance?tab=ai",
+   "characters": 2982,
+   "otherCadenceWords": [],
+   "weeklySentences": 1
+  },
+  {
+   "view": "stress /performance",
+   "characters": 971,
+   "otherCadenceWords": [],
+   "weeklySentences": 0
+  }
+ ],
+ "other": [],
+ "weekly": [
+  "Every week Radar asks 5 AI assistants the 5 questions below, then reads each answer for Paper & Pixel and for links to paperpixel",
+  "Every week Radar asks 5 AI assistants the 4 questions below, then reads each answer for Northfield Bikes and for links to northfieldbikes",
+  "Every week Radar asks 5 AI assistants the 3 questions below, then reads each answer for Lantern Tea Co and for links to lanterntea",
+  "Radar checks your questions every week",
+  "Every week Radar asks 5 AI assistants the 1 question below, then reads each answer for Solo Kiln Pottery and for links to solokiln",
+  "Every week Radar asks 5 AI assistants the 3 questions below, then reads each answer for The Extraordinarily Long-Named International Consortium of Independent Artisanal Typeface Foundries & Letterpress Studios Ltd and for links to the-extraordinarily-long-named-international-consortium-of-typeface-foundries"
+ ],
+ "pass": true
+}

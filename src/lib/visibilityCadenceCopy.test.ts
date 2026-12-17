@@ -1,5 +1,5 @@
 // AI Visibility is checked once a week (VW-4). Everywhere Radar says how often, it says weekly: the marketing pages, the
-// social card text, the blog call to action, the add-prompt toast, the lesson email, and what crawlers read (llms.txt,
+// social card text, the blog call to action, the add-question toast, the lesson email, and what crawlers read (llms.txt,
 // llms-full.txt, pricing.md, the RSS feed). No nightly, daily or overnight claim about it remains.
 // The Daily Brief is a different feature: its own copy ("every morning") is not checked here.
 import { readFileSync } from 'node:fs';
@@ -45,9 +45,9 @@ describe('AI Visibility cadence copy says weekly', () => {
     }
   });
 
-  it('the app: adding a prompt says its answers are being collected now, not tonight', () => {
+  it('the app: adding a question says its answers are being collected now, not tonight', () => {
     const screen = source('features/performance/Performance.tsx');
-    expect(screen).toContain("toast('Prompt added. Radar is collecting its first answers now.')");
+    expect(screen).toContain("toast('Question added. Radar is collecting its first answers now.')");
     expect(/tonight|overnight|nightly|every night/i.test(screen)).toBe(false);
   });
 
