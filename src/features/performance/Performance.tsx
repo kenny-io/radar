@@ -5,13 +5,14 @@ import { BrandIcon } from '@/components/brand';
 import { isGscReconnectNeeded } from '@/lib/gsc';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/client/app';
-import { Btn, Icon, Metric, PageHead, Section, Seg, Sheet, Skel, Status, Tabs } from '@/components/ui';
+import { Btn, Icon, PageHead, Section, Seg, Sheet, Skel, Status } from '@/components/ui';
 import { GscConnect } from '@/features/gsc/GscConnect';
 import { CopyPrompt } from '@/components/CopyPrompt';
 import { AI_ENGINES } from '@/lib/constants';
 import { fmtD, fmtDW, fmtN } from '@/lib/format';
 import { buildSuggestionPrompt, type SuggestionPromptSelection } from '@/lib/suggestionPrompt';
 import type { AiPrompt, AiResult, Workspace } from '@/lib/types';
+import { answerSentence, byAssistant, countOf, headlineOf, headlineText, ownCite, questionVerdict, resultOf, shareOf, sourcesOf, totalsOf, type ResultKind } from './visibilityView';
 
 type MK = 'clicks' | 'impr' | 'ctr' | 'pos';
 interface Pt { d: string; clicks: number; impr: number; ctr: number; pos: number }
@@ -46,15 +47,67 @@ function LineChart({ data, k, fmt, height = 240 }: { data: Pt[]; k: MK; fmt: (v:
   </div>;
 }
 
+type Report = 'search' | 'ai';
+const REPORTS: Report[] = ['search', 'ai'];
+const REPORT: Record<Report, { l: string; d: string }> = {
+  search: { l: 'Search', d: 'Clicks, rankings and the pages to improve on Google.' },
+  ai: { l: 'AI Visibility', d: `Whether ${AI_ENGINES.slice(0, -1).join(', ')} and ${AI_ENGINES[AI_ENGINES.length - 1]} recommend you.` },
+};
+/** What scrolls the page: the nearest ancestor that scrolls, else the window (the workspace shell scrolls the document). */
+function scrollerOf(el: HTMLElement | null): HTMLElement | Window {
+  for (let p = el?.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if ((o === 'auto' || o === 'scroll' || o === 'overlay') && p.scrollHeight > p.clientHeight) return p;
+  }
+  return window;
+}
+
 export function Performance() {
   const app = useApp();
-  const [tab, setTab] = useState<'search' | 'ai'>('search');
-  useEffect(() => { if (new URLSearchParams(window.location.search).get('tab') === 'ai') setTab('ai'); }, []);
+  // The address says which report is in view (emails link to /performance?tab=ai), so the report is read from it: a
+  // link, a reload and the sidebar's Performance item all land on the report the address names.
+  const tab: Report = app.route.params?.tab === 'ai' ? 'ai' : 'search';
+  const page = useRef<HTMLDivElement>(null); const tabs = useRef<Record<Report, HTMLButtonElement | null>>({ search: null, ai: null });
   if (!app.B) return null;
-  return <div className="page">
-    <PageHead title="Performance" sub={tab === 'search' ? 'See how people find you on Google and which pages to improve next.' : 'See when AI assistants recommend you and which sources they cite.'} />
-    <Tabs value={tab} onChange={setTab} items={[{ v: 'search', l: 'Search' }, { v: 'ai', l: 'AI Visibility' }]} style={{ marginBottom: 32, marginTop: -12 }} />
-    <div key={tab} className="enter">{tab === 'search' ? <SearchTab /> : <AiTab />}</div>
+  const domain = app.B.profile.domain; const business = app.B.profile.business.name || domain;
+  // The report in view is part of the address (emails link to /performance?tab=ai). Only the query changes, so the
+  // History API is enough: no request to the server and no scrolling.
+  const select = (v: Report) => { if (v !== tab) app.go('performance', v === 'ai' ? { tab: 'ai' } : undefined, { replace: true, scroll: false }); };
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const i = REPORTS.indexOf(tab); const n = REPORTS.length;
+    const to = e.key === 'ArrowRight' ? REPORTS[(i + 1) % n] : e.key === 'ArrowLeft' ? REPORTS[(i + n - 1) % n] : e.key === 'Home' ? REPORTS[0] : e.key === 'End' ? REPORTS[n - 1] : null;
+    if (!to) return;
+    e.preventDefault(); select(to); tabs.current[to]?.focus();
+  };
+  // The row at the end of a report: show the other one from its top. The button that was pressed leaves with its
+  // report, so focus goes to the tab that is now selected.
+  const next = (v: Report) => {
+    select(v);
+    tabs.current[v]?.focus({ preventScroll: true });
+    scrollerOf(page.current).scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  const other: Report = tab === 'search' ? 'ai' : 'search';
+  return <div className="page" ref={page}>
+    <PageHead title="Performance" sub={`See how people find ${domain} on Google and in AI answers.`} />
+    <div className="perf-switch" role="tablist" aria-label="Performance reports" onKeyDown={onKey}>
+      {REPORTS.map(v => {
+        const on = tab === v; const id = 'perf-tab-' + v;
+        return <button key={v} ref={el => { tabs.current[v] = el; }} type="button" role="tab" id={id} className="perf-switch-tab" data-report={v} aria-selected={on} aria-controls="perf-panel" aria-labelledby={id + '-l'} aria-describedby={id + '-d'} tabIndex={on ? 0 : -1} onClick={() => select(v)}>
+          <span className="perf-switch-marks" aria-hidden="true">{v === 'search' ? <BrandIcon k="gsc" s={20} /> : AI_ENGINES.map(en => <BrandIcon key={en} k={en} s={18} />)}</span>
+          <span className="perf-switch-title" id={id + '-l'}>{REPORT[v].l}</span>
+          <span className="perf-switch-desc" id={id + '-d'}>{REPORT[v].d}</span>
+          {on ? <span className="perf-switch-state" data-state="on"><i className="dot" />Showing now</span> : <span className="perf-switch-state" data-state="go">View {REPORT[v].l}<Icon n="arrow" s={14} w={1.9} /></span>}
+        </button>;
+      })}
+    </div>
+    <div key={tab} id="perf-panel" role="tabpanel" aria-labelledby={'perf-tab-' + tab} className="enter">
+      {tab === 'search' ? <SearchTab /> : <AiTab />}
+      <button type="button" className="perf-next" data-next={other} onClick={() => next(other)}>
+        <span className="perf-next-text">{tab === 'search' ? `Next: see whether AI assistants recommend ${business}.` : `Next: see how people find ${domain} on Google.`}</span>{' '}
+        <span className="perf-next-go">View {REPORT[other].l}<Icon n="arrow" s={15} w={1.9} /></span>
+      </button>
+    </div>
   </div>;
 }
 
@@ -177,8 +230,6 @@ function RefreshSheet({ s, onClose, onDone }: { s: Sugg | null; onClose: () => v
 }
 
 /* ── AI Visibility ── */
-const hostOf = (u: string) => { try { return new URL(/^https?:/i.test(u) ? u : 'https://' + u).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; } };
-const ownCite = (u: string, domain: string) => { const h = hostOf(u); const d = domain.replace(/^www\./, '').toLowerCase(); return !!h && (h === d || h.endsWith('.' + d)); };
 const citeL = (u: string) => u.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function highlight(text: string, names: string[]) {
@@ -188,17 +239,12 @@ function highlight(text: string, names: string[]) {
   return text.split(re).map((t, i) => (i % 2 ? <mark key={i} className="mark-hl" style={{ background: undefined, color: 'inherit' }}>{t}</mark> : t));
 }
 
-function AiResultS({ r }: { r: AiResult }) {
-  if (r.status === 'mentioned') return <Status tone="ok">Mentioned{r.pos ? ' · #' + r.pos : ''}</Status>;
-  if (r.status === 'not-mentioned') return <Status tone="ink" style={{ color: 'var(--ink2)' }}>Not mentioned</Status>;
-  return <span className="status" style={{ color: 'var(--mute)' }}><i className="dot" style={{ background: 'transparent', border: '1.3px dashed var(--faint)' }} />Not collected</span>;
+/** The mark beside a result's words: check, cross, dashed ring (no answer yet) or a pulsing dot (checking). Decorative. */
+function Glyph({ kind }: { kind: ResultKind }) {
+  return <span className="ai-glyph" data-kind={kind} aria-hidden="true">{kind === 'mentioned' ? <Icon n="check" s={14} w={2.2} /> : kind === 'missed' ? <Icon n="x" s={13} w={2} /> : kind === 'checking' ? <i className="dot pulse" /> : <i className="ai-ring" />}</span>;
 }
-function AiCell({ r }: { r: AiResult }) {
-  if (r.collecting) return <Status tone="signal" pulse>…</Status>;
-  if (r.status === 'mentioned') return <span className="status num" style={{ color: 'var(--ok)', fontWeight: 500 }}><i className="dot" style={{ background: 'var(--ok)' }} />{'#' + r.pos}</span>;
-  if (r.status === 'not-mentioned') return <span className="status num" style={{ color: 'var(--ink2)' }}><i className="dot" style={{ background: 'var(--ink)' }} />0</span>;
-  return <span className="status" style={{ color: 'var(--mute)' }}><i className="dot" style={{ background: 'transparent', border: '1.3px dashed var(--faint)' }} />No data</span>;
-}
+const Meter = ({ pct, own }: { pct: number; own?: boolean }) => <span className="ai-meter" data-own={own ? 'true' : undefined} aria-hidden="true"><i style={{ width: pct + '%' }} /></span>;
+const Dash = () => <><span aria-hidden="true">—</span><span className="sr">No answers yet</span></>;
 
 function AiTab() {
   const app = useApp(); const B = app.B!; const { toast } = app;
@@ -221,11 +267,20 @@ function AiTab() {
       });
     }
   }, [app.jobs, B.jobs, pending, load, toast]);
-  if (!vis) return <div className="col" style={{ gap: 18 }}><Skel h={56} /><Skel h={18} w="60%" /><Skel h={240} style={{ borderRadius: 14 }} /></div>;
-  const domain = B.profile.domain; const bizName = B.profile.business.name;
+  if (!vis) return <div className="ai-report" aria-busy="true">
+    <span className="sr" role="status">Loading AI Visibility</span>
+    <div className="insight-panel ai-verdict" aria-hidden="true">
+      <div className="ai-skel"><Skel h={32} w="82%" /><Skel h={14} w="96%" /><Skel h={14} w="64%" /><Skel h={40} /><Skel h={40} /></div>
+      <div className="ai-by ai-skel">{AI_ENGINES.map(en => <Skel key={en} h={18} />)}</div>
+    </div>
+    <div className="ai-questions" aria-hidden="true">
+      <Skel h={22} w={220} />
+      <div className="aiq-list">{['62%', '46%'].map(w => <div key={w} className="aiq ai-skel"><Skel h={18} w={w} /><div className="aiq-results">{AI_ENGINES.map(en => <Skel key={en} h={58} style={{ borderRadius: 12 }} />)}</div></div>)}</div>
+    </div>
+  </div>;
+  const domain = B.profile.domain; const bizName = B.profile.business.name; const business = bizName || domain;
   const rows: AiResult[] = vis.results.map(r => { const j = pending[r.id] ? app.jobs[pending[r.id]] : app.jobFor('visibility.collect', r.id); return { ...r, collecting: !!r.collecting || !!pending[r.id] || (!!j && (j.status === 'queued' || j.status === 'running')) }; });
-  const measured = rows.filter(r => r.status !== 'not-collected'); const men = measured.filter(r => r.status === 'mentioned'); const cites = measured.reduce((s, r) => s + r.cites.filter(c => ownCite(c, domain)).length, 0);
-  const prompts = vis.prompts.filter(p => rows.some(r => r.promptId === p.id)); const cell = (pid: string, en: string) => rows.find(r => r.promptId === pid && r.engine === en); const cur = rows.find(r => r.id === open);
+  const prompts = vis.prompts.filter(p => rows.some(r => r.promptId === p.id)); const cur = rows.find(r => r.id === open);
   const collect = async (id: string) => {
     setPending(p => ({ ...p, [id]: 'pending' }));
     try { const r = await app.act<{ jobId: string }>('visibility.collect', { id }); setPending(p => ({ ...p, [id]: r.jobId })); }
@@ -234,42 +289,80 @@ function AiTab() {
   const add = async (e: React.FormEvent) => {
     e.preventDefault(); if (np.trim().length < 6) return;
     setAdding(true);
-    try { const r = await app.act<Vis>('visibility.addPrompt', { prompt: np.trim() }); setVis(r); setNp(''); toast('Prompt added. Radar is collecting its first answers now.'); }
+    try { const r = await app.act<Vis>('visibility.addPrompt', { prompt: np.trim() }); setVis(r); setNp(''); toast('Question added. Radar is collecting its first answers now.'); }
     catch { /* toasted */ } finally { setAdding(false); }
   };
   if (!prompts.length && !vis.prompts.length) return <section className="insight-panel ai-intro">
     <div className="ai-engines">{AI_ENGINES.map(en => <span key={en} title={en} role="img" aria-label={en}><BrandIcon k={en} s={26} /></span>)}</div>
-    <h2>Would AI recommend {bizName || domain}?</h2>
+    <h2>Would AI recommend {business}?</h2>
     <p className="sub">Enter a question someone might ask when looking for a product like yours. Radar will check the answers from {AI_ENGINES.length} assistants for mentions and links to your site.</p>
     <form className="ai-first-question" onSubmit={add}>
-      <input aria-label="Track a new prompt" placeholder="What would someone search for?" required minLength={6} value={np} onChange={e => setNp(e.target.value)} />
-      <Btn icon="plus" kind="primary" type="submit" disabled={np.trim().length < 6} loading={adding}>Add prompt</Btn>
+      <input aria-label="Question to track" placeholder="What would someone search for?" required minLength={6} value={np} onChange={e => setNp(e.target.value)} />
+      <Btn icon="plus" kind="primary" type="submit" disabled={np.trim().length < 6} loading={adding}>Track question</Btn>
     </form>
-    <p className="xs sub" role="status">{np.length > 0 && np.trim().length < 6 ? 'Enter at least six characters.' : 'Radar checks your prompts every week.'}</p>
+    <p className="xs sub" role="status">{np.length > 0 && np.trim().length < 6 ? 'Enter at least six characters.' : 'Radar checks your questions every week.'}</p>
   </section>;
-  return <div>
-    <div className="row insight-panel ai-summary" style={{ gap: '24px 48px', flexWrap: 'wrap', paddingBottom: 24, borderBottom: '1px solid var(--line)', alignItems: 'flex-end' }}>
-      <Metric l="Mentioned" v={measured.length ? `${men.length} of ${measured.length}` : "—"} /><Metric l="Cited your site" v={measured.length ? cites : "—"} /><Metric l="Not collected" v={rows.length - measured.length} />
-      <span className="grow" /><span className="col xs sub" style={{ alignItems: 'flex-end', gap: 2 }}>
-        <span className="ai-engines" aria-hidden="true">{AI_ENGINES.map(en => <span key={en}><BrandIcon k={en} s={20} /></span>)}</span>
-        <span>{vis.lastCollected ? 'Last collected ' + fmtD(vis.lastCollected) : 'Awaiting first responses'}</span>
-      </span>
-    </div>
-    <p className="small sub" style={{ margin: '16px 0 24px', maxWidth: 680 }}>Radar builds prompts from your target keywords and checks them weekly. Select a result to see the full answer and its sources, or collect a missing response.</p>
-    <div className="row" style={{ marginBottom: 12, flexWrap: 'wrap', gap: 12 }}><span className="small sub grow" style={{ whiteSpace: 'nowrap' }}>{prompts.length} prompts · {AI_ENGINES.length} assistants</span>
-      <form className="row vis-add" style={{ gap: 8 }} onSubmit={add}><input className="input" style={{ height: 36, width: 260, fontSize: 14 }} aria-label="Track a new prompt" placeholder="Track a new prompt" value={np} onChange={e => setNp(e.target.value)} /><Btn size="sm" icon="plus" type="submit" loading={adding} aria-label="Add prompt" /></form>
-    </div>
-    <div style={{ overflowX: 'auto' }}><table className="ai-grid" style={{ width: '100%', borderCollapse: 'collapse' }}>
-      <thead><tr className="xs sub" style={{ textAlign: 'left' }}><th style={{ fontWeight: 400, padding: '10px 8px 10px 0' }}>Prompt</th>{AI_ENGINES.map(en => <th key={en} style={{ fontWeight: 400, padding: '10px 4px', width: 78 }}><span className="row" style={{ gap: 6 }}><BrandIcon k={en} s={14} />{en}</span></th>)}</tr></thead>
-      <tbody>{prompts.map(pr => <tr key={pr.id} style={{ borderTop: '1px solid var(--line2)' }}><td style={{ padding: '14px 12px 14px 0', fontSize: 15, textWrap: 'pretty' } as React.CSSProperties}><span className="ai-q">{pr.prompt}</span></td>
-        {AI_ENGINES.map(en => { const r = cell(pr.id, en); return <td key={en} data-eng={en} style={{ padding: '6px 0' }}>{r ? <button className="tap" onClick={() => setOpen(r.id)} aria-label={en + ': ' + (r.collecting ? 'collecting' : r.status === 'mentioned' ? 'mentioned at position ' + r.pos : r.status === 'not-mentioned' ? 'not mentioned' : 'not collected')} style={{ border: 0, background: 'none', borderRadius: 8, padding: '8px', width: '100%', textAlign: 'left', cursor: 'pointer' }}><span className="ai-engine-mobile" aria-hidden="true"><BrandIcon k={en} s={18} /></span><AiCell r={r} /></button> : null}</td>; })}
-      </tr>)}</tbody></table></div>
-    <div className="row xs sub" style={{ gap: 20, marginTop: 14, flexWrap: 'wrap' }}><span className="row" style={{ gap: 6 }}><i className="dot" style={{ background: 'var(--ok)' }} />#2 Mentioned, ranked 2nd</span><span className="row" style={{ gap: 6 }}><i className="dot" style={{ background: 'var(--ink)' }} />0 Asked, not mentioned</span><span className="row" style={{ gap: 6 }}><i className="dot" style={{ background: 'transparent', border: '1.3px dashed var(--faint)' }} />No data yet</span></div>
-    <Sheet open={!!cur} onClose={() => setOpen(null)} width={540} eyebrow={cur && (cur.engine + ' · ' + (cur.date ? 'collected ' + fmtD(cur.date) : 'not collected'))} title={cur && cur.prompt}>
-      {cur && (cur.status === 'not-collected' ? <div className="col" style={{ gap: 14 }}><p className="sub">No response has been collected for this prompt on {cur.engine} yet, so there’s nothing to measure. This isn’t the same as not being mentioned.</p><div className="row"><Btn kind="primary" icon="refresh" loading={cur.collecting} onClick={() => collect(cur.id)}>Collect now</Btn></div></div>
-        : <div className="col" style={{ gap: 24 }}><AiResultS r={cur} />
-          <div className="col" style={{ gap: 8 }}><span className="label">Response</span><p style={{ fontSize: 16, lineHeight: 1.65, whiteSpace: 'pre-line' }}>{highlight(cur.resp || '', [bizName, domain])}</p></div>
-          <div className="col" style={{ gap: 6 }}><span className="label">Citations</span>{cur.cites.length ? cur.cites.map(c => <span key={c} className="row mono" style={{ fontSize: 13, gap: 8, overflowWrap: 'anywhere' }}>{ownCite(c, domain) ? <i className="dot" style={{ background: 'var(--ok)' }} /> : <i className="dot" style={{ background: 'var(--line)' }} />}{citeL(c)}</span>) : <span className="small sub">No sources cited in this response.</span>}</div>
+  const t = totalsOf(rows, domain); const tallies = byAssistant(rows, AI_ENGINES); const sources = sourcesOf(rows, domain);
+  const srcMax = sources ? Math.max(sources.own, ...sources.others.map(s => s.answers)) : 0;
+  return <div className="ai-report">
+    <section className="insight-panel ai-verdict" aria-labelledby="ai-verdict-h">
+      <div className="ai-verdict-main">
+        <h2 id="ai-verdict-h" className="ai-verdict-h" data-headline={headlineOf(t)}>{headlineText(t, business)}</h2>
+        <p className="ai-verdict-how">Every week Radar asks {AI_ENGINES.length} AI assistants the {countOf(prompts.length, 'question')} below, then reads each answer for {business} and for links to {domain}.</p>
+        <dl className="ai-facts">
+          <div data-fact="mentioned"><dt>Answers that mention you</dt><dd className="num">{t.collected ? `${t.mentioned} of ${t.collected}` : <Dash />}</dd></div>
+          <div data-fact="linked"><dt>Answers that link to your site</dt><dd className="num">{t.collected ? `${t.linked} of ${t.collected}` : <Dash />}</dd></div>
+          {t.uncollected > 0 && <div data-fact="uncollected"><dt>Answers not collected yet</dt><dd className="num">{t.uncollected}</dd></div>}
+        </dl>
+        <p className="xs sub ai-checked">{vis.lastCollected ? 'Last checked ' + fmtD(vis.lastCollected) : 'Awaiting first answers'}</p>
+        {t.collected > t.mentioned && <div className="ai-tip"><p className="small">Assistants tend to cite pages that answer the question directly.</p><Btn size="sm" onClick={() => app.go('calendar')}>Open content calendar</Btn></div>}
+      </div>
+      <div className="ai-by">
+        <h3 className="label">By assistant</h3>
+        <ul>{tallies.map(a => <li key={a.engine} data-assistant={a.engine}>
+          <span className="ai-by-name"><BrandIcon k={a.engine} s={16} /><span>{a.engine}</span></span>
+          <Meter pct={shareOf(a.mentioned, a.collected)} />
+          <span className="ai-by-n num">{a.collected ? `${a.mentioned} of ${a.collected}` : 'No answers yet'}</span>
+        </li>)}</ul>
+      </div>
+    </section>
+    <section className="ai-questions" aria-labelledby="ai-questions-h">
+      <div className="ai-sec-head">
+        <div className="ai-sec-title"><h2 id="ai-questions-h" className="h2">Questions Radar asks</h2><span className="small sub">{countOf(prompts.length, 'question')} · {AI_ENGINES.length} assistants</span></div>
+        <form className="vis-add" onSubmit={add}><input className="input" aria-label="Add a question your customers ask" placeholder="Add a question your customers ask" value={np} onChange={e => setNp(e.target.value)} /><Btn size="sm" icon="plus" type="submit" disabled={np.trim().length < 6} loading={adding}>Track question</Btn></form>
+      </div>
+      <div className="ai-key">
+        <ul aria-label="What the results mean"><li><Glyph kind="mentioned" />Mentioned you</li><li><Glyph kind="missed" />Didn’t mention you</li><li><Glyph kind="waiting" />No answer yet</li></ul>
+        <p>Select a result to read the full answer.</p>
+      </div>
+      <ul className="aiq-list">{prompts.map(pr => {
+        const mine = rows.filter(r => r.promptId === pr.id); const v = questionVerdict(mine);
+        return <li key={pr.id} className="aiq" data-question={pr.id}>
+          <div className="aiq-head"><h3 className="aiq-q">{pr.prompt}</h3><span className="aiq-verdict" data-mentioned={v.mentioned > 0 ? 'yes' : 'no'}>{v.text}</span></div>
+          <div className="aiq-results">{AI_ENGINES.map(en => {
+            const r = mine.find(x => x.engine === en); if (!r) return <span key={en} className="aiq-gap" aria-hidden="true" />;
+            const res = resultOf(r);
+            return <button key={en} type="button" className="aiq-result" data-engine={en} data-result={res.kind} aria-label={res.label} onClick={() => setOpen(r.id)}>
+              <span className="aiq-engine"><BrandIcon k={en} s={16} /><span>{en}</span></span>
+              <span className="aiq-words"><Glyph kind={res.kind} /><span>{res.words}</span></span>
+            </button>;
+          })}</div>
+        </li>;
+      })}</ul>
+    </section>
+    {sources && <section className="ai-sources" aria-labelledby="ai-sources-h">
+      <div className="ai-sec-title"><h2 id="ai-sources-h" className="h2">Where the answers come from</h2><p className="small sub">Sites the assistants linked to in these answers.</p></div>
+      <ul className="ai-sites">
+        <li className="ai-site" data-own="true"><span className="ai-site-host"><span className="ai-own-tag">Your site</span>{' '}<span>{domain}</span></span><Meter own pct={shareOf(sources.own, srcMax)} /><span className="ai-site-n num">{sources.own ? countOf(sources.own, 'answer') : 'Not linked yet'}</span></li>
+        {sources.others.map(s => <li key={s.host} className="ai-site" data-host={s.host}><span className="ai-site-host"><span>{s.host}</span></span><Meter pct={shareOf(s.answers, srcMax)} /><span className="ai-site-n num">{countOf(s.answers, 'answer')}</span></li>)}
+      </ul>
+    </section>}
+    <Sheet open={!!cur} onClose={() => setOpen(null)} width={540} focus label={cur ? cur.engine + ' answer' : undefined} eyebrow={cur && (cur.engine + ' · ' + (cur.date ? 'checked ' + fmtD(cur.date) : 'no answer yet'))} title={cur && cur.prompt}>
+      {cur && (cur.status === 'not-collected' ? <div className="col" style={{ gap: 14 }}><p className="sub">Radar hasn’t collected {cur.engine}’s answer to this question yet, so there is nothing to check. That is different from not being mentioned.</p><div className="row"><Btn kind="primary" icon="refresh" loading={cur.collecting} onClick={() => collect(cur.id)}>Collect now</Btn></div></div>
+        : <div className="col" style={{ gap: 24 }}>
+          <p className="ai-answer-result" data-result={cur.status === 'mentioned' ? 'mentioned' : 'missed'}><Glyph kind={cur.status === 'mentioned' ? 'mentioned' : 'missed'} /><span>{answerSentence(cur, business)}</span></p>
+          <div className="col" style={{ gap: 8 }}><span className="label">What {cur.engine} answered</span><p style={{ fontSize: 16, lineHeight: 1.65, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{highlight(cur.resp || '', [bizName, domain])}</p></div>
+          <div className="col" style={{ gap: 6 }}><span className="label">Sources {cur.engine} linked to</span>{cur.cites.length ? cur.cites.map((c, i) => { const own = ownCite(c, domain); return <span key={i} className="ai-cite" data-own={own ? 'true' : undefined}><i className="dot" style={{ background: own ? 'var(--ok)' : 'var(--line)' }} /><span className="mono">{citeL(c)}</span>{own && <>{' '}<span className="ai-own-tag">Your site</span></>}</span>; }) : <span className="small sub">No sources linked in this answer.</span>}</div>
           {cur.status === 'not-mentioned' && <p className="small" style={{ color: 'var(--ink2)' }}>Articles that answer this question directly tend to be cited. <a href="#" onClick={e => { e.preventDefault(); app.go('calendar'); }}>Add a topic to your calendar</a></p>}
         </div>)}
     </Sheet>

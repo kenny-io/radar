@@ -1,0 +1,3970 @@
+{
+ "at": "2026-12-16T21:59:43.942Z",
+ "browser": "Playwright bundled Chromium 156.0.8078.4, headless",
+ "head": "http://localhost:3871",
+ "fingerprint": {
+  "src/features/performance/Performance.tsx": "4f9a0ed26e45ebb4e854f4dc0e16f785340f238f1187f25a7eb03b2e8a563758",
+  "src/features/performance/insights.css": "1cbb9665b26c128f74792468336614c5f61760593ef32e4fef5fcdc577a70593",
+  "src/features/performance/visibilityView.ts": "e2259f5d2ec5a9d39cb6cfaa017ee5bf03d77e8d1719eef40beefec42d5dbf19",
+  "src/features/performance/visibilityView.test.ts": "a266296becaf5a05eed7cee79d3d08407ceb60ab229e6dc2a96579446ba77147",
+  "src/lib/visibilityCadenceCopy.test.ts": "85716fbe1118fd3b03720e8d6ac482d8b26c052ad0c02c4119f9a417c8e5d466"
+ },
+ "environment": "next dev (development build) on an isolated local PostgreSQL 16 with synthetic users and businesses; RADAR_DEV_STUBS=1, no provider keys, no worker process",
+ "stress": {
+  "nameLength": 125,
+  "domainLength": 102
+ },
+ "results": [
+  {
+   "name": "AC1 switcher: one two-part control with mark, title, description; \"Showing now\" / \"View …\"; either half and its call to action switch",
+   "status": "pass",
+   "ms": 1884,
+   "detail": {
+    "states": [
+     {
+      "report": "search",
+      "role": "tab",
+      "selected": "true",
+      "tabindex": "0",
+      "controls": "perf-panel",
+      "marks": 1,
+      "title": "Search",
+      "desc": "Clicks, rankings and the pages to improve on Google.",
+      "state": "Showing now",
+      "stateKind": "on",
+      "arrow": false,
+      "dot": true,
+      "bg": "oklab(0.3 -0.000697246 -0.00796956 / 0.859547)",
+      "shadow": true,
+      "border": "oklab(0.304181 -0.000535131 -0.00619255 / 0.861963)"
+     },
+     {
+      "report": "ai",
+      "role": "tab",
+      "selected": "false",
+      "tabindex": "-1",
+      "controls": "perf-panel",
+      "marks": 5,
+      "title": "AI Visibility",
+      "desc": "Whether ChatGPT, Perplexity, Gemini, Claude and Grok recommend you.",
+      "state": "View AI Visibility",
+      "stateKind": "go",
+      "arrow": true,
+      "dot": false,
+      "bg": "oklab(0.3 -0.000697246 -0.00796956 / 0.0869422)",
+      "shadow": true,
+      "border": "oklab(0.304181 -0.000535131 -0.00619255 / 0.138037)"
+     }
+    ],
+    "arrow": {
+     "rest": "none",
+     "hover": "matrix(1, 0, 0, 1, 3, 0)"
+    }
+   }
+  },
+  {
+   "name": "AC2 keyboard tablist: Tab reaches the selected tab only; Left/Right/Home/End move and select; focus ring; aria",
+   "status": "pass",
+   "ms": 4409,
+   "detail": {
+    "/performance": {
+     "stopsBeforeTab": 14,
+     "tab": "perf-tab-search",
+     "nextStop": "button[role=tab] “7 days”"
+    },
+    "/performance?tab=ai": {
+     "stopsBeforeTab": 14,
+     "tab": "perf-tab-ai",
+     "nextStop": "button “Open content calendar”"
+    },
+    "keys": [
+     "ArrowRight → ai",
+     "ArrowRight → search",
+     "ArrowLeft → ai",
+     "Home → search",
+     "End → ai",
+     "End → ai",
+     "ArrowLeft → search",
+     "Home → search"
+    ],
+    "panelName": "- tabpanel \"Search Clicks, rankings and the pages to improve on Google. Showing now\":",
+    "nestedTablistsInPanel": 2,
+    "described": [
+     "Clicks, rankings and the pages to improve on Google.",
+     "Whether ChatGPT, Perplexity, Gemini, Claude and Grok recommend you."
+    ],
+    "aria": "- tablist \"Performance reports\":\n  - tab \"Search\" [selected]: Search Clicks, rankings and the pages to improve on Google. Showing now\n  - tab \"AI Visibility\": AI Visibility Whether ChatGPT, Perplexity, Gemini, Claude and Grok recommend you. View AI Visibility",
+    "ring": {
+     "id": "perf-tab-ai",
+     "focusVisible": true,
+     "outline": "2px solid oklch(0.78 0.13 52)",
+     "offset": "2px",
+     "width": 2,
+     "style": "solid"
+    },
+    "requestsWhileArrowing": [
+     "gsc.search",
+     "suggestions.list",
+     "gsc.search",
+     "suggestions.list",
+     "visibility.list",
+     "visibility.list",
+     "gsc.search",
+     "suggestions.list",
+     "gsc.search",
+     "suggestions.list",
+     "visibility.list",
+     "visibility.list",
+     "gsc.search",
+     "suggestions.list",
+     "gsc.search",
+     "suggestions.list",
+     "visibility.list",
+     "visibility.list",
+     "gsc.search",
+     "suggestions.list",
+     "gsc.search",
+     "suggestions.list",
+     "visibility.list",
+     "visibility.list"
+    ]
+   }
+  },
+  {
+   "name": "AC3 /performance opens Search; ?tab=ai opens AI Visibility on first paint without mounting Search",
+   "status": "pass",
+   "ms": 10486,
+   "detail": {
+    "search": {
+     "acts": [
+      "app.seen",
+      "gsc.search",
+      "suggestions.list",
+      "gsc.search",
+      "suggestions.list"
+     ],
+     "seen": {
+      "first": "search",
+      "searchSelected": true,
+      "searchDom": true
+     }
+    },
+    "ai:mixed": {
+     "acts": [
+      "app.seen",
+      "visibility.list",
+      "visibility.list"
+     ],
+     "seen": {
+      "first": "ai",
+      "searchSelected": false,
+      "searchDom": false
+     },
+     "documents": 1
+    },
+    "ai:waiting": {
+     "acts": [
+      "app.seen",
+      "visibility.list",
+      "visibility.list"
+     ],
+     "seen": {
+      "first": "ai",
+      "searchSelected": false,
+      "searchDom": false
+     },
+     "documents": 1
+    },
+    "/performance?tab=foo": "search",
+    "/performance?tab=AI": "search",
+    "/performance?tab=": "search",
+    "/performance?tab=search": "search",
+    "extra parameter after switching away": "/performance"
+   }
+  },
+  {
+   "name": "AC3 switching updates the address with no reload and no scroll jump; reload keeps the report",
+   "status": "pass",
+   "ms": 4202,
+   "detail": {
+    "hops": [
+     {
+      "to": "ai",
+      "url": "/performance?tab=ai",
+      "scrollY": 150
+     },
+     {
+      "to": "search",
+      "url": "/performance",
+      "scrollY": 150
+     },
+     {
+      "to": "ai",
+      "url": "/performance?tab=ai",
+      "scrollY": 150
+     }
+    ],
+    "documentRequests": 0,
+    "rscRequestsWhileSwitching": [],
+    "historyLength": 2,
+    "reload": "kept both ways"
+   }
+  },
+  {
+   "name": "AC3 Back after switching leaves the page (switching replaces the history entry)",
+   "status": "pass",
+   "ms": 3416,
+   "detail": {
+    "back": "/dashboard",
+    "forward": "/performance?tab=ai shows ai",
+    "backFromBacklinks": "/performance?tab=ai shows ai"
+   }
+  },
+  {
+   "name": "AC3 sidebar \"Performance\" from ?tab=ai: recorded behaviour",
+   "status": "pass",
+   "ms": 3298,
+   "detail": {
+    "url": "/performance",
+    "shown": "search",
+    "selected": [
+     "true",
+     "false"
+    ],
+    "scrollY": 0,
+    "documentRequests": 0,
+    "rscRequests": [
+     "/performance?_rsc=cuqiQFC0YnjUDgMd"
+    ],
+    "actions": [
+     "gsc.search",
+     "suggestions.list",
+     "gsc.search",
+     "suggestions.list"
+    ]
+   }
+  },
+  {
+   "name": "AC3 the emails’ entry path /api/b/current?id=…&next=/performance?tab=ai lands on AI Visibility for that business",
+   "status": "pass",
+   "ms": 3617,
+   "detail": {
+    "landed": "/performance?tab=ai",
+    "acts": [
+     "app.seen",
+     "visibility.list",
+     "visibility.list"
+    ],
+    "signedOut": "/signin?next=/api/b/current?id=cfb6b479-efa6-49b3-9c49-4490e037c00a&next=/performance?tab=ai",
+    "outsiderStatus": 404
+   }
+  },
+  {
+   "name": "AC3/constraint visibility.list is not requested on Search or by the switcher; nothing is created or queued",
+   "status": "pass",
+   "ms": 12247,
+   "detail": {
+    "auto": {
+     "acts": [
+      "app.seen"
+     ],
+     "counts": {
+      "prompts": 0,
+      "results": 0,
+      "jobs": 0
+     }
+    },
+    "mixed": {
+     "acts": [
+      "app.seen",
+      "gsc.search",
+      "suggestions.list",
+      "gsc.search",
+      "suggestions.list"
+     ],
+     "counts": {
+      "prompts": 5,
+      "results": 25,
+      "jobs": 0
+     }
+    },
+    "waiting": {
+     "acts": [
+      "app.seen"
+     ],
+     "counts": {
+      "prompts": 3,
+      "results": 15,
+      "jobs": 0
+     }
+    }
+   }
+  },
+  {
+   "name": "AC4 each report ends with a \"next report\" row that switches and returns to the top",
+   "status": "pass",
+   "ms": 4242,
+   "detail": {
+    "fromSearch": {
+     "scrolledFrom": 733,
+     "scrollY": 0,
+     "focus": "perf-tab-ai"
+    },
+    "fromAi": {
+     "scrolledFrom": 1456,
+     "scrollY": 0,
+     "focus": "perf-tab-search",
+     "by": "Enter"
+    },
+    "otherStates": "present on Search (not connected), first-question state and nothing-collected state"
+   }
+  },
+  {
+   "name": "AC5/6/7 numbers match the data: waiting (page vs SQL vs hand count)",
+   "status": "pass",
+   "ms": 527,
+   "detail": {
+    "totals": {
+     "collected": 0,
+     "mentioned": 0,
+     "linked": 0,
+     "uncollected": 15
+    },
+    "headline": "Radar is collecting answers about Lantern Tea Co.",
+    "facts": {
+     "mentioned": "—",
+     "linked": "—",
+     "uncollected": "15"
+    },
+    "by": [
+     "ChatGPT No answers yet (0%)",
+     "Perplexity No answers yet (0%)",
+     "Gemini No answers yet (0%)",
+     "Claude No answers yet (0%)",
+     "Grok No answers yet (0%)"
+    ],
+    "verdicts": [
+     "Waiting for answers",
+     "Waiting for answers",
+     "Waiting for answers"
+    ],
+    "sources": "absent"
+   }
+  },
+  {
+   "name": "AC5/6/7 numbers match the data: none (page vs SQL vs hand count)",
+   "status": "pass",
+   "ms": 524,
+   "detail": {
+    "totals": {
+     "collected": 20,
+     "mentioned": 0,
+     "linked": 0,
+     "uncollected": 0
+    },
+    "headline": "AI assistants aren’t mentioning Northfield Bikes yet.",
+    "facts": {
+     "mentioned": "0 of 20",
+     "linked": "0 of 20",
+     "uncollected": null
+    },
+    "by": [
+     "ChatGPT 0 of 4 (0%)",
+     "Perplexity 0 of 4 (0%)",
+     "Gemini 0 of 4 (0%)",
+     "Claude 0 of 4 (0%)",
+     "Grok 0 of 4 (0%)"
+    ],
+    "verdicts": [
+     "Mentioned by 0 of 5 assistants",
+     "Mentioned by 0 of 5 assistants",
+     "Mentioned by 0 of 5 assistants",
+     "Mentioned by 0 of 5 assistants"
+    ],
+    "sources": [
+     "northfieldbikes.test: Not linked yet (0%)",
+     "bikeradar.example: 3 answers (100%)",
+     "rei.example: 2 answers (67%)",
+     "cyclingweekly.example: 1 answer (33%)",
+     "reddit.example: 1 answer (33%)"
+    ],
+    "otherSitesInData": [
+     "bikeradar.example 3",
+     "rei.example 2",
+     "cyclingweekly.example 1",
+     "reddit.example 1"
+    ]
+   }
+  },
+  {
+   "name": "AC5/6/7 numbers match the data: mixed (page vs SQL vs hand count)",
+   "status": "pass",
+   "ms": 538,
+   "detail": {
+    "totals": {
+     "collected": 17,
+     "mentioned": 7,
+     "linked": 4,
+     "uncollected": 8
+    },
+    "headline": "AI assistants mention Paper & Pixel in 7 of 17 answers.",
+    "facts": {
+     "mentioned": "7 of 17",
+     "linked": "4 of 17",
+     "uncollected": "8"
+    },
+    "by": [
+     "ChatGPT 2 of 4 (50%)",
+     "Perplexity 1 of 4 (25%)",
+     "Gemini 2 of 4 (50%)",
+     "Claude 1 of 3 (33%)",
+     "Grok 1 of 2 (50%)"
+    ],
+    "verdicts": [
+     "Mentioned by 5 of 5 assistants",
+     "Mentioned by 1 of 3 assistants",
+     "Mentioned by 1 of 4 assistants",
+     "Waiting for answers",
+     "Mentioned by 0 of 5 assistants"
+    ],
+    "sources": [
+     "paperpixel.test: 4 answers (80%)",
+     "g2.example: 5 answers (100%)",
+     "capterra.example: 4 answers (80%)",
+     "reddit.example: 3 answers (60%)",
+     "alpha.example: 2 answers (40%)",
+     "beta.example: 2 answers (40%)"
+    ],
+    "otherSitesInData": [
+     "g2.example 5",
+     "capterra.example 4",
+     "reddit.example 3",
+     "alpha.example 2",
+     "beta.example 2",
+     "techradar.example 2",
+     "delta.example 1",
+     "gamma.example 1",
+     "notpaperpixel.test 1",
+     "paperpixel.test.evil.example 1",
+     "wikipedia.example 1",
+     "zeta.example 1"
+    ]
+   }
+  },
+  {
+   "name": "AC5/6/7 numbers match the data: nolinks (page vs SQL vs hand count)",
+   "status": "pass",
+   "ms": 525,
+   "detail": {
+    "totals": {
+     "collected": 5,
+     "mentioned": 1,
+     "linked": 0,
+     "uncollected": 0
+    },
+    "headline": "AI assistants mention Solo Kiln Pottery in 1 of 5 answers.",
+    "facts": {
+     "mentioned": "1 of 5",
+     "linked": "0 of 5",
+     "uncollected": null
+    },
+    "by": [
+     "ChatGPT 1 of 1 (100%)",
+     "Perplexity 0 of 1 (0%)",
+     "Gemini 0 of 1 (0%)",
+     "Claude 0 of 1 (0%)",
+     "Grok 0 of 1 (0%)"
+    ],
+    "verdicts": [
+     "Mentioned by 1 of 5 assistants"
+    ],
+    "sources": "absent"
+   }
+  },
+  {
+   "name": "AC5/6/7 numbers match the data: stress (page vs SQL)",
+   "status": "pass",
+   "ms": 544,
+   "detail": {
+    "totals": {
+     "collected": 12,
+     "mentioned": 4,
+     "linked": 1,
+     "uncollected": 2
+    },
+    "headline": "AI assistants mention The Extraordinarily Long-Named International Consortium of Independent Artisanal Typeface Foundries & Letterpress Studios Ltd in 4 of 12 answers.",
+    "facts": {
+     "mentioned": "4 of 12",
+     "linked": "1 of 12",
+     "uncollected": "2"
+    },
+    "by": [
+     "ChatGPT 2 of 3 (67%)",
+     "Perplexity 1 of 3 (33%)",
+     "Gemini 0 of 2 (0%)",
+     "Claude 1 of 2 (50%)",
+     "Grok 0 of 2 (0%)"
+    ],
+    "verdicts": [
+     "Mentioned by 2 of 4 assistants",
+     "Mentioned by 1 of 4 assistants",
+     "Mentioned by 1 of 4 assistants"
+    ],
+    "sources": [
+     "the-extraordinarily-long-named-international-consortium-of-typeface-foundries.letterpress-studios.test: 1 answer (50%)",
+     "a-very-long-third-party-directory-of-independent-type-foundries.example: 2 answers (100%)"
+    ],
+    "otherSitesInData": [
+     "a-very-long-third-party-directory-of-independent-type-foundries.example 2"
+    ]
+   }
+  },
+  {
+   "name": "AC6 every result opens the answer sheet for its assistant and question (mixed 25, stress 14)",
+   "status": "pass",
+   "ms": 4857,
+   "detail": {
+    "mixed": "25 results opened",
+    "stress": "14 results opened"
+   }
+  },
+  {
+   "name": "Keyboard: a result opens its sheet with Enter and Space; where focus goes (recorded)",
+   "status": "pass",
+   "ms": 961,
+   "detail": {
+    "afterEnter": {
+     "focusInSheet": false,
+     "focusOn": "Perplexity: mentioned, 2nd among the products named",
+     "dialogLabel": null,
+     "ariaModal": null,
+     "sheetIsLastInBody": true
+    },
+    "tabPressesToReachSheet": 26,
+    "afterEscape": "BODY",
+    "space": "opens",
+    "resultFocusRing": {
+     "focusVisible": true,
+     "outline": "2px solid"
+    },
+    "nextRowFocusRing": {
+     "focusVisible": true,
+     "outline": "2px solid"
+    },
+    "headings": [
+     "H1 Performance",
+     "H2 AI assistants mention Paper & Pixel in 7 of 17 ans",
+     "H3 By assistant",
+     "H2 Questions Radar asks",
+     "H3 What is the best design tool for a small studio?",
+     "H3 How do I hand off designs to developers?",
+     "H3 Which tools help a freelance designer send proposa",
+     "H3 Is there an affordable alternative to the big desi",
+     "H3 What do agencies use for brand guidelines?",
+     "H2 Where the answers come from"
+    ]
+   }
+  },
+  {
+   "name": "AC8 answer sheet copy: mentioned (with and without position), missed (calendar link), uncollected",
+   "status": "pass",
+   "ms": 14063,
+   "detail": {
+    "mentionedWithPosition": {
+     "role": "dialog",
+     "eyebrow": "Perplexity · checked Dec 14",
+     "title": "What is the best design tool for a small studio?",
+     "result": "Perplexity mentioned Paper & Pixel, 2nd among the products it named.",
+     "resultKind": "mentioned",
+     "glyph": "mentioned",
+     "labels": [
+      "What Perplexity answered",
+      "Sources Perplexity linked to"
+     ],
+     "marks": [
+      "Paper & Pixel",
+      "paperpixel.test"
+     ],
+     "cites": [
+      {
+       "text": "paperpixel.test/blog/studio-tools",
+       "own": true,
+       "tag": "Your site"
+      },
+      {
+       "text": "paperpixel.test",
+       "own": true,
+       "tag": "Your site"
+      },
+      {
+       "text": "paperpixel.test/pricing",
+       "own": true,
+       "tag": "Your site"
+      },
+      {
+       "text": "g2.example/x",
+       "own": false,
+       "tag": null
+      }
+     ],
+     "body": "Perplexity · checked Dec 14What is the best design tool for a small studio?Perplexity mentioned Paper & Pixel, 2nd among the products it named.What Perplexity answeredFor this, a few options stand out. 1. Northwind Suite: broad, but heavy. 2. Paper & Pixel: a focused choice that small teams pick for its pricing and templates (paperpixel.test). 3. Fieldnote: lighter, fewer integrations. Perplexity synthetic answer, QA fixture.Sources Perplexity linked topaperpixel.test/blog/studio-tools Your sitepaperpixel.test Your sitepaperpixel.test/pricing Your siteg2.example/x",
+     "buttons": [
+      "Close"
+     ],
+     "links": []
+    },
+    "mentionedNoPosition": {
+     "role": "dialog",
+     "eyebrow": "ChatGPT · checked Dec 14",
+     "title": "How do I hand off designs to developers?",
+     "result": "ChatGPT mentioned Paper & Pixel in this answer.",
+     "resultKind": "mentioned",
+     "glyph": "mentioned",
+     "labels": [
+      "What ChatGPT answered",
+      "Sources ChatGPT linked to"
+     ],
+     "marks": [
+      "Paper & Pixel",
+      "paperpixel.test"
+     ],
+     "cites": [
+      {
+       "text": "notpaperpixel.test/a",
+       "own": false,
+       "tag": null
+      },
+      {
+       "text": "capterra.example/handoff",
+       "own": false,
+       "tag": null
+      }
+     ],
+     "body": "ChatGPT · checked Dec 14How do I hand off designs to developers?ChatGPT mentioned Paper & Pixel in this answer.What ChatGPT answeredFor this, a few options stand out. 1. Northwind Suite: broad, but heavy. 2. Paper & Pixel: a focused choice that small teams pick for its pricing and templates (paperpixel.test). 3. Fieldnote: lighter, fewer integrations. ChatGPT synthetic answer, QA fixture.Sources ChatGPT linked tonotpaperpixel.test/acapterra.example/handoff",
+     "buttons": [
+      "Close"
+     ],
+     "links": []
+    },
+    "missed": {
+     "role": "dialog",
+     "eyebrow": "Perplexity · checked Dec 14",
+     "title": "How do I hand off designs to developers?",
+     "result": "Perplexity didn’t mention Paper & Pixel in this answer.",
+     "resultKind": "missed",
+     "glyph": "missed",
+     "labels": [
+      "What Perplexity answered",
+      "Sources Perplexity linked to"
+     ],
+     "marks": [],
+     "cites": [
+      {
+       "text": "g2.example/handoff",
+       "own": false,
+       "tag": null
+      },
+      {
+       "text": "capterra.example/b",
+       "own": false,
+       "tag": null
+      },
+      {
+       "text": "reddit.example/r/web",
+       "own": false,
+       "tag": null
+      },
+      {
+       "text": "wikipedia.example/wiki/Handoff",
+       "own": false,
+       "tag": null
+      }
+     ],
+     "body": "Perplexity · checked Dec 14How do I hand off designs to developers?Perplexity didn’t mention Paper & Pixel in this answer.What Perplexity answeredFor this, the usual recommendations are Northwind Suite, Fieldnote and Harbor Kit. Each covers the basics; compare pricing and support before choosing. Perplexity synthetic answer, QA fixture.Sources Perplexity linked tog2.example/handoffcapterra.example/breddit.example/r/webwikipedia.example/wiki/HandoffArticles that answer this question directly tend to be cited. Add a topic to your calendar",
+     "buttons": [
+      "Close"
+     ],
+     "links": [
+      "Add a topic to your calendar"
+     ]
+    },
+    "uncollected": {
+     "role": "dialog",
+     "eyebrow": "Claude · no answer yet",
+     "title": "How do I hand off designs to developers?",
+     "result": null,
+     "resultKind": null,
+     "glyph": null,
+     "labels": [],
+     "marks": [],
+     "cites": [],
+     "body": "Claude · no answer yetHow do I hand off designs to developers?Radar hasn’t collected Claude’s answer to this question yet, so there is nothing to check. That is different from not being mentioned.Collect now",
+     "buttons": [
+      "Close",
+      "Collect now"
+     ],
+     "links": []
+    },
+    "calendarLink": "/calendar",
+    "verdictButton": "/calendar",
+    "phoneSheet": {
+     "left": 8,
+     "right": 382,
+     "vw": 390,
+     "overflowX": 0,
+     "inner": 0
+    }
+   }
+  },
+  {
+   "name": "AC8 \"Collect now\": queues one job, shows \"Checking…\", nothing errors; completion toasts (job finished by hand in the database)",
+   "status": "pass",
+   "ms": 12234,
+   "detail": {
+    "pending": {
+     "words": "Checking…",
+     "label": "Claude: checking now",
+     "pulse": 1,
+     "sheetButton": {
+      "disabled": true,
+      "spinner": true,
+      "text": "Collect now"
+     }
+    },
+    "doneToast": [
+     {
+      "text": "Response collected",
+      "region": "status"
+     }
+    ],
+    "afterDone": {
+     "headline": "AI assistants mention Paper & Pixel in 8 of 18 answers.",
+     "facts": {
+      "mentioned": "8 of 18",
+      "linked": "5 of 18",
+      "uncollected": "7"
+     },
+     "sheet": "Claude mentioned Paper & Pixel, 4th among the products it named."
+    },
+    "failedToast": [
+     {
+      "text": "Radar couldn’t collect a response. Try again later.",
+      "region": "alert"
+     }
+    ],
+    "requests": [
+     "visibility.list",
+     "visibility.list",
+     "visibility.collect",
+     "visibility.list",
+     "visibility.list",
+     "visibility.collect",
+     "visibility.list",
+     "visibility.list"
+    ],
+    "newConsoleMessages": []
+   }
+  },
+  {
+   "name": "AC9 add a question: six-character minimum, loading state, list updates, input clears, toast; survives a reload",
+   "status": "pass",
+   "ms": 5213,
+   "detail": {
+    "loading": {
+     "disabled": true,
+     "spinner": true
+    },
+    "toast": [
+     {
+      "text": "Question added. Radar is collecting its first answers now.",
+      "region": "status"
+     }
+    ],
+    "enterSubmits": true,
+    "over300": {
+     "toasts": [
+      {
+       "text": "Some fields aren’t valid.",
+       "region": "alert"
+      },
+      {
+       "text": "Question added. Radar is collecting its first answers now.",
+       "region": "status"
+      }
+     ],
+     "inputKept": 301,
+     "questions": 3
+    },
+    "failure": {
+     "toasts": [
+      {
+       "text": "Synthetic failure for QA.",
+       "region": "alert"
+      }
+     ],
+     "inputKept": "Is stoneware dishwasher safe?",
+     "buttonEnabled": true,
+     "questions": 3
+    }
+   }
+  },
+  {
+   "name": "AC9 first-question state: panel, \"Track question\", six-character rule, first question starts the report",
+   "status": "pass",
+   "ms": 1698,
+   "detail": {
+    "toast": [
+     {
+      "text": "Question added. Radar is collecting its first answers now.",
+      "region": "status"
+     }
+    ],
+    "report": {
+     "headline": "Radar is collecting answers about Quiet Harbor Books.",
+     "facts": {
+      "mentioned": "—",
+      "linked": "—",
+      "uncollected": "5"
+     },
+     "results": [
+      "Checking…",
+      "Checking…",
+      "Checking…",
+      "Checking…",
+      "Checking…"
+     ]
+    }
+   }
+  },
+  {
+   "name": "AC9 keyword questions are created on the first AI Visibility view (dev stub) and a run is queued, not executed: \"Checking…\" state",
+   "status": "pass",
+   "ms": 8165,
+   "detail": {
+    "viewerFirst": {
+     "prompts": 0,
+     "results": 0,
+     "jobs": 0
+    },
+    "created": {
+     "prompts": 6,
+     "results": 30,
+     "jobs": 1
+    },
+    "distinctQuestions": 3,
+    "duplicateSetCreated": true,
+    "job": [
+     [
+      "visibility.run",
+      "queued",
+      0,
+      "3 questions"
+     ]
+    ],
+    "questions": [
+     "What’s the best bookkeeping software tool for small businesses? → Checking…",
+     "Where can I find a good invoice template? → Checking…",
+     "What’s the best expense tracker tool for small businesses? → Checking…",
+     "What’s the best bookkeeping software tool for small businesses? → No answer yet",
+     "Where can I find a good invoice template? → No answer yet",
+     "What’s the best expense tracker tool for small businesses? → No answer yet"
+    ],
+    "headline": "Radar is collecting answers about Maple Ledger."
+   }
+  },
+  {
+   "name": "Viewer role on AI Visibility: what a Viewer can and cannot do (recorded)",
+   "status": "pass",
+   "ms": 4234,
+   "detail": {
+    "reads": "same report as the Owner",
+    "formShown": true,
+    "buttonEnabled": true,
+    "add": {
+     "status": 403,
+     "toasts": [
+      {
+       "text": "You don’t have permission to do that.",
+       "region": "alert"
+      }
+     ],
+     "inputKept": "A question typed by a Viewer",
+     "questions": 5
+    },
+    "sheetOpens": true,
+    "collect": {
+     "status": 403,
+     "toasts": [
+      {
+       "text": "You don’t have permission to do that.",
+       "region": "alert"
+      }
+     ],
+     "cell": "No answer yet"
+    },
+    "search": "opens",
+    "acts": [
+     "visibility.list",
+     "visibility.list",
+     "visibility.addPrompt",
+     "visibility.collect",
+     "gsc.search",
+     "suggestions.list",
+     "gsc.search",
+     "suggestions.list"
+    ]
+   }
+  },
+  {
+   "name": "Tenant boundary: an account that is not a member cannot read or write another business’s AI Visibility",
+   "status": "pass",
+   "ms": 152,
+   "detail": {
+    "outsider": {
+     "list": 404,
+     "add": 404,
+     "collect": 404
+    },
+    "signedOut": 401
+   }
+  },
+  {
+   "name": "Loading skeleton while visibility.list is out; what a failed load shows (recorded)",
+   "status": "pass",
+   "ms": 7130,
+   "detail": {
+    "skeleton": {
+     "status": "Loading AI Visibility",
+     "verdictShaped": true,
+     "questionBlocks": 2,
+     "resultPlaceholders": 10,
+     "tabSelected": "ai",
+     "nextRow": true
+    },
+    "failedLoad": {
+     "stillSkeleton": true,
+     "toasts": [],
+     "anyMessage": "Loading AI Visibility Next: see how people find paperpixel.test on Google. View Search"
+    }
+   }
+  },
+  {
+   "name": "AC10 layout ai-mixed: 1440 / 1024 / 900 / 390 / 320 px, light and dark: no page overflow, nothing off-screen, clipped or overlapping",
+   "status": "pass",
+   "ms": 5441,
+   "detail": {
+    "1440 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       5
+      ],
+      "minHeight": 62.8
+     },
+     "verdict": "two columns",
+     "switcher": {
+      "heights": [
+       140,
+       140
+      ],
+      "desc": true
+     }
+    },
+    "1024 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "900 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       5
+      ],
+      "minHeight": 62.8
+     },
+     "verdict": "two columns",
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "390 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "320 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "1440 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       5
+      ],
+      "minHeight": 62.8
+     },
+     "verdict": "two columns",
+     "switcher": {
+      "heights": [
+       140,
+       140
+      ],
+      "desc": true
+     }
+    },
+    "1024 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "900 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       5
+      ],
+      "minHeight": 62.8
+     },
+     "verdict": "two columns",
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "390 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "320 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    }
+   }
+  },
+  {
+   "name": "AC10 layout ai-none: 1440 / 1024 / 900 / 390 / 320 px, light and dark: no page overflow, nothing off-screen, clipped or overlapping",
+   "status": "pass",
+   "ms": 4710,
+   "detail": {
+    "1440 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       5
+      ],
+      "minHeight": 62.8
+     },
+     "verdict": "two columns",
+     "switcher": {
+      "heights": [
+       140,
+       140
+      ],
+      "desc": true
+     }
+    },
+    "1024 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "900 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       5
+      ],
+      "minHeight": 62.8
+     },
+     "verdict": "two columns",
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "390 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "320 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "1440 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       5
+      ],
+      "minHeight": 62.8
+     },
+     "verdict": "two columns",
+     "switcher": {
+      "heights": [
+       140,
+       140
+      ],
+      "desc": true
+     }
+    },
+    "1024 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "900 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       5
+      ],
+      "minHeight": 62.8
+     },
+     "verdict": "two columns",
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "390 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "320 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    }
+   }
+  },
+  {
+   "name": "AC10 layout ai-stress: 1440 / 1024 / 900 / 390 / 320 px, light and dark: no page overflow, nothing off-screen, clipped or overlapping",
+   "status": "pass",
+   "ms": 5366,
+   "detail": {
+    "1440 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       5,
+       4
+      ],
+      "minHeight": 62.8
+     },
+     "verdict": "two columns",
+     "switcher": {
+      "heights": [
+       140,
+       140
+      ],
+      "desc": true
+     }
+    },
+    "1024 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "900 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       5,
+       4
+      ],
+      "minHeight": 62.8
+     },
+     "verdict": "two columns",
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "390 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "320 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "1440 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       5,
+       4
+      ],
+      "minHeight": 62.8
+     },
+     "verdict": "two columns",
+     "switcher": {
+      "heights": [
+       140,
+       140
+      ],
+      "desc": true
+     }
+    },
+    "1024 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "900 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       5,
+       4
+      ],
+      "minHeight": 62.8
+     },
+     "verdict": "two columns",
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "390 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "320 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    }
+   }
+  },
+  {
+   "name": "AC10 layout ai-waiting: 1440 / 1024 / 900 / 390 / 320 px, light and dark: no page overflow, nothing off-screen, clipped or overlapping",
+   "status": "pass",
+   "ms": 4537,
+   "detail": {
+    "1440 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       5
+      ],
+      "minHeight": 62.8
+     },
+     "verdict": "two columns",
+     "switcher": {
+      "heights": [
+       140,
+       140
+      ],
+      "desc": true
+     }
+    },
+    "1024 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "900 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       5
+      ],
+      "minHeight": 62.8
+     },
+     "verdict": "two columns",
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "390 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "320 dark": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "1440 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       5
+      ],
+      "minHeight": 62.8
+     },
+     "verdict": "two columns",
+     "switcher": {
+      "heights": [
+       140,
+       140
+      ],
+      "desc": true
+     }
+    },
+    "1024 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "900 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       5
+      ],
+      "minHeight": 62.8
+     },
+     "verdict": "two columns",
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "390 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "320 light": {
+     "overflowX": 0,
+     "results": {
+      "columns": [
+       1
+      ],
+      "minHeight": 44
+     },
+     "verdict": "stacked",
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    }
+   }
+  },
+  {
+   "name": "AC10 layout ai-empty: 1440 / 1024 / 900 / 390 / 320 px, light and dark: no page overflow, nothing off-screen, clipped or overlapping",
+   "status": "pass",
+   "ms": 4282,
+   "detail": {
+    "1440 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       140,
+       140
+      ],
+      "desc": true
+     }
+    },
+    "1024 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "900 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "390 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "320 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "1440 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       140,
+       140
+      ],
+      "desc": true
+     }
+    },
+    "1024 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "900 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "390 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "320 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    }
+   }
+  },
+  {
+   "name": "AC10 layout search-notconnected: 1440 / 1024 / 900 / 390 / 320 px, light and dark: no page overflow, nothing off-screen, clipped or overlapping",
+   "status": "pass",
+   "ms": 4458,
+   "detail": {
+    "1440 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       140,
+       140
+      ],
+      "desc": true
+     }
+    },
+    "1024 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "900 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "390 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "320 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "1440 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       140,
+       140
+      ],
+      "desc": true
+     }
+    },
+    "1024 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "900 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "390 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "320 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    }
+   }
+  },
+  {
+   "name": "AC10 layout search-connected: 1440 / 1024 / 900 / 390 / 320 px, light and dark: no page overflow, nothing off-screen, clipped or overlapping",
+   "status": "pass",
+   "ms": 18178,
+   "detail": {
+    "1440 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       140,
+       140
+      ],
+      "desc": true
+     }
+    },
+    "1024 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "900 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "390 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "320 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "1440 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       140,
+       140
+      ],
+      "desc": true
+     }
+    },
+    "1024 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "900 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "390 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "320 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    }
+   }
+  },
+  {
+   "name": "AC10 layout search-stress: 1440 / 1024 / 900 / 390 / 320 px, light and dark: no page overflow, nothing off-screen, clipped or overlapping",
+   "status": "pass",
+   "ms": 4440,
+   "detail": {
+    "1440 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       140,
+       140
+      ],
+      "desc": true
+     }
+    },
+    "1024 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "900 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "390 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "320 dark": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "1440 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       140,
+       140
+      ],
+      "desc": true
+     }
+    },
+    "1024 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "900 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       160,
+       160
+      ],
+      "desc": true
+     }
+    },
+    "390 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    },
+    "320 light": {
+     "overflowX": 0,
+     "results": null,
+     "switcher": {
+      "heights": [
+       93,
+       93
+      ],
+      "desc": false
+     }
+    }
+   }
+  },
+  {
+   "name": "AC10 phones: result rows are a single-column list at least 44px tall; other touch targets measured (recorded)",
+   "status": "pass",
+   "ms": 7076,
+   "detail": {
+    "320": {
+     "resultHeights": [
+      44,
+      44
+     ],
+     "assistantLeftResultRight": true,
+     "sameColumn": true,
+     "switcherTabs": [
+      92.9,
+      92.9
+     ],
+     "nextRow": [
+      96.9
+     ],
+     "trackButton": [
+      32
+     ],
+     "addInput": [
+      36
+     ],
+     "calendarButton": [
+      32
+     ],
+     "descHidden": true,
+     "marks": 5,
+     "inputFont": "16px"
+    },
+    "390": {
+     "resultHeights": [
+      44,
+      44
+     ],
+     "assistantLeftResultRight": true,
+     "sameColumn": true,
+     "switcherTabs": [
+      92.9,
+      92.9
+     ],
+     "nextRow": [
+      96.9
+     ],
+     "trackButton": [
+      32
+     ],
+     "addInput": [
+      36
+     ],
+     "calendarButton": [
+      32
+     ],
+     "descHidden": true,
+     "marks": 5,
+     "inputFont": "16px"
+    },
+    "placeholder": {
+     "320": {
+      "needs": 258,
+      "room": 260,
+      "fits": true,
+      "buttonBeside": false
+     },
+     "360": {
+      "needs": 258,
+      "room": 300,
+      "fits": true,
+      "buttonBeside": false
+     },
+     "375": {
+      "needs": 258,
+      "room": 315,
+      "fits": true,
+      "buttonBeside": false
+     },
+     "390": {
+      "needs": 258,
+      "room": 184,
+      "fits": false,
+      "buttonBeside": true
+     },
+     "414": {
+      "needs": 258,
+      "room": 208,
+      "fits": false,
+      "buttonBeside": true
+     },
+     "430": {
+      "needs": 258,
+      "room": 224,
+      "fits": false,
+      "buttonBeside": true
+     },
+     "480": {
+      "needs": 258,
+      "room": 274,
+      "fits": true,
+      "buttonBeside": true
+     },
+     "640": {
+      "needs": 258,
+      "room": 434,
+      "fits": true,
+      "buttonBeside": true
+     },
+     "900": {
+      "needs": 225,
+      "room": 256,
+      "fits": true,
+      "buttonBeside": true
+     },
+     "1024": {
+      "needs": 225,
+      "room": 256,
+      "fits": true,
+      "buttonBeside": true
+     },
+     "1440": {
+      "needs": 225,
+      "room": 256,
+      "fits": true,
+      "buttonBeside": true
+     }
+    }
+   }
+  },
+  {
+   "name": "AC10 text contrast of the new text styles, light and dark (4.5:1)",
+   "status": "pass",
+   "ms": 7664,
+   "detail": {
+    "light": {
+     "\"Showing now\" (selected half)": {
+      "ratio": 5.92,
+      "fg": "rgb(181,57,0)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.52 0.17 40)",
+      "size": "13px",
+      "weight": "550",
+      "text": "Showing now",
+      "notes": [],
+      "box": {
+       "x": 858,
+       "y": 341,
+       "w": 96.390625,
+       "h": 17.546875
+      }
+     },
+     "\"View …\" (other half)": {
+      "ratio": 16.32,
+      "fg": "rgb(19,22,28)",
+      "bg": "rgb(242,243,245)",
+      "css": "oklch(0.2 0.012 265)",
+      "size": "13px",
+      "weight": "550",
+      "text": "View Search",
+      "notes": [],
+      "box": {
+       "x": 355,
+       "y": 341,
+       "w": 95.71875,
+       "h": 17.546875
+      }
+     },
+     "switcher title, selected": {
+      "ratio": 18.12,
+      "fg": "rgb(19,22,28)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.2 0.012 265)",
+      "size": "17px",
+      "weight": "600",
+      "text": "AI Visibility",
+      "notes": [],
+      "box": {
+       "x": 858,
+       "y": 284.25,
+       "w": 85.8125,
+       "h": 21.25
+      }
+     },
+     "switcher title, other": {
+      "ratio": 8.27,
+      "fg": "rgb(69,72,77)",
+      "bg": "rgb(242,243,245)",
+      "css": "oklch(0.4 0.01 265)",
+      "size": "17px",
+      "weight": "600",
+      "text": "Search",
+      "notes": [],
+      "box": {
+       "x": 355,
+       "y": 284.25,
+       "w": 55.3125,
+       "h": 21.25
+      }
+     },
+     "switcher description, selected": {
+      "ratio": 9.18,
+      "fg": "rgb(69,72,77)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.4 0.01 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Whether ChatGPT, Perplexity, Gemini, Cla",
+      "notes": [],
+      "box": {
+       "x": 858,
+       "y": 309.5,
+       "w": 422.96875,
+       "h": 19.5
+      }
+     },
+     "switcher description, other": {
+      "ratio": 8.27,
+      "fg": "rgb(69,72,77)",
+      "bg": "rgb(242,243,245)",
+      "css": "oklch(0.4 0.01 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Clicks, rankings and the pages to improv",
+      "notes": [],
+      "box": {
+       "x": 355,
+       "y": 309.5,
+       "w": 313.546875,
+       "h": 19.5
+      }
+     },
+     "page sub-heading": {
+      "ratio": 9.18,
+      "fg": "rgb(69,72,77)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.4 0.01 265)",
+      "size": "15px",
+      "weight": "400",
+      "text": "See how people find paperpixel.test on G",
+      "notes": [],
+      "box": {
+       "x": 332,
+       "y": 185.25,
+       "w": 620,
+       "h": 24
+      }
+     },
+     "verdict headline": {
+      "ratio": 18.12,
+      "fg": "rgb(19,22,28)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.2 0.012 265)",
+      "size": "32px",
+      "weight": "450",
+      "text": "AI assistants mention Paper & Pixel in 7",
+      "notes": [],
+      "box": {
+       "x": 365,
+       "y": 444.546875,
+       "w": 502.296875,
+       "h": 73.59375
+      }
+     },
+     "what Radar does": {
+      "ratio": 9.18,
+      "fg": "rgb(69,72,77)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.4 0.01 265)",
+      "size": "14.5px",
+      "weight": "400",
+      "text": "Every week Radar asks 5 AI assistants th",
+      "notes": [],
+      "box": {
+       "x": 365,
+       "y": 530.140625,
+       "w": 502.296875,
+       "h": 46.375
+      }
+     },
+     "fact label": {
+      "ratio": 9.18,
+      "fg": "rgb(69,72,77)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.4 0.01 265)",
+      "size": "14px",
+      "weight": "400",
+      "text": "Answers that mention you",
+      "notes": [],
+      "box": {
+       "x": 365,
+       "y": 610.515625,
+       "w": 166.125,
+       "h": 21
+      }
+     },
+     "fact value": {
+      "ratio": 18.12,
+      "fg": "rgb(19,22,28)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.2 0.012 265)",
+      "size": "16px",
+      "weight": "600",
+      "text": "7 of 17",
+      "notes": [],
+      "box": {
+       "x": 816,
+       "y": 608.515625,
+       "w": 51.296875,
+       "h": 24
+      }
+     },
+     "\"Last checked\"": {
+      "ratio": 5.26,
+      "fg": "rgb(105,108,114)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.53 0.01 265)",
+      "size": "12px",
+      "weight": "400",
+      "text": "Last checked Dec 15",
+      "notes": [],
+      "box": {
+       "x": 365,
+       "y": 737.515625,
+       "w": 502.296875,
+       "h": 30
+      }
+     },
+     "tip": {
+      "ratio": 8.27,
+      "fg": "rgb(69,72,77)",
+      "bg": "rgb(242,243,245)",
+      "css": "oklch(0.4 0.01 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Assistants tend to cite pages that answe",
+      "notes": [],
+      "box": {
+       "x": 379,
+       "y": 797.515625,
+       "w": 298.578125,
+       "h": 39
+      }
+     },
+     "\"By assistant\" label": {
+      "ratio": 5.26,
+      "fg": "rgb(105,108,114)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.53 0.01 265)",
+      "size": "12px",
+      "weight": "500",
+      "text": "By assistant",
+      "notes": [],
+      "box": {
+       "x": 948.296875,
+       "y": 444.546875,
+       "w": 360.703125,
+       "h": 18
+      }
+     },
+     "assistant name": {
+      "ratio": 18.12,
+      "fg": "rgb(19,22,28)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.2 0.012 265)",
+      "size": "14px",
+      "weight": "400",
+      "text": "ChatGPT",
+      "notes": [],
+      "box": {
+       "x": 972.296875,
+       "y": 482.046875,
+       "w": 57,
+       "h": 21
+      }
+     },
+     "assistant tally": {
+      "ratio": 9.18,
+      "fg": "rgb(69,72,77)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.4 0.01 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "2 of 4",
+      "notes": [],
+      "box": {
+       "x": 1274.703125,
+       "y": 482.796875,
+       "w": 34.296875,
+       "h": 19.5
+      }
+     },
+     "questions count": {
+      "ratio": 5.26,
+      "fg": "rgb(105,108,114)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.53 0.01 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "5 questions · 5 assistants",
+      "notes": [],
+      "box": {
+       "x": 332,
+       "y": 953.203125,
+       "w": 189.5,
+       "h": 19.5
+      }
+     },
+     "key item": {
+      "ratio": 9.18,
+      "fg": "rgb(69,72,77)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.4 0.01 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Mentioned you",
+      "notes": [],
+      "box": {
+       "x": 332,
+       "y": 990.703125,
+       "w": 109.703125,
+       "h": 19.5
+      }
+     },
+     "key hint (muted)": {
+      "ratio": 5.26,
+      "fg": "rgb(105,108,114)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.53 0.01 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Select a result to read the full answer.",
+      "notes": [],
+      "box": {
+       "x": 1117.3125,
+       "y": 990.703125,
+       "w": 224.6875,
+       "h": 19.5
+      }
+     },
+     "question": {
+      "ratio": 18.12,
+      "fg": "rgb(19,22,28)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.2 0.012 265)",
+      "size": "16px",
+      "weight": "550",
+      "text": "What is the best design tool for a small",
+      "notes": [],
+      "box": {
+       "x": 332,
+       "y": 1041.203125,
+       "w": 803.015625,
+       "h": 22.390625
+      }
+     },
+     "question verdict, mentioned": {
+      "ratio": 6.9,
+      "fg": "rgb(20,103,64)",
+      "bg": "rgb(255,255,255)",
+      "css": "color(srgb 0.0769292 0.405334 0.251736)",
+      "size": "13px",
+      "weight": "500",
+      "text": "Mentioned by 5 of 5 assistants",
+      "notes": [],
+      "box": {
+       "x": 1155.015625,
+       "y": 1043.203125,
+       "w": 186.984375,
+       "h": 19.5
+      }
+     },
+     "question verdict, muted": {
+      "ratio": 5.26,
+      "fg": "rgb(105,108,114)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.53 0.01 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Waiting for answers",
+      "notes": [],
+      "box": {
+       "x": 1224.421875,
+       "y": 1451.625,
+       "w": 117.578125,
+       "h": 19.5
+      }
+     },
+     "result: assistant name": {
+      "ratio": 8.17,
+      "fg": "rgb(69,72,77)",
+      "bg": "rgb(234,244,239)",
+      "css": "oklch(0.4 0.01 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "ChatGPT",
+      "notes": [],
+      "box": {
+       "x": 366,
+       "y": 1086.59375,
+       "w": 52.9375,
+       "h": 19.5
+      }
+     },
+     "result: mention text on its tint": {
+      "ratio": 6.14,
+      "fg": "rgb(20,103,64)",
+      "bg": "rgb(234,244,239)",
+      "css": "color(srgb 0.0769292 0.405334 0.251736)",
+      "size": "12.5px",
+      "weight": "550",
+      "text": "Mentioned 1st",
+      "notes": [],
+      "box": {
+       "x": 361,
+       "y": 1111.09375,
+       "w": 82.5625,
+       "h": 16.25
+      }
+     },
+     "result: \"Not mentioned\"": {
+      "ratio": 9.18,
+      "fg": "rgb(69,72,77)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.4 0.01 265)",
+      "size": "12.5px",
+      "weight": "550",
+      "text": "Not mentioned",
+      "notes": [],
+      "box": {
+       "x": 564.59375,
+       "y": 1247.234375,
+       "w": 87.296875,
+       "h": 16.25
+      }
+     },
+     "result: \"No answer yet\" (muted)": {
+      "ratio": 5.26,
+      "fg": "rgb(105,108,114)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.53 0.01 265)",
+      "size": "12.5px",
+      "weight": "450",
+      "text": "No answer yet",
+      "notes": [],
+      "box": {
+       "x": 971.796875,
+       "y": 1247.234375,
+       "w": 83,
+       "h": 16.25
+      }
+     },
+     "sources sub-heading": {
+      "ratio": 5.26,
+      "fg": "rgb(105,108,114)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.53 0.01 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Sites the assistants linked to in these ",
+      "notes": [],
+      "box": {
+       "x": 332,
+       "y": 1774.59375,
+       "w": 1010,
+       "h": 19.5
+      }
+     },
+     "\"Your site\" tag": {
+      "ratio": 5.93,
+      "fg": "rgb(20,103,64)",
+      "bg": "rgb(227,241,234)",
+      "css": "color(srgb 0.0769292 0.405334 0.251736)",
+      "size": "12px",
+      "weight": "500",
+      "text": "Your site",
+      "notes": [],
+      "box": {
+       "x": 332,
+       "y": 1818.6875,
+       "w": 62.515625,
+       "h": 20.796875
+      }
+     },
+     "source host": {
+      "ratio": 18.12,
+      "fg": "rgb(19,22,28)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.2 0.012 265)",
+      "size": "14px",
+      "weight": "400",
+      "text": "g2.example",
+      "notes": [],
+      "box": {
+       "x": 332,
+       "y": 1859.09375,
+       "w": 73.953125,
+       "h": 21
+      }
+     },
+     "source count": {
+      "ratio": 9.18,
+      "fg": "rgb(69,72,77)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.4 0.01 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "4 answers",
+      "notes": [],
+      "box": {
+       "x": 1246,
+       "y": 1819.34375,
+       "w": 96,
+       "h": 19.5
+      }
+     },
+     "next row text": {
+      "ratio": 9.18,
+      "fg": "rgb(69,72,77)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.4 0.01 265)",
+      "size": "14px",
+      "weight": "400",
+      "text": "Next: see how people find paperpixel.tes",
+      "notes": [],
+      "box": {
+       "x": 351,
+       "y": 2114.09375,
+       "w": 849.375,
+       "h": 20.296875
+      }
+     },
+     "next row \"View …\"": {
+      "ratio": 18.12,
+      "fg": "rgb(19,22,28)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.2 0.012 265)",
+      "size": "14px",
+      "weight": "550",
+      "text": "View Search",
+      "notes": [],
+      "box": {
+       "x": 1220.375,
+       "y": 2114.09375,
+       "w": 102.625,
+       "h": 20.296875
+      }
+     },
+     "result: mention text, hovered": {
+      "ratio": 5.68,
+      "fg": "rgb(20,103,64)",
+      "bg": "rgb(220,237,229)",
+      "css": "color(srgb 0.0769292 0.405334 0.251736)",
+      "size": "12.5px",
+      "weight": "550",
+      "text": "Mentioned 1st",
+      "notes": [],
+      "box": {
+       "x": 361,
+       "y": 504.09375,
+       "w": 82.5625,
+       "h": 16.25
+      }
+     },
+     "next row text, hovered": {
+      "ratio": 8.27,
+      "fg": "rgb(69,72,77)",
+      "bg": "rgb(242,243,245)",
+      "css": "oklch(0.4 0.01 265)",
+      "size": "14px",
+      "weight": "400",
+      "text": "Next: see how people find paperpixel.tes",
+      "notes": [],
+      "box": {
+       "x": 351,
+       "y": 858.09375,
+       "w": 849.375,
+       "h": 20.296875
+      }
+     },
+     "next row \"View …\", hovered": {
+      "ratio": 16.32,
+      "fg": "rgb(19,22,28)",
+      "bg": "rgb(242,243,245)",
+      "css": "oklch(0.2 0.012 265)",
+      "size": "14px",
+      "weight": "550",
+      "text": "View Search",
+      "notes": [],
+      "box": {
+       "x": 1220.375,
+       "y": 858.09375,
+       "w": 102.625,
+       "h": 20.296875
+      }
+     },
+     "\"View …\", hovered half": {
+      "ratio": 17.22,
+      "fg": "rgb(19,22,28)",
+      "bg": "rgb(249,249,250)",
+      "css": "oklch(0.2 0.012 265)",
+      "size": "13px",
+      "weight": "550",
+      "text": "View Search",
+      "notes": [],
+      "box": {
+       "x": 355,
+       "y": 341,
+       "w": 95.71875,
+       "h": 17.546875
+      }
+     },
+     "switcher description, hovered half": {
+      "ratio": 8.73,
+      "fg": "rgb(69,72,77)",
+      "bg": "rgb(249,249,250)",
+      "css": "oklch(0.4 0.01 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Clicks, rankings and the pages to improv",
+      "notes": [],
+      "box": {
+       "x": 355,
+       "y": 309.5,
+       "w": 313.546875,
+       "h": 19.5
+      }
+     },
+     "_pixelCheck": {
+      "computed": "rgb(234,244,239)",
+      "rendered": "rgb(234,244,239)"
+     },
+     "sheet: eyebrow": {
+      "ratio": 5.26,
+      "fg": "rgb(105,108,114)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.53 0.01 265)",
+      "size": "11px",
+      "weight": "400",
+      "text": "Perplexity · checked Dec 14",
+      "notes": [],
+      "box": {
+       "x": 912,
+       "y": 30,
+       "w": 448,
+       "h": 16.5
+      }
+     },
+     "sheet: result sentence, mentioned": {
+      "ratio": 6.9,
+      "fg": "rgb(20,103,64)",
+      "bg": "rgb(255,255,255)",
+      "css": "color(srgb 0.0769292 0.405334 0.251736)",
+      "size": "15px",
+      "weight": "550",
+      "text": "Perplexity mentioned Paper & Pixel, 2nd ",
+      "notes": [],
+      "box": {
+       "x": 936,
+       "y": 95.1875,
+       "w": 472,
+       "h": 43.5
+      }
+     },
+     "sheet: section label": {
+      "ratio": 5.26,
+      "fg": "rgb(105,108,114)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.53 0.01 265)",
+      "size": "12px",
+      "weight": "500",
+      "text": "What Perplexity answered",
+      "notes": [],
+      "box": {
+       "x": 912,
+       "y": 162.6875,
+       "w": 496,
+       "h": 18
+      }
+     },
+     "sheet: highlighted business": {
+      "ratio": 18.12,
+      "fg": "rgb(19,22,28)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.2 0.012 265)",
+      "size": "16px",
+      "weight": "400",
+      "text": "Paper & Pixel",
+      "notes": [
+       "background-image on mark.mark-hl"
+      ],
+      "box": {
+       "x": 929.125,
+       "y": 269.859375,
+       "w": 97.875,
+       "h": 21
+      }
+     },
+     "sheet: source": {
+      "ratio": 18.12,
+      "fg": "rgb(19,22,28)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.2 0.012 265)",
+      "size": "12px",
+      "weight": "400",
+      "text": "paperpixel.test/blog/studio-tools",
+      "notes": [],
+      "box": {
+       "x": 927,
+       "y": 448.8125,
+       "w": 237.609375,
+       "h": 18
+      }
+     },
+     "sheet: \"Your site\" tag": {
+      "ratio": 5.93,
+      "fg": "rgb(20,103,64)",
+      "bg": "rgb(227,241,234)",
+      "css": "color(srgb 0.0769292 0.405334 0.251736)",
+      "size": "12px",
+      "weight": "500",
+      "text": "Your site",
+      "notes": [],
+      "box": {
+       "x": 1172.609375,
+       "y": 447.8125,
+       "w": 62.515625,
+       "h": 20.796875
+      }
+     },
+     "sheet: result sentence, missed": {
+      "ratio": 18.12,
+      "fg": "rgb(19,22,28)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.2 0.012 265)",
+      "size": "15px",
+      "weight": "550",
+      "text": "Perplexity didn’t mention Paper & Pixel ",
+      "notes": [],
+      "box": {
+       "x": 936,
+       "y": 95.1875,
+       "w": 378.484375,
+       "h": 21.75
+      }
+     },
+     "sheet: calendar link": {
+      "ratio": 18.12,
+      "fg": "rgb(19,22,28)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.2 0.012 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Add a topic to your calendar",
+      "notes": [],
+      "box": {
+       "x": 912,
+       "y": 462.140625,
+       "w": 432,
+       "h": 36.5
+      }
+     },
+     "sheet: uncollected text": {
+      "ratio": 5.26,
+      "fg": "rgb(105,108,114)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.53 0.01 265)",
+      "size": "15px",
+      "weight": "400",
+      "text": "Radar hasn’t collected Claude’s answer t",
+      "notes": [],
+      "box": {
+       "x": 912,
+       "y": 95.1875,
+       "w": 496,
+       "h": 45
+      }
+     },
+     "add box placeholder": {
+      "css": "rgb(117, 117, 117)",
+      "opacity": "1"
+     },
+     "result: \"Checking…\"": {
+      "ratio": 5.92,
+      "fg": "rgb(181,57,0)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.52 0.17 40)",
+      "size": "12.5px",
+      "weight": "550",
+      "text": "Checking…",
+      "notes": [],
+      "box": {
+       "x": 361,
+       "y": 1438.515625,
+       "w": 63.75,
+       "h": 16.25
+      }
+     },
+     "question verdict, waiting": {
+      "ratio": 5.26,
+      "fg": "rgb(105,108,114)",
+      "bg": "rgb(255,255,255)",
+      "css": "oklch(0.53 0.01 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Waiting for answers",
+      "notes": [],
+      "box": {
+       "x": 1224.421875,
+       "y": 962.203125,
+       "w": 117.578125,
+       "h": 19.5
+      }
+     }
+    },
+    "dark": {
+     "\"Showing now\" (selected half)": {
+      "ratio": 6.55,
+      "fg": "rgb(249,158,101)",
+      "bg": "rgb(44,46,50)",
+      "css": "oklch(0.78 0.13 52)",
+      "size": "13px",
+      "weight": "550",
+      "text": "Showing now",
+      "notes": [],
+      "box": {
+       "x": 858,
+       "y": 341,
+       "w": 96.390625,
+       "h": 17.546875
+      }
+     },
+     "\"View …\" (other half)": {
+      "ratio": 14.03,
+      "fg": "rgb(237,238,241)",
+      "bg": "rgb(31,32,36)",
+      "css": "oklch(0.95 0.004 265)",
+      "size": "13px",
+      "weight": "550",
+      "text": "View Search",
+      "notes": [],
+      "box": {
+       "x": 355,
+       "y": 341,
+       "w": 95.71875,
+       "h": 17.546875
+      }
+     },
+     "switcher title, selected": {
+      "ratio": 11.72,
+      "fg": "rgb(237,238,241)",
+      "bg": "rgb(44,46,50)",
+      "css": "oklch(0.95 0.004 265)",
+      "size": "17px",
+      "weight": "600",
+      "text": "AI Visibility",
+      "notes": [],
+      "box": {
+       "x": 858,
+       "y": 284.25,
+       "w": 85.8125,
+       "h": 21.25
+      }
+     },
+     "switcher title, other": {
+      "ratio": 8.74,
+      "fg": "rgb(188,190,194)",
+      "bg": "rgb(31,32,36)",
+      "css": "oklch(0.8 0.006 265)",
+      "size": "17px",
+      "weight": "600",
+      "text": "Search",
+      "notes": [],
+      "box": {
+       "x": 355,
+       "y": 284.25,
+       "w": 55.3125,
+       "h": 21.25
+      }
+     },
+     "switcher description, selected": {
+      "ratio": 7.31,
+      "fg": "rgb(188,190,194)",
+      "bg": "rgb(44,46,50)",
+      "css": "oklch(0.8 0.006 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Whether ChatGPT, Perplexity, Gemini, Cla",
+      "notes": [],
+      "box": {
+       "x": 858,
+       "y": 309.5,
+       "w": 422.96875,
+       "h": 19.5
+      }
+     },
+     "switcher description, other": {
+      "ratio": 8.74,
+      "fg": "rgb(188,190,194)",
+      "bg": "rgb(31,32,36)",
+      "css": "oklch(0.8 0.006 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Clicks, rankings and the pages to improv",
+      "notes": [],
+      "box": {
+       "x": 355,
+       "y": 309.5,
+       "w": 313.546875,
+       "h": 19.5
+      }
+     },
+     "page sub-heading": {
+      "ratio": 9.63,
+      "fg": "rgb(188,190,194)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.8 0.006 265)",
+      "size": "15px",
+      "weight": "400",
+      "text": "See how people find paperpixel.test on G",
+      "notes": [],
+      "box": {
+       "x": 332,
+       "y": 185.25,
+       "w": 620,
+       "h": 24
+      }
+     },
+     "verdict headline": {
+      "ratio": 15.45,
+      "fg": "rgb(237,238,241)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.95 0.004 265)",
+      "size": "32px",
+      "weight": "450",
+      "text": "AI assistants mention Paper & Pixel in 7",
+      "notes": [],
+      "box": {
+       "x": 365,
+       "y": 444.546875,
+       "w": 502.296875,
+       "h": 73.59375
+      }
+     },
+     "what Radar does": {
+      "ratio": 9.63,
+      "fg": "rgb(188,190,194)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.8 0.006 265)",
+      "size": "14.5px",
+      "weight": "400",
+      "text": "Every week Radar asks 5 AI assistants th",
+      "notes": [],
+      "box": {
+       "x": 365,
+       "y": 530.140625,
+       "w": 502.296875,
+       "h": 46.375
+      }
+     },
+     "fact label": {
+      "ratio": 9.63,
+      "fg": "rgb(188,190,194)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.8 0.006 265)",
+      "size": "14px",
+      "weight": "400",
+      "text": "Answers that mention you",
+      "notes": [],
+      "box": {
+       "x": 365,
+       "y": 610.515625,
+       "w": 166.125,
+       "h": 21
+      }
+     },
+     "fact value": {
+      "ratio": 15.45,
+      "fg": "rgb(237,238,241)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.95 0.004 265)",
+      "size": "16px",
+      "weight": "600",
+      "text": "7 of 17",
+      "notes": [],
+      "box": {
+       "x": 816,
+       "y": 608.515625,
+       "w": 51.296875,
+       "h": 24
+      }
+     },
+     "\"Last checked\"": {
+      "ratio": 6.21,
+      "fg": "rgb(150,152,157)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.68 0.008 265)",
+      "size": "12px",
+      "weight": "400",
+      "text": "Last checked Dec 15",
+      "notes": [],
+      "box": {
+       "x": 365,
+       "y": 737.515625,
+       "w": 502.296875,
+       "h": 30
+      }
+     },
+     "tip": {
+      "ratio": 8.74,
+      "fg": "rgb(188,190,194)",
+      "bg": "rgb(31,32,36)",
+      "css": "oklch(0.8 0.006 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Assistants tend to cite pages that answe",
+      "notes": [],
+      "box": {
+       "x": 379,
+       "y": 797.515625,
+       "w": 298.578125,
+       "h": 39
+      }
+     },
+     "\"By assistant\" label": {
+      "ratio": 6.21,
+      "fg": "rgb(150,152,157)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.68 0.008 265)",
+      "size": "12px",
+      "weight": "500",
+      "text": "By assistant",
+      "notes": [],
+      "box": {
+       "x": 948.296875,
+       "y": 444.546875,
+       "w": 360.703125,
+       "h": 18
+      }
+     },
+     "assistant name": {
+      "ratio": 15.45,
+      "fg": "rgb(237,238,241)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.95 0.004 265)",
+      "size": "14px",
+      "weight": "400",
+      "text": "ChatGPT",
+      "notes": [],
+      "box": {
+       "x": 972.296875,
+       "y": 482.046875,
+       "w": 57,
+       "h": 21
+      }
+     },
+     "assistant tally": {
+      "ratio": 9.63,
+      "fg": "rgb(188,190,194)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.8 0.006 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "2 of 4",
+      "notes": [],
+      "box": {
+       "x": 1274.703125,
+       "y": 482.796875,
+       "w": 34.296875,
+       "h": 19.5
+      }
+     },
+     "questions count": {
+      "ratio": 6.21,
+      "fg": "rgb(150,152,157)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.68 0.008 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "5 questions · 5 assistants",
+      "notes": [],
+      "box": {
+       "x": 332,
+       "y": 953.203125,
+       "w": 189.5,
+       "h": 19.5
+      }
+     },
+     "key item": {
+      "ratio": 9.63,
+      "fg": "rgb(188,190,194)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.8 0.006 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Mentioned you",
+      "notes": [],
+      "box": {
+       "x": 332,
+       "y": 990.703125,
+       "w": 109.703125,
+       "h": 19.5
+      }
+     },
+     "key hint (muted)": {
+      "ratio": 6.21,
+      "fg": "rgb(150,152,157)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.68 0.008 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Select a result to read the full answer.",
+      "notes": [],
+      "box": {
+       "x": 1117.3125,
+       "y": 990.703125,
+       "w": 224.6875,
+       "h": 19.5
+      }
+     },
+     "question": {
+      "ratio": 15.45,
+      "fg": "rgb(237,238,241)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.95 0.004 265)",
+      "size": "16px",
+      "weight": "550",
+      "text": "What is the best design tool for a small",
+      "notes": [],
+      "box": {
+       "x": 332,
+       "y": 1041.203125,
+       "w": 803.015625,
+       "h": 22.390625
+      }
+     },
+     "question verdict, mentioned": {
+      "ratio": 9.78,
+      "fg": "rgb(128,208,162)",
+      "bg": "rgb(22,23,26)",
+      "css": "color(srgb 0.500217 0.816371 0.634963)",
+      "size": "13px",
+      "weight": "500",
+      "text": "Mentioned by 5 of 5 assistants",
+      "notes": [],
+      "box": {
+       "x": 1155.015625,
+       "y": 1043.203125,
+       "w": 186.984375,
+       "h": 19.5
+      }
+     },
+     "question verdict, muted": {
+      "ratio": 6.21,
+      "fg": "rgb(150,152,157)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.68 0.008 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Waiting for answers",
+      "notes": [],
+      "box": {
+       "x": 1224.421875,
+       "y": 1451.625,
+       "w": 117.578125,
+       "h": 19.5
+      }
+     },
+     "result: assistant name": {
+      "ratio": 8.28,
+      "fg": "rgb(188,190,194)",
+      "bg": "rgb(27,39,36)",
+      "css": "oklch(0.8 0.006 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "ChatGPT",
+      "notes": [],
+      "box": {
+       "x": 366,
+       "y": 1086.59375,
+       "w": 52.9375,
+       "h": 19.5
+      }
+     },
+     "result: mention text on its tint": {
+      "ratio": 8.41,
+      "fg": "rgb(128,208,162)",
+      "bg": "rgb(27,39,36)",
+      "css": "color(srgb 0.500217 0.816371 0.634963)",
+      "size": "12.5px",
+      "weight": "550",
+      "text": "Mentioned 1st",
+      "notes": [],
+      "box": {
+       "x": 361,
+       "y": 1111.09375,
+       "w": 82.5625,
+       "h": 16.25
+      }
+     },
+     "result: \"Not mentioned\"": {
+      "ratio": 9.63,
+      "fg": "rgb(188,190,194)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.8 0.006 265)",
+      "size": "12.5px",
+      "weight": "550",
+      "text": "Not mentioned",
+      "notes": [],
+      "box": {
+       "x": 564.59375,
+       "y": 1247.234375,
+       "w": 87.296875,
+       "h": 16.25
+      }
+     },
+     "result: \"No answer yet\" (muted)": {
+      "ratio": 6.21,
+      "fg": "rgb(150,152,157)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.68 0.008 265)",
+      "size": "12.5px",
+      "weight": "450",
+      "text": "No answer yet",
+      "notes": [],
+      "box": {
+       "x": 971.796875,
+       "y": 1247.234375,
+       "w": 83,
+       "h": 16.25
+      }
+     },
+     "sources sub-heading": {
+      "ratio": 6.21,
+      "fg": "rgb(150,152,157)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.68 0.008 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Sites the assistants linked to in these ",
+      "notes": [],
+      "box": {
+       "x": 332,
+       "y": 1774.59375,
+       "w": 1010,
+       "h": 19.5
+      }
+     },
+     "\"Your site\" tag": {
+      "ratio": 7.95,
+      "fg": "rgb(128,208,162)",
+      "bg": "rgb(29,44,39)",
+      "css": "color(srgb 0.500217 0.816371 0.634963)",
+      "size": "12px",
+      "weight": "500",
+      "text": "Your site",
+      "notes": [],
+      "box": {
+       "x": 332,
+       "y": 1818.6875,
+       "w": 62.515625,
+       "h": 20.796875
+      }
+     },
+     "source host": {
+      "ratio": 15.45,
+      "fg": "rgb(237,238,241)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.95 0.004 265)",
+      "size": "14px",
+      "weight": "400",
+      "text": "g2.example",
+      "notes": [],
+      "box": {
+       "x": 332,
+       "y": 1859.09375,
+       "w": 73.953125,
+       "h": 21
+      }
+     },
+     "source count": {
+      "ratio": 9.63,
+      "fg": "rgb(188,190,194)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.8 0.006 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "4 answers",
+      "notes": [],
+      "box": {
+       "x": 1246,
+       "y": 1819.34375,
+       "w": 96,
+       "h": 19.5
+      }
+     },
+     "next row text": {
+      "ratio": 9.63,
+      "fg": "rgb(188,190,194)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.8 0.006 265)",
+      "size": "14px",
+      "weight": "400",
+      "text": "Next: see how people find paperpixel.tes",
+      "notes": [],
+      "box": {
+       "x": 351,
+       "y": 2114.09375,
+       "w": 849.375,
+       "h": 20.296875
+      }
+     },
+     "next row \"View …\"": {
+      "ratio": 15.45,
+      "fg": "rgb(237,238,241)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.95 0.004 265)",
+      "size": "14px",
+      "weight": "550",
+      "text": "View Search",
+      "notes": [],
+      "box": {
+       "x": 1220.375,
+       "y": 2114.09375,
+       "w": 102.625,
+       "h": 20.296875
+      }
+     },
+     "result: mention text, hovered": {
+      "ratio": 7.49,
+      "fg": "rgb(128,208,162)",
+      "bg": "rgb(31,49,42)",
+      "css": "color(srgb 0.500217 0.816371 0.634963)",
+      "size": "12.5px",
+      "weight": "550",
+      "text": "Mentioned 1st",
+      "notes": [],
+      "box": {
+       "x": 361,
+       "y": 504.09375,
+       "w": 82.5625,
+       "h": 16.25
+      }
+     },
+     "next row text, hovered": {
+      "ratio": 8.74,
+      "fg": "rgb(188,190,194)",
+      "bg": "rgb(31,32,36)",
+      "css": "oklch(0.8 0.006 265)",
+      "size": "14px",
+      "weight": "400",
+      "text": "Next: see how people find paperpixel.tes",
+      "notes": [],
+      "box": {
+       "x": 351,
+       "y": 858.09375,
+       "w": 849.375,
+       "h": 20.296875
+      }
+     },
+     "next row \"View …\", hovered": {
+      "ratio": 14.03,
+      "fg": "rgb(237,238,241)",
+      "bg": "rgb(31,32,36)",
+      "css": "oklch(0.95 0.004 265)",
+      "size": "14px",
+      "weight": "550",
+      "text": "View Search",
+      "notes": [],
+      "box": {
+       "x": 1220.375,
+       "y": 858.09375,
+       "w": 102.625,
+       "h": 20.296875
+      }
+     },
+     "\"View …\", hovered half": {
+      "ratio": 12.89,
+      "fg": "rgb(237,238,241)",
+      "bg": "rgb(37,39,43)",
+      "css": "oklch(0.95 0.004 265)",
+      "size": "13px",
+      "weight": "550",
+      "text": "View Search",
+      "notes": [],
+      "box": {
+       "x": 355,
+       "y": 341,
+       "w": 95.71875,
+       "h": 17.546875
+      }
+     },
+     "switcher description, hovered half": {
+      "ratio": 8.04,
+      "fg": "rgb(188,190,194)",
+      "bg": "rgb(37,39,43)",
+      "css": "oklch(0.8 0.006 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Clicks, rankings and the pages to improv",
+      "notes": [],
+      "box": {
+       "x": 355,
+       "y": 309.5,
+       "w": 313.546875,
+       "h": 19.5
+      }
+     },
+     "_pixelCheck": {
+      "computed": "rgb(27,39,36)",
+      "rendered": "rgb(27,39,36)"
+     },
+     "sheet: eyebrow": {
+      "ratio": 6.21,
+      "fg": "rgb(150,152,157)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.68 0.008 265)",
+      "size": "11px",
+      "weight": "400",
+      "text": "Perplexity · checked Dec 14",
+      "notes": [],
+      "box": {
+       "x": 912,
+       "y": 30,
+       "w": 448,
+       "h": 16.5
+      }
+     },
+     "sheet: result sentence, mentioned": {
+      "ratio": 9.78,
+      "fg": "rgb(128,208,162)",
+      "bg": "rgb(22,23,26)",
+      "css": "color(srgb 0.500217 0.816371 0.634963)",
+      "size": "15px",
+      "weight": "550",
+      "text": "Perplexity mentioned Paper & Pixel, 2nd ",
+      "notes": [],
+      "box": {
+       "x": 936,
+       "y": 95.1875,
+       "w": 472,
+       "h": 43.5
+      }
+     },
+     "sheet: section label": {
+      "ratio": 6.21,
+      "fg": "rgb(150,152,157)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.68 0.008 265)",
+      "size": "12px",
+      "weight": "500",
+      "text": "What Perplexity answered",
+      "notes": [],
+      "box": {
+       "x": 912,
+       "y": 162.6875,
+       "w": 496,
+       "h": 18
+      }
+     },
+     "sheet: highlighted business": {
+      "ratio": 15.45,
+      "fg": "rgb(237,238,241)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.95 0.004 265)",
+      "size": "16px",
+      "weight": "400",
+      "text": "Paper & Pixel",
+      "notes": [
+       "background-image on mark.mark-hl"
+      ],
+      "box": {
+       "x": 929.125,
+       "y": 269.859375,
+       "w": 97.875,
+       "h": 21
+      }
+     },
+     "sheet: source": {
+      "ratio": 15.45,
+      "fg": "rgb(237,238,241)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.95 0.004 265)",
+      "size": "12px",
+      "weight": "400",
+      "text": "paperpixel.test/blog/studio-tools",
+      "notes": [],
+      "box": {
+       "x": 927,
+       "y": 448.8125,
+       "w": 237.609375,
+       "h": 18
+      }
+     },
+     "sheet: \"Your site\" tag": {
+      "ratio": 7.95,
+      "fg": "rgb(128,208,162)",
+      "bg": "rgb(29,44,39)",
+      "css": "color(srgb 0.500217 0.816371 0.634963)",
+      "size": "12px",
+      "weight": "500",
+      "text": "Your site",
+      "notes": [],
+      "box": {
+       "x": 1172.609375,
+       "y": 447.8125,
+       "w": 62.515625,
+       "h": 20.796875
+      }
+     },
+     "sheet: result sentence, missed": {
+      "ratio": 15.45,
+      "fg": "rgb(237,238,241)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.95 0.004 265)",
+      "size": "15px",
+      "weight": "550",
+      "text": "Perplexity didn’t mention Paper & Pixel ",
+      "notes": [],
+      "box": {
+       "x": 936,
+       "y": 95.1875,
+       "w": 378.484375,
+       "h": 21.75
+      }
+     },
+     "sheet: calendar link": {
+      "ratio": 15.45,
+      "fg": "rgb(237,238,241)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.95 0.004 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Add a topic to your calendar",
+      "notes": [],
+      "box": {
+       "x": 912,
+       "y": 462.140625,
+       "w": 432,
+       "h": 36.5
+      }
+     },
+     "sheet: uncollected text": {
+      "ratio": 6.21,
+      "fg": "rgb(150,152,157)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.68 0.008 265)",
+      "size": "15px",
+      "weight": "400",
+      "text": "Radar hasn’t collected Claude’s answer t",
+      "notes": [],
+      "box": {
+       "x": 912,
+       "y": 95.1875,
+       "w": 496,
+       "h": 45
+      }
+     },
+     "add box placeholder": {
+      "css": "rgb(117, 117, 117)",
+      "opacity": "1"
+     },
+     "result: \"Checking…\"": {
+      "ratio": 8.63,
+      "fg": "rgb(249,158,101)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.78 0.13 52)",
+      "size": "12.5px",
+      "weight": "550",
+      "text": "Checking…",
+      "notes": [],
+      "box": {
+       "x": 361,
+       "y": 1438.515625,
+       "w": 63.75,
+       "h": 16.25
+      }
+     },
+     "question verdict, waiting": {
+      "ratio": 6.21,
+      "fg": "rgb(150,152,157)",
+      "bg": "rgb(22,23,26)",
+      "css": "oklch(0.68 0.008 265)",
+      "size": "13px",
+      "weight": "400",
+      "text": "Waiting for answers",
+      "notes": [],
+      "box": {
+       "x": 1224.421875,
+       "y": 962.203125,
+       "w": 117.578125,
+       "h": 19.5
+      }
+     }
+    },
+    "below": []
+   }
+  },
+  {
+   "name": "AC10 pinned appearance (data-theme on the root) gives the same colours as the emulated scheme",
+   "status": "pass",
+   "ms": 2785,
+   "detail": {
+    "dark": "pinned over light system: identical",
+    "light": "pinned over dark system: identical"
+   }
+  },
+  {
+   "name": "AC10 reduced motion is respected: transitions and the pulse stop, the return to the top is instant",
+   "status": "pass",
+   "ms": 1517,
+   "detail": {
+    "reduce": {
+     "styles": {
+      "tab": {
+       "transition": "1e-06s",
+       "animation": "none 1e-06s"
+      },
+      "arrow": {
+       "transition": "1e-06s",
+       "animation": "none 1e-06s"
+      },
+      "next": {
+       "transition": "1e-06s",
+       "animation": "none 1e-06s"
+      },
+      "result": {
+       "transition": "1e-06s",
+       "animation": "none 1e-06s"
+      },
+      "panel": {
+       "transition": "1e-06s",
+       "animation": "up 1e-06s"
+      },
+      "pulse": {
+       "transition": "1e-06s",
+       "animation": "none 0s"
+      }
+     },
+     "scroll": {
+      "from": 1365,
+      "immediately": 0
+     }
+    },
+    "no-preference": {
+     "styles": {
+      "tab": {
+       "transition": "0.2s, 0.2s, 0.2s",
+       "animation": "none 0s"
+      },
+      "arrow": {
+       "transition": "0.2s",
+       "animation": "none 0s"
+      },
+      "next": {
+       "transition": "0.2s, 0.2s",
+       "animation": "none 0s"
+      },
+      "result": {
+       "transition": "0.15s, 0.15s, 0.15s",
+       "animation": "none 0s"
+      },
+      "panel": {
+       "transition": "0s",
+       "animation": "up 0.5s"
+      },
+      "pulse": {
+       "transition": "0s",
+       "animation": "pulse 1.6s"
+      }
+     },
+     "scroll": {
+      "from": 1365,
+      "immediately": 1365
+     }
+    }
+   }
+  },
+  {
+   "name": "Console: no errors or React warnings on the Performance page during this run",
+   "status": "pass",
+   "ms": 0,
+   "detail": {
+    "messages": 6,
+    "fromDeliberateFailures": [
+     "400 /performance?tab=ai",
+     "500 /performance?tab=ai",
+     "403 /performance?tab=ai",
+     "403 /performance?tab=ai",
+     "500 /performance?tab=ai",
+     "500 /performance?tab=ai"
+    ],
+    "other": 0
+   }
+  }
+ ],
+ "console": [
+  {
+   "base": "http://localhost:3871",
+   "url": "/performance?tab=ai",
+   "type": "error",
+   "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+   "src": "/api/b/604e55c6-d53c-4d88-abae-52a2593bdea1/act"
+  },
+  {
+   "base": "http://localhost:3871",
+   "url": "/performance?tab=ai",
+   "type": "error",
+   "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+   "src": "/api/b/604e55c6-d53c-4d88-abae-52a2593bdea1/act"
+  },
+  {
+   "base": "http://localhost:3871",
+   "url": "/performance?tab=ai",
+   "type": "error",
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+   "src": "/api/b/cfb6b479-efa6-49b3-9c49-4490e037c00a/act"
+  },
+  {
+   "base": "http://localhost:3871",
+   "url": "/performance?tab=ai",
+   "type": "error",
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+   "src": "/api/b/cfb6b479-efa6-49b3-9c49-4490e037c00a/act"
+  },
+  {
+   "base": "http://localhost:3871",
+   "url": "/performance?tab=ai",
+   "type": "error",
+   "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+   "src": "/api/b/cfb6b479-efa6-49b3-9c49-4490e037c00a/act"
+  },
+  {
+   "base": "http://localhost:3871",
+   "url": "/performance?tab=ai",
+   "type": "error",
+   "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+   "src": "/api/b/cfb6b479-efa6-49b3-9c49-4490e037c00a/act"
+  }
+ ]
+}
