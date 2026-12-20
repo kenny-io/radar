@@ -74,22 +74,16 @@ export function backlinkLostEmail(p: { appUrl: string; page: string; displayPage
   ].join('\n\n') };
 }
 
-/** `sourceLabel` names the `sourceUrl` link (default "Open conversation", the Daily Brief's source; a pull request says so). */
-export interface AutopilotEmailItem { title: string; reason: string; href: string; text?: string; sourceUrl?: string; sourceLabel?: string }
-/** Action details come from the saved Autopilot handoff, never an invented completion claim. */
-export function autopilotHandoffEmail(p: { appUrl: string; businessName: string; items: AutopilotEmailItem[]; manageUrl: string }): LegacyEmail {
-  const business = name(p.businessName), count = p.items.length;
-  const source = (value?: string) => { try { const u = new URL(value || ''); return ['http:', 'https:'].includes(u.protocol) ? u.href : null; } catch { return null; } };
-  return { subject: `Radar Autopilot: ${count} ${count === 1 ? 'action needs' : 'actions need'} you · ${business}`, text: [
-    `Autopilot needs your help with ${count === 1 ? 'this action' : `these ${count} actions`} for ${business}:`,
-    ...p.items.map((item, index) => [
-      `${index + 1}. ${item.title}`, item.reason,
-      ...(source(item.sourceUrl) ? [`${item.sourceLabel || 'Open conversation'}: ${source(item.sourceUrl)}`] : []),
-      `Review in Radar: ${item.href}`,
-      ...(item.text ? [`Prepared draft:\n${item.text}`] : []),
-    ].join('\n\n')),
-    `Manage Autopilot: ${p.manageUrl}`,
-    'You’re receiving this because Autopilot is on for this business. You can turn it off in Autopilot settings.',
+/** The Friday summary contains no drafts or external conversation links. */
+export function autopilotHandoffEmail(p: { appUrl: string; businessName: string; count: number; dashboardUrl: string; manageUrl: string }): LegacyEmail {
+  const business = name(p.businessName);
+  return { subject: `Help more customers discover ${business} this week`, text: [
+    `Sharing useful posts and replying to questions regularly can help more customers find ${business}.`,
+    `Radar has ${p.count} ${p.count === 1 ? 'action' : 'actions'} waiting for you. Open Activity on your Radar dashboard and choose Review to finish each one.`,
+    `Review pending actions on your dashboard
+${p.dashboardUrl}`,
+    `You’ll get this Friday summary only when Autopilot has work waiting for you. Manage Autopilot in Settings
+${p.manageUrl}`,
     footer(p.appUrl),
   ].join('\n\n') };
 }

@@ -10,6 +10,8 @@ import { autopilotOf } from './policy';
 import { runAutopilot } from './run';
 import { enqueueHandoff, deliverHandoff, businessHref } from './handoff';
 import { canRun } from './guard';
+import { pruneNotifications } from '@/server/jobs/maintenance';
+import { visibleTo } from '../activity';
 import { jobDefs, type JobCtx } from '@/server/jobs/queue';
 import { todayIn, addDays } from '@/lib/format';
 import { zonedTimeToUtc } from '@/lib/socialPublish';
@@ -35,6 +37,11 @@ const date = todayIn('UTC');
 const profile = defaultProfile('autopilot.test'); profile.business.name = 'Autopilot tests'; profile.business.offerings = ['Calendar time tracking']; profile.audience.segments = ['Freelance designers']; profile.audience.needs = ['Track billable time'];
 const context = async (role: ActCtx['role'] = 'Owner') => ({ user: { id: uid, name: 'Autopilot owner', email: 'autopilot@test.local' }, bid, role, biz: await getBiz(bid) } as ActCtx);
 const rows = (kind?: string) => db.select().from(S.jobs).where(and(eq(S.jobs.businessId, bid), ...(kind ? [eq(S.jobs.kind, kind)] : [])));
+const notices = async (part = '') => (await db.select().from(S.notifications).where(and(eq(S.notifications.businessId, bid), eq(S.notifications.userId, uid)))).map(n => n.payload).filter(n => n.msg.includes(part));
+const noticeKeys = async (activation: string) => {
+  const prefix = `autopilot-notice:${bid}:${uid}:${activation}:`;
+  return (await db.select().from(S.cronMarks).where(like(S.cronMarks.key, prefix + '%'))).map(m => m.key.slice(prefix.length));
+};
 const runCtx = (activationId: string): JobCtx<any> => ({ businessId: bid, payload: { activationId }, attempt: 1, job: { id: randomUUID(), maxAttempts: 3 } as any, progress: async () => {}, touch: async () => {} });
 const topic = (id: string, day = addDays(date, 1)) => ({ id, businessId: bid, date: day, title: 'Saved title ' + id, kw: 'saved ' + id, type: 'Guide', status: 'proposed' });
 
@@ -48,6 +55,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Autopilot program (database)', () =>
   beforeEach(async () => {
     vi.restoreAllMocks(); setAdapterForTests('x', null);
     await db.delete(S.jobs).where(eq(S.jobs.businessId, bid));
+    await db.delete(S.notifications).where(eq(S.notifications.businessId, bid));
     await db.delete(S.cronMarks).where(like(S.cronMarks.key, `%${bid}%`));
     await db.delete(S.calendarEntries).where(eq(S.calendarEntries.businessId, bid));
     await db.delete(S.socialPacks).where(eq(S.socialPacks.businessId, bid));
@@ -111,26 +119,27 @@ describe.skipIf(!process.env.DATABASE_URL)('Autopilot program (database)', () =>
     await setAutopilot(await context(), false);
     expect(await jobDefs().get('calendar.generate')!.run(c)).toMatchObject({ skipped: 'autopilot_off' });
   }, 30_000);
-  it('manual replies are handed to owner with selected edits; repeated runs dedupe and a late arrival gets no second email that day', async () => {
+  it('manual replies notify only the owner, keep edits in the brief, and deduplicate late arrivals', async () => {
     await setAutopilot(await context(), true); const a = autopilotOf(await getBiz(bid));
     const item = { id: 'reddit-1', kind: 'reply', plat: 'reddit', title: 'Help with tracking', url: 'https://www.reddit.com/r/test/comments/1', tag: 'A question', why: 'Relevant', drafts: { help: 'Original draft' }, edits: { help: 'My prepared reply' }, mention: false, st: 'open' };
     await db.insert(S.briefDays).values({ businessId: bid, date, scannedAt: '08:00', items: [item] });
     await runAutopilot(runCtx(a.activationId!)); await runAutopilot(runCtx(a.activationId!));
-    const mailJobs = await rows('autopilot.handoff'); const matching = mailJobs.filter(j => JSON.stringify(j.payload).includes('My prepared reply')); expect(matching).toHaveLength(1);
-    const mail = matching[0]; const payload = mail.payload as any;
-    expect(payload.items.find((i: any) => i.key.includes('reddit-1'))).toMatchObject({ text: 'My prepared reply', sourceUrl: item.url });
-    expect((await db.select().from(S.briefDays).where(eq(S.briefDays.businessId, bid)))[0].items[0].st).toBe('open');
-    const c = { ...runCtx(a.activationId!), job: mail, payload, attempt: 1 };
-    await deliverHandoff(c); await deliverHandoff(c);
-    const outbox = await db.select().from(S.outboxEmails).where(like(S.outboxEmails.subject, '%Autopilot tests%'));
-    expect(outbox.filter(m => m.text.includes('My prepared reply'))).toHaveLength(1);
-    expect(outbox.find(m => m.text.includes('My prepared reply'))?.to).toBe((await db.select().from(S.users).where(eq(S.users.id, uid)))[0].email);
+    expect(await notices(item.title)).toEqual([{ msg: expect.stringContaining('Open the conversation'), tone: 'signal', action: { label: 'Review', href: `/brief?date=${date}&item=reddit-1` } }]);
+    const recipients = await db.select({ userId: S.notifications.userId }).from(S.notifications).where(eq(S.notifications.businessId, bid));
+    expect([...new Set(recipients.map(r => r.userId))]).toEqual([uid]);
+    expect(await db.select().from(S.notifications).where(visibleTo(bid, randomUUID()))).toEqual([]);
+    const saved = (await db.select().from(S.briefDays).where(eq(S.briefDays.businessId, bid)))[0].items[0];
+    expect(saved).toMatchObject({ st: 'open', edits: { help: 'My prepared reply' }, url: item.url });
+    const mailJobs = await rows('autopilot.handoff');
+
     await db.update(S.briefDays).set({ items: [item, { ...item, id: 'reddit-2', title: 'Late arrival' }] }).where(and(eq(S.briefDays.businessId, bid), eq(S.briefDays.date, date)));
     await runAutopilot(runCtx(a.activationId!)); await runAutopilot(runCtx(a.activationId!));
-    expect(mailJobs).toHaveLength(1); expect(await rows('autopilot.handoff')).toHaveLength(1);
+    expect(await notices('Late arrival')).toHaveLength(1);
+    expect(await notices(item.title)).toHaveLength(1);
+    expect(await rows('autopilot.handoff')).toHaveLength(mailJobs.length);
     await db.delete(S.outboxEmails).where(like(S.outboxEmails.subject, '%Autopilot tests%'));
   });
-  it('names its own open and closed GitHub pull requests once each in the daily handoff email (PR-8)', async () => {
+  it('names its own open and closed GitHub pull requests once each in Activity (PR-8)', async () => {
     await setAutopilot(await context(), true); const a = autopilotOf(await getBiz(bid));
     await db.insert(S.briefDays).values({ businessId: bid, date, scannedAt: '08:00', items: [] });
     const pr = 'https://github.com/fieldnote/site/pull/12';
@@ -140,22 +149,19 @@ describe.skipIf(!process.env.DATABASE_URL)('Autopilot program (database)', () =>
       { ...topic('pr-open-other', addDays(date, -3)), status: 'pr_open', publishedUrl: pr, autopilotActivationId: null },   // not this program's
     ]);
     await runAutopilot(runCtx(a.activationId!)); await runAutopilot(runCtx(a.activationId!));
-    const items = (await rows('autopilot.handoff')).flatMap(j => (j.payload as any).items as any[]);
-    expect(items.filter(i => i.key.startsWith('pr-')).sort((x, y) => (x.key < y.key ? 1 : -1))).toEqual([
-      expect.objectContaining({ key: 'pr-open:pr-open-1', title: 'Merge the pull request to publish “Saved title pr-open-1”', sourceUrl: pr, sourceLabel: 'View pull request', href: businessHref(bid, '/article/pr-open-1') }),
-      expect.objectContaining({ key: 'pr-closed:pr-closed-1', title: '“Saved title pr-closed-1” was not published', reason: expect.stringContaining('reopen the pull request or publish it again') }),
-    ]);
-    const [mail] = await rows('autopilot.handoff');
-    await deliverHandoff({ ...runCtx(a.activationId!), job: mail, payload: mail.payload, attempt: 1 });
-    const outbox = await db.select().from(S.outboxEmails).where(like(S.outboxEmails.subject, '%Autopilot tests%'));
-    expect(outbox.filter(m => m.text.includes(`View pull request: ${pr}`))).toHaveLength(1);
-    expect(outbox.some(m => m.text.includes('Open conversation: https://github.com'))).toBe(false);
-    await db.delete(S.outboxEmails).where(like(S.outboxEmails.subject, '%Autopilot tests%'));
+    const items = await notices('Saved title pr-');
+    expect(items).toHaveLength(2);
+    expect(items).toEqual(expect.arrayContaining([
+      expect.objectContaining({ msg: expect.stringContaining('Merge the pull request to publish “Saved title pr-open-1”'), action: { label: 'Review', href: '/article/pr-open-1' } }),
+      expect.objectContaining({ msg: expect.stringContaining('reopen the pull request or publish it again'), action: { label: 'Review', href: '/article/pr-closed-1' } }),
+    ]));
   });
   it('owner email jobs persist exact payloads and explicit retry revives terminal failure with same job id', async () => {
+    const date = '2026-11-13';
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(date + 'T12:00:00Z'));
     await setAutopilot(await context(), true); const a = autopilotOf(await getBiz(bid));
-    expect(await enqueueHandoff(bid, a.activationId!, { date, ready: true, items: [{ key: 'one', title: 'Manual action', reason: 'Needs owner', href: businessHref(bid, '/brief') }] })).toBe(1);
-    const [mail] = await rows('autopilot.handoff'); expect(mail.payload).toMatchObject({ day: date, items: [{ key: 'one' }] });
+    expect(await enqueueHandoff(bid, a.activationId!, { date, ready: true, items: [{ key: 'one', title: 'Manual action', reason: 'Needs owner', href: '/brief' }] })).toBe(1);
+    const [mail] = await rows('autopilot.handoff'); expect(mail.payload).toMatchObject({ day: date, weekly: true, items: [{ key: 'one' }] });
     await db.update(S.jobs).set({ status: 'failed', attempts: 4 }).where(eq(S.jobs.id, mail.id));
     await requestAutopilotRun(await context());
     const [retried] = await rows('autopilot.handoff'); expect(retried.id).toBe(mail.id); expect(retried.status).toBe('queued'); expect(retried.payload).toEqual(mail.payload); expect(retried.attempts).toBe(0);
@@ -212,8 +218,10 @@ describe.skipIf(!process.env.DATABASE_URL)('Autopilot program (database)', () =>
     expect(pubs).toHaveLength(1); expect(pubs[0]).toMatchObject({ platform: 'instagram', status: 'scheduled', autopilotActivationId: a.activationId });
     const pack = (await getPack(bid, packId))!; expect(pack.posts.instagram?.imageMeta?.type).toBe('image/jpeg');
     expect(pack.posts.tiktok?.publishOptions?.tiktok?.consent).not.toBe(true); expect(pack.posts.youtube?.video).toBeUndefined();
-    const handoffs = (await rows('autopilot.handoff')).flatMap(j => (j.payload as any).items as { key: string; href: string }[]);
-    expect(handoffs).toEqual(expect.arrayContaining([expect.objectContaining({ key: `pack:${packId}:tiktok`, href: expect.stringContaining('plat%3Dtiktok') }), expect.objectContaining({ key: `pack:${packId}:youtube`, href: expect.stringContaining('auto%3Dtrue'), reason: 'YouTube will remain a draft until the owner chooses visibility and audience.' })]));
+    expect(await noticeKeys(a.activationId!)).toEqual(expect.arrayContaining([`pack:${packId}:tiktok`, `pack:${packId}:youtube`]));
+    expect((await notices()).map(n => n.action?.href)).toContainEqual(expect.stringContaining('plat=tiktok'));
+    expect(await notices('YouTube will remain a draft until the owner chooses visibility and audience.')).toMatchObject([{ action: { href: '/social?auto=true' } }]);
+
     expect((await getBiz(bid)).socialAuto).toMatchObject({ on: false, post: 'library' });
   }, 30_000);
   it('a concurrent manual publication cannot be overwritten by the program scheduling upsert', async () => {
@@ -262,7 +270,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Autopilot program (database)', () =>
     await db.insert(S.briefDays).values({ businessId: bid, date, scannedAt: '08:00', items: [post('li-profile', 'linkedin'), post('li-page', 'linkedin', 'company'), post('x-ok', 'x')] });
     await runAutopilot(runCtx(a.activationId!)); await runAutopilot(runCtx(a.activationId!)); await runAutopilot(runCtx(a.activationId!));
     expect(reported.mock.calls.map(c => [c[1].operation, (c[0] as any)?.code])).toEqual([]);
-    const told = (await rows('autopilot.handoff')).flatMap(j => (j.payload as any).items as { key: string }[]).map(i => i.key).filter(k => /li[-_]/.test(k));
+    const told = (await noticeKeys(a.activationId!)).filter(k => /li[-_]/.test(k));
     expect(told.sort()).toEqual(['social:li_page', 'social:li_profile']);
     const pubs = await db.select().from(S.socialPubs).where(eq(S.socialPubs.businessId, bid));
     expect(pubs.map(p => [p.platform, p.status])).toEqual([['x', 'scheduled']]);
@@ -280,8 +288,9 @@ describe.skipIf(!process.env.DATABASE_URL)('Autopilot program (database)', () =>
     await jobDefs().get('social.autoRun')!.run({ ...runCtx(a.activationId!), job, payload: job.payload });
     await runAutopilot(runCtx(a.activationId!)); await runAutopilot(runCtx(a.activationId!));
     expect(reported.mock.calls.map(c => [c[1].operation, (c[0] as any)?.code])).toEqual([]);
-    const told = (await rows('autopilot.handoff')).flatMap(j => (j.payload as any).items as { key: string; title: string }[]).filter(i => /pack:|social:/.test(i.key));
-    expect(told.map(i => [i.key, i.title])).toEqual([['social:li_profile', 'Your linkedin post needs attention']]);
+    expect((await noticeKeys(a.activationId!)).filter(k => /pack:|social:/.test(k))).toEqual(['social:li_profile']);
+    expect(await notices('Your linkedin post needs attention')).toHaveLength(1);
+
     expect(await db.select().from(S.socialPubs).where(eq(S.socialPubs.businessId, bid))).toHaveLength(0);
   }, 30_000);
   it('a refusal the owner cannot fix is reported: an expired account stays quiet, a schedule in the past does not', async () => {
@@ -305,20 +314,20 @@ describe.skipIf(!process.env.DATABASE_URL)('Autopilot program (database)', () =>
     await db.insert(S.briefDays).values({ businessId: bid, date, scannedAt: '08:00', items: [{ id: 'x-1', kind: 'post', pl: 'x', plats: ['x'], title: 'Post', tag: 'An idea', why: 'Relevant', drafts: { x: 'Prepared' }, edits: {}, mention: false, st: 'open' }] });
     await runAutopilot(runCtx(a.activationId!));
     expect(reported.mock.calls.map(c => [c[1].operation, (c[0] as Error).message])).toEqual([['autopilot.scheduleBrief', 'storage unavailable']]);
-    expect((await rows('autopilot.handoff')).flatMap(j => (j.payload as any).items as { key: string }[]).some(i => i.key === `brief:${date}:x-1`)).toBe(true);
+    expect(await noticeKeys(a.activationId!)).toContain(`brief:${date}:x-1`);
   }, 30_000);
 
-  // One owner email per business-local day. Simulated days are in the past of the real clock: the outbox compares
-  // Date.now() with a database timestamp, and "not ready yet" would be false on the real clock late in the evening.
-  describe('daily owner email cadence', () => {
-    const NY = 'America/New_York', D0 = '2026-11-08', D1 = '2026-11-09', D2 = '2026-11-10', D3 = '2026-11-11', D4 = '2026-11-12', D5 = '2026-11-13';
+  // Two Fridays and the intervening days in business-local time.
+  describe('owner notifications and Friday digest', () => {
+    const NY = 'America/New_York', D0 = '2026-11-05', D1 = '2026-11-06', D2 = '2026-11-07', D3 = '2026-11-08', D4 = '2026-11-09', D5 = '2026-11-13';
+
     let act = '', tz = NY;
     const at = (day: string, hm: string) => vi.setSystemTime(zonedTimeToUtc(day, hm, tz));
     const run = () => runAutopilot(runCtx(act));
     const mails = async () => (await rows('autopilot.handoff')).map(j => j.payload as { day?: string; activationId: string; items: { key: string; title: string }[] }).sort((a, b) => (a.day || '').localeCompare(b.day || ''));
     const keys = async (day: string) => (await mails()).filter(m => m.day === day).flatMap(m => m.items.map(i => i.key)).sort();
     const marks = async () => (await db.select().from(S.cronMarks).where(like(S.cronMarks.key, `%${bid}%`))).map(m => m.key);
-    const told = async (key: string) => (await marks()).includes(`autopilot-handoff:${bid}:${act}:${key}`);
+    const told = async (key: string) => (await noticeKeys(act)).includes(key);
     const reply = (id: string) => ({ id, kind: 'reply', plat: 'reddit', title: 'Thread ' + id, url: 'https://www.reddit.com/r/test/comments/' + id, tag: 'A question', why: 'Relevant', drafts: { help: 'Reply ' + id }, edits: {}, mention: false, st: 'open' });
     const feed = (id: string, pl: 'x' | 'linkedin', text = 'Prepared ' + id) => ({ id, kind: 'post', pl, plats: [pl], title: 'Post ' + id, tag: 'An idea', why: 'Relevant', drafts: { [pl]: text }, edits: {}, mention: false, st: 'open' });
     const brief = (day: string, items: unknown[] = []) => db.insert(S.briefDays).values({ businessId: bid, date: day, scannedAt: '08:00', items: items as any }).onConflictDoUpdate({ target: [S.briefDays.businessId, S.briefDays.date], set: { items: items as any } });
@@ -335,21 +344,23 @@ describe.skipIf(!process.env.DATABASE_URL)('Autopilot program (database)', () =>
       await setAutopilot(await context(), true); act = autopilotOf(await getBiz(bid)).activationId!;
     }
 
-    it('sends nothing before the daily time, then one email with the day\'s work; a late reply waits and is dropped at midnight (A1, A4)', async () => {
+    it('notifies immediately before and after the Friday digest, and all weekend without email', async () => {
       await program({ social: ['reddit'] });
       await brief(D1, [reply('r1'), reply('r2')]);
       at(D1, '07:55'); await run(); expect(await mails()).toHaveLength(0);
+      expect(await notices('Thread r1')).toHaveLength(1);
       await pack(D1, { reddit: { text: 'Daily reddit draft', copiedAt: null } });
       at(D1, '08:10'); await run();
       expect(await mails()).toHaveLength(1);
       expect(await keys(D1)).toEqual(['blog', `brief:${D1}:r1`, `brief:${D1}:r2`, `pack:${packId(D1)}:reddit`]);
       at(D1, '08:15'); await run(); at(D1, '11:00'); await brief(D1, [reply('r1'), reply('r2'), reply('late')]);
       for (const hm of ['11:05', '13:00', '23:55']) { at(D1, hm); await run(); }
-      expect(await mails()).toHaveLength(1); expect(await told(`brief:${D1}:late`)).toBe(false);
+      expect(await mails()).toHaveLength(1); expect(await told(`brief:${D1}:late`)).toBe(true);
       await brief(D2, [reply('n1')]); await pack(D2, { reddit: { text: 'Next reddit draft', copiedAt: null } });
       at(D2, '08:10'); await run(); await run();
-      expect(await mails()).toHaveLength(2);
-      expect(await keys(D2)).toEqual([`brief:${D2}:n1`, `pack:${packId(D2)}:reddit`]);
+      expect(await mails()).toHaveLength(1);
+      expect(await notices('Thread n1')).toHaveLength(1);
+      expect(await told(`pack:${packId(D2)}:reddit`)).toBe(true);
     }, 30_000);
 
     it('waits for the brief until two hours after the daily time, then sends what it has (A2)', async () => {
@@ -373,7 +384,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Autopilot program (database)', () =>
       at(D1, '17:00'); await run(); expect(await keys(D1)).toEqual(['blog']);
     }, 30_000);
 
-    it('a post that fails after the day\'s email is in the next day\'s email only while it is still failed (A5)', async () => {
+    it('the next Friday includes unresolved failures and omits fixed ones', async () => {
       await program(); const x = await account();
       at(D1, '10:00'); await run(); expect(await keys(D1)).toEqual(['blog']);
       at(D1, '14:00'); const stays = await failedPost(x.id, 's:stays:x'), fixed = await failedPost(x.id, 's:fixed:x');
@@ -381,32 +392,34 @@ describe.skipIf(!process.env.DATABASE_URL)('Autopilot program (database)', () =>
       expect(await mails()).toHaveLength(1);
       await db.update(S.socialPubs).set({ status: 'posted' }).where(eq(S.socialPubs.id, fixed.id));
       await brief(D2); at(D2, '08:10'); await run();
-      expect(await keys(D2)).toEqual([`failed-post:${stays.id}`]);
-      at(D3, '10:00'); await run(); expect(await mails()).toHaveLength(2);
+      for (let i = 2; i <= 6; i++) { at(addDays(D1, i), '10:00'); await run(); }
+      expect(await mails()).toHaveLength(1);
+      at(D5, '10:00'); await run(); expect(await mails()).toHaveLength(2);
+      expect(await keys(D5)).toEqual(['blog', `failed-post:${stays.id}`]);
     }, 30_000);
 
-    it('a hand-published daily post that missed its day\'s email is carried one day, unless it was copied (A6)', async () => {
+    it('Thursday posts carry into the Friday summary unless copied (A6)', async () => {
       await program({ social: ['reddit', 'facebook'] });
-      at(D1, '10:00'); await run(); expect(await keys(D1)).toEqual(['blog']);
-      at(D1, '11:00'); await pack(D1, { reddit: { text: 'Late reddit draft', copiedAt: null }, facebook: { text: 'Late facebook draft', copiedAt: null } });
-      at(D1, '11:05'); await run(); expect(await mails()).toHaveLength(1);
-      await db.update(S.socialPacks).set({ data: { id: packId(D1), name: 'Daily post', source: { kind: 'idea', label: 'An idea' }, posts: { reddit: { text: 'Late reddit draft', copiedAt: null }, facebook: { text: 'Late facebook draft', copiedAt: 1 } } } }).where(eq(S.socialPacks.id, packId(D1)));
-      await brief(D2); await pack(D2, { reddit: { text: 'Second reddit draft', copiedAt: null } });
-      at(D2, '08:10'); await run();
-      expect(await keys(D2)).toEqual([`pack:${packId(D1)}:reddit`, `pack:${packId(D2)}:reddit`]);
+      at(D0, '13:00'); await run();
+      at(D0, '14:00'); await pack(D0, { reddit: { text: 'Late reddit draft', copiedAt: null }, facebook: { text: 'Late facebook draft', copiedAt: null } });
+      at(D0, '14:05'); await run(); expect(await mails()).toHaveLength(0);
+      await db.update(S.socialPacks).set({ data: { id: packId(D0), name: 'Daily post', source: { kind: 'idea', label: 'An idea' }, posts: { reddit: { text: 'Late reddit draft', copiedAt: null }, facebook: { text: 'Late facebook draft', copiedAt: 1 } } } }).where(eq(S.socialPacks.id, packId(D0)));
+      await brief(D1); await pack(D1, { reddit: { text: 'Second reddit draft', copiedAt: null } });
+      at(D1, '08:10'); await run();
+      expect(await keys(D1)).toEqual(['blog', `pack:${packId(D0)}:reddit`, `pack:${packId(D1)}:reddit`]);
     }, 30_000);
 
-    it('a hand-published daily post nobody was told about is dropped after the next day (A6)', async () => {
+    it('an old hand-published daily post is dropped after the next day (A6)', async () => {
       await program({ social: ['reddit'] });
-      at(D1, '10:00'); await run();
-      at(D1, '11:00'); await pack(D1, { reddit: { text: 'Late reddit draft', copiedAt: null } });
-      // No run on D2 at all.
-      await brief(D3); await pack(D3, { reddit: { text: 'Third reddit draft', copiedAt: null } });
-      at(D3, '08:10'); await run();
-      expect(await keys(D3)).toEqual([`pack:${packId(D3)}:reddit`]);
+      at(D0, '13:00'); await run();
+      at(D0, '14:00'); await pack(D0, { reddit: { text: 'Late reddit draft', copiedAt: null } });
+      // Skip the intervening week.
+      await brief(D5); await pack(D5, { reddit: { text: 'Third reddit draft', copiedAt: null } });
+      at(D5, '08:10'); await run();
+      expect(await keys(D5)).toEqual(['blog', `pack:${packId(D5)}:reddit`]);
     }, 30_000);
 
-    it('a quiet morning sends nothing; the first problem of the day is emailed at once and the second waits for tomorrow (A7)', async () => {
+    it('a quiet Friday sends nothing until the first problem, then only notifies', async () => {
       await program(); await blog(); const x = await account(); await brief(D1);
       for (const hm of ['08:10', '12:00']) { at(D1, hm); await run(); }
       expect(await mails()).toHaveLength(0); expect(await marks()).not.toContain(`autopilot-day:${bid}:${D1}`);
@@ -415,13 +428,14 @@ describe.skipIf(!process.env.DATABASE_URL)('Autopilot program (database)', () =>
       at(D1, '16:00'); const second = await failedPost(x.id, 's:second:x');
       at(D1, '16:05'); await run(); expect(await mails()).toHaveLength(1);
       await brief(D2); at(D2, '08:10'); await run();
-      expect(await keys(D2)).toEqual([`failed-post:${second.id}`]); expect(await mails()).toHaveLength(2);
+      expect(await told(`failed-post:${second.id}`)).toBe(true); expect(await mails()).toHaveLength(1);
     }, 30_000);
 
     it('two runs at the same moment produce one email and one day mark (A8)', async () => {
       await program(); await brief(D1, [reply('r1')]);
       at(D1, '08:10'); await Promise.all([run(), run(), run()]);
       expect(await mails()).toHaveLength(1);
+      expect(await notices('Thread r1')).toHaveLength(1);
       expect((await marks()).filter(k => k.startsWith('autopilot-day:'))).toEqual([`autopilot-day:${bid}:${D1}`]);
       expect(await keys(D1)).toEqual(['blog', `brief:${D1}:r1`]);
     }, 30_000);
@@ -441,30 +455,36 @@ describe.skipIf(!process.env.DATABASE_URL)('Autopilot program (database)', () =>
       expect(provider.mock.calls.map(call => call[1].headers['Idempotency-Key'])).toEqual([`autopilot-handoff:${job.id}`, `autopilot-handoff:${job.id}`]);
       const outbox = await db.select().from(S.outboxEmails).where(like(S.outboxEmails.text, `%${bid}%`));
       expect(outbox.map(m => m.status)).toEqual(['sent']);
+      expect(outbox[0].to).toBe((await db.select().from(S.users).where(eq(S.users.id, uid)))[0].email);
+      expect(outbox[0].text).toContain(businessHref(bid, '/dashboard?activity=1'));
+      expect(outbox[0].text).toContain('2 actions');
+      expect(outbox[0].text).not.toMatch(/Thread r1|Reply r1|reddit.com|10%/);
       await db.delete(S.outboxEmails).where(like(S.outboxEmails.text, `%${bid}%`));
     }, 30_000);
 
-    it('turning Autopilot off and on again sends no second email that day; the new program tells its standing problems the next day (A11)', async () => {
+    it('turning Autopilot off and on again sends no second email that day; the new program tells its standing problems the next Friday (A11)', async () => {
       await program(); at(D1, '10:00'); await run();
       const [first] = await rows('autopilot.handoff'); const old = act;
       await setAutopilot(await context(), false); await setAutopilot(await context(), true); act = autopilotOf(await getBiz(bid)).activationId!;
       expect(act).not.toBe(old);
       for (const hm of ['10:10', '12:30', '18:00']) { at(D1, hm); await run(); }
-      expect(await mails()).toHaveLength(1); expect(await told('blog')).toBe(false);
+      expect(await mails()).toHaveLength(1); expect(await told('blog')).toBe(true);
       expect(await deliverHandoff({ ...runCtx(old), job: first, payload: first.payload as any, attempt: 1 })).toEqual({ skipped: 'autopilot_off' });
-      at(D2, '10:00'); await run();
-      expect((await mails()).map(m => [m.day, m.activationId, m.items.map(i => i.key)])).toEqual([[D1, old, ['blog']], [D2, act, ['blog']]]);
+      at(D5, '10:00'); await run();
+      expect((await mails()).map(m => [m.day, m.activationId, m.items.map(i => i.key)])).toEqual([[D1, old, ['blog']], [D5, act, ['blog']]]);
     }, 30_000);
 
     it('a missing blog connection is told once, not daily, and again only after it was fixed and broke again (A12)', async () => {
       await program();
       for (const day of [D1, D2, D3]) { at(day, '10:05'); await run(); }
       expect((await mails()).map(m => [m.day, m.items.map(i => i.key)])).toEqual([[D1, ['blog']]]);
+      expect(await notices('Connect your publishing destination')).toHaveLength(1);
       await blog(); at(D4, '10:05'); await run();
       expect(await told('blog')).toBe(false); expect(await mails()).toHaveLength(1);
       await db.delete(S.connections).where(eq(S.connections.businessId, bid));
       at(D5, '10:05'); await run();
       expect((await mails()).map(m => [m.day, m.items.map(i => i.key)])).toEqual([[D1, ['blog']], [D5, ['blog']]]);
+      expect(await notices('Connect your publishing destination')).toHaveLength(2);
     }, 30_000);
 
     it('an unconnected LinkedIn account is one item however many posts it holds up, told once until it is fixed and breaks again (A13)', async () => {
@@ -478,7 +498,8 @@ describe.skipIf(!process.env.DATABASE_URL)('Autopilot program (database)', () =>
       expect((await db.select().from(S.socialPubs).where(eq(S.socialPubs.businessId, bid))).map(p => [p.ch, p.status])).toEqual([['li_profile', 'scheduled'], ['li_profile', 'scheduled']]);
       await db.update(S.socialAccounts).set({ expired: true }).where(eq(S.socialAccounts.id, li.id));
       at(D4, '10:05'); await run(); at(D5, '10:05'); await run();
-      expect((await mails()).map(m => [m.day, m.items.map(i => i.key)])).toEqual([[D1, ['social:li_profile']], [D4, ['social:li_profile']]]);
+      expect((await mails()).map(m => [m.day, m.items.map(i => i.key)])).toEqual([[D1, ['social:li_profile']], [D5, ['social:li_profile']]]);
+      expect((await notices()).filter(n => n.action?.href === '/settings?section=social' || n.msg.includes('linkedin'))).toHaveLength(2);
     }, 30_000);
 
     it('a standing problem on its own still gets its one email (A14)', async () => {
@@ -506,7 +527,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Autopilot program (database)', () =>
       await day(D3, true);
       expect([await told('brief-source'), await told('job:calendar.generate')]).toEqual([false, false]);
       await day(D4, false);
-      expect((await mails()).map(m => [m.day, m.items.map(i => i.key).sort()])).toEqual([[D1, both], [D4, both]]);
+      expect(await notices('Calendar research needs attention')).toHaveLength(2); expect(await notices('A Daily Brief source is unavailable')).toHaveLength(2);
     }, 30_000);
 
     it('a stage that fails every run is told once, not every day', async () => {
@@ -517,73 +538,80 @@ describe.skipIf(!process.env.DATABASE_URL)('Autopilot program (database)', () =>
       broken.mockImplementation(real); at(D3, '10:05'); await run();
       expect(await told('stage:Daily Brief')).toBe(false);
       broken.mockRejectedValue(new Error('storage unavailable')); at(D4, '10:05'); await run();
-      expect((await mails()).map(m => m.day)).toEqual([D1, D4]);
+      expect(await notices('Daily Brief')).toHaveLength(2);
     }, 30_000);
 
-    it('an account that expires after its post was emailed for a publishing check is still announced, once (QA-1)', async () => {
+    it('an account that expires after its post was flagged for a publishing check is still announced, once (QA-1)', async () => {
       await program({ social: ['x'] }); await blog(); const x = await account(); vi.spyOn(failures, 'reportFailure').mockResolvedValue();
       const long = 'word '.repeat(80);
       const day = async (d: string, hm = '10:05') => { await brief(d, [feed('long', 'x', long)]); await pack(d, { x: { text: long, copiedAt: null } }).onConflictDoNothing(); at(d, hm); await run(); };
       await day(D1, '08:10');
       expect(await keys(D1)).toEqual([`brief:${D1}:long`, `pack:${packId(D1)}:x`]);
       at(D1, '12:00'); await db.update(S.socialAccounts).set({ expired: true }).where(eq(S.socialAccounts.id, x.id));
-      at(D1, '12:05'); await run(); expect(await mails()).toHaveLength(1); expect(await told('social:x')).toBe(false);
+      at(D1, '12:05'); await run(); expect(await mails()).toHaveLength(1); expect(await told('social:x')).toBe(true);
       await day(D2); await day(D3);
-      expect((await mails()).map(m => [m.day, m.items.map(i => i.key)])).toEqual([[D1, [`pack:${packId(D1)}:x`, `brief:${D1}:long`]], [D2, ['social:x']]]);
+      expect(await mails()).toHaveLength(1); expect(await notices()).toHaveLength(3);
     }, 30_000);
 
     it('a program turned on today does not carry yesterday\'s hand-published post into its first email', async () => {
-      await program({ social: ['reddit'], enabled: [D2, '07:00'] });
-      await pack(D1, { reddit: { text: 'Yesterday reddit draft', copiedAt: null } }); await pack(D2, { reddit: { text: 'Today reddit draft', copiedAt: null } }); await brief(D2);
-      at(D2, '08:10'); await run();
-      expect(await keys(D2)).toEqual(['blog', `pack:${packId(D2)}:reddit`]);
+      await program({ social: ['reddit'], enabled: [D1, '07:00'] });
+      await pack(D0, { reddit: { text: 'Yesterday reddit draft', copiedAt: null } }); await pack(D1, { reddit: { text: 'Today reddit draft', copiedAt: null } }); await brief(D1);
+      at(D1, '08:10'); await run();
+      expect(await keys(D1)).toEqual(['blog', `pack:${packId(D1)}:reddit`]);
     }, 30_000);
 
     it('a post that fails its own publishing check is that day\'s work, not a standing account problem (A15)', async () => {
       await program(); await blog(); await account(); const reported = vi.spyOn(failures, 'reportFailure').mockResolvedValue();
       for (const d of [D1, D2]) { await brief(d, [feed('long', 'x', 'word '.repeat(80))]); at(d, '10:05'); await run(); }
-      expect((await mails()).map(m => [m.day, m.items.map(i => i.key)])).toEqual([[D1, [`brief:${D1}:long`]], [D2, [`brief:${D2}:long`]]]);
+      expect((await noticeKeys(act)).sort()).toEqual([`brief:${D1}:long`, `brief:${D2}:long`]);
       expect(await told('social:x')).toBe(false); expect(reported).not.toHaveBeenCalled();
     }, 30_000);
 
-    it('the day is the business\'s local day: two emails on one UTC date, and a run that crosses midnight sends none (A16)', async () => {
+    it('uses local Friday even across UTC dates and suppresses a run crossing midnight', async () => {
       await program({ zone: 'Pacific/Auckland' }); await blog(); const x = await account();
       const night = await failedPost(x.id, 's:night:x');
       at(D1, '23:50'); const utc = new Date().toISOString().slice(0, 10); await run();
       const morning = await failedPost(x.id, 's:morning:x'); await brief(D2);
       at(D2, '08:10'); expect(new Date().toISOString().slice(0, 10)).toBe(utc); await run();
-      expect((await mails()).map(m => [m.day, m.items.map(i => i.key)])).toEqual([[D1, [`failed-post:${night.id}`]], [D2, [`failed-post:${morning.id}`]]]);
-      // A run that began on D3 and reaches the email step after local midnight.
-      at(D4, '00:01');
-      expect(await enqueueHandoff(bid, act, { date: D3, ready: true, items: [{ key: 'crossing', title: 'Late', reason: 'Needs owner', href: businessHref(bid, '/brief') }] })).toBe(0);
-      expect(await mails()).toHaveLength(2); expect(await marks()).not.toContain(`autopilot-day:${bid}:${D3}`); expect(await told('crossing')).toBe(false);
+      expect(await keys(D1)).toEqual([`failed-post:${night.id}`]);
+      expect(await told(`failed-post:${morning.id}`)).toBe(true);
+      at(addDays(D5, 1), '00:01');
+      await enqueueHandoff(bid, act, { date: D5, ready: true, items: [{ key: 'crossing', title: 'Late', reason: 'Needs owner', href: '/brief' }] });
+      expect(await mails()).toHaveLength(1); expect(await marks()).not.toContain(`autopilot-day:${bid}:${D5}`);
     }, 30_000);
 
-    it('rollout: a batch the old code already sent today counts as today\'s email; nothing more goes out that day (A18)', async () => {
-      await program({ social: ['linkedin'] }); vi.spyOn(failures, 'reportFailure').mockResolvedValue();
-      const P = `autopilot-handoff:${bid}:${act}:`;
-      await db.insert(S.cronMarks).values([{ key: `${P}blog:${D1}` }, { key: `${P}pack:${packId(D1)}:linkedin` }]);
-      await db.insert(S.jobs).values({ kind: 'autopilot.handoff', businessId: bid, status: 'done', maxAttempts: 4, createdAt: new Date(zonedTimeToUtc(D1, '00:20', NY)), payload: { activationId: act, ownerId: uid, name: 'Autopilot tests', items: [{ key: `blog:${D1}`, title: 'Connect your publishing destination', reason: '', href: '' }] } });
-      await brief(D1, [reply('r1')]); await pack(D1, { linkedin: { text: 'Daily LinkedIn draft', copiedAt: null } });
-      at(D1, '10:05'); await run(); at(D1, '15:00'); await run();
-      expect(await mails()).toHaveLength(1); expect((await mails())[0].day).toBeUndefined();
-      expect(await marks()).toContain(`autopilot-day:${bid}:${D1}`);
-      expect([await told('blog'), await told('social:li_profile')]).toEqual([true, true]);
-      await brief(D2, [reply('n1')]); await pack(D2, { linkedin: { text: 'Next LinkedIn draft', copiedAt: null } });
-      at(D2, '08:10'); await run();
-      expect(await keys(D2)).toEqual([`brief:${D2}:n1`]);
-    }, 30_000);
+    it('restores an unresolved alert once its Activity history has expired', async () => {
+      await program(); at(D1, '10:05'); await run();
+      expect(await notices('Connect your publishing destination')).toHaveLength(1);
+      // Use an epoch cutoff so global maintenance cannot touch other suites' rows.
+      await db.update(S.notifications).set({ createdAt: new Date(0) }).where(eq(S.notifications.businessId, bid));
+      await db.update(S.cronMarks).set({ createdAt: new Date(0) }).where(like(S.cronMarks.key, `autopilot-notice:${bid}:%`));
+      await pruneNotifications(new Date(31 * 864e5));
+      expect(await notices()).toEqual([]);
+      at(addDays(D1, 31), '10:05'); await run(); await run();
+      expect(await notices('Connect your publishing destination')).toHaveLength(1);
+      expect(await mails()).toHaveLength(1);
+    });
 
-    it('rollout: problems the old code told yesterday under per-day keys are not told again by the first new email (A18)', async () => {
-      await program({ social: ['linkedin'] }); vi.spyOn(failures, 'reportFailure').mockResolvedValue();
-      const P = `autopilot-handoff:${bid}:${act}:`;
-      await db.insert(S.cronMarks).values([`blog:${D1}`, `blog-paused:${D1}`, `pack:${packId(D1)}:linkedin`].map(k => ({ key: P + k })));
-      await db.insert(S.jobs).values({ kind: 'autopilot.handoff', businessId: bid, status: 'done', maxAttempts: 4, createdAt: new Date(zonedTimeToUtc(D1, '08:20', NY)), payload: { activationId: act, ownerId: uid, name: 'Autopilot tests', items: [] } });
-      await db.update(S.businesses).set({ blog: { mode: 'review', paused: true } }).where(eq(S.businesses.id, bid));
-      await brief(D2, [reply('n1')]); await pack(D2, { linkedin: { text: 'Next LinkedIn draft', copiedAt: null } });
-      at(D2, '08:10'); await run();
-      expect((await mails()).filter(m => m.day).map(m => [m.day, m.items.map(i => i.key)])).toEqual([[D2, [`brief:${D2}:n1`]]]);
-      expect([await told('blog'), await told('blog-paused'), await told('social:li_profile')]).toEqual([true, true, true]);
-    }, 30_000);
+    it('suppresses queued legacy mail and retries that would reach the owner after Friday', async () => {
+      await program(); at(D1, '10:05'); await run();
+      const [job] = await rows('autopilot.handoff');
+      const c = { ...runCtx(act), job, payload: job.payload };
+      expect(await deliverHandoff({ ...c, payload: { ...job.payload, weekly: undefined } })).toEqual({ skipped: 'legacy_handoff' });
+      at(D2, '00:01');
+      expect(await deliverHandoff(c)).toEqual({ skipped: 'outside_friday' });
+      await db.update(S.jobs).set({ status: 'failed', attempts: 4 }).where(eq(S.jobs.id, job.id));
+      await requestAutopilotRun(await context());
+      expect((await rows('autopilot.handoff'))[0].status).toBe('failed');
+      expect(await db.select().from(S.outboxEmails).where(like(S.outboxEmails.text, `%${bid}%`))).toHaveLength(0);
+    });
+
+    it('keeps the existing daily send cap on rollout Friday without suppressing private notifications', async () => {
+      await program();
+      await db.insert(S.cronMarks).values([{ key: `autopilot-day:${bid}:${D1}` }, { key: `autopilot-handoff:${bid}:${act}:blog` }]);
+      at(D1, '10:05'); await run(); await run();
+      expect(await notices('Connect your publishing destination')).toHaveLength(1);
+      expect(await mails()).toHaveLength(0);
+    });
   });
 });

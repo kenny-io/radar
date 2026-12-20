@@ -2,6 +2,7 @@
 // Daily Brief — port of prototype/radar-brief.jsx on real data (01-screens §4, 02-system §9). With social publishing on
 // (B.social.publishing): Post now / Schedule for X and LinkedIn posts, and Reply now (X's own reply box) for X replies.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useApp } from '@/client/app';
 import { AutoText, Btn, Empty, Field, Icon, Modal, PageHead, Popover, Seg, Sheet, Status, copyText, downloadBlob, sleep } from '@/components/ui';
 import { DL_ERROR, Visual, visualBlob } from '@/components/Visual';
@@ -48,11 +49,11 @@ function patchB(B: Workspace, day: string, id: string, fn: (i: BriefItem) => Bri
 export function DailyBrief() {
   const app = useApp(); const { B, toast } = app;
   const today = B!.today;
-  const [day, setDay] = useState(today); const [sel, setSel] = useState<string | null>(null); const [scan, setScan] = useState<ScanState | null>(null); const [sheet, setSheet] = useState(false); const [mob] = useState(false); const [acct, setAcct] = useState<BriefAccount>('founder');
+  const [day, selectDay] = useState(today); const [sel, setSel] = useState<string | null>(null); const [scan, setScan] = useState<ScanState | null>(null); const [sheet, setSheet] = useState(false); const [mob] = useState(false); const [acct, setAcct] = useState<BriefAccount>('founder');
   const [pendingSel, setPendingSel] = useState<string | null>(null);
   // Phones and narrow windows: a list, then one conversation at a time (with a way back), instead of a long stacked page.
   const narrow = useNarrow(1000); const [opened, setOpened] = useState(false);
-  useEffect(() => { setOpened(false); }, [day]);
+
   /** Local text the user typed that the server hasn't confirmed yet (per item + variant). */
   const [overlay, setOverlay] = useState<Record<string, Record<string, string>>>({});
   const editTimers = useRef<Record<string, any>>({});
@@ -83,6 +84,21 @@ export function DailyBrief() {
   useEffect(() => { if (!sel || !items.find(i => i.id === sel)) { const f = order.find(i => i.st === 'open' || i.st === 'copied'); setSel(f ? f.id : null); } }, [day, cur, items.map(i => i.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
   // A new item from Scan again: switch to its account and select it.
   useEffect(() => { const n = pendingSel ? all.find(i => i.id === pendingSel) : null; if (n) { setAcct(acctOf(n)); setSel(pendingSel); setPendingSel(null); } }, [pendingSel, all.map(i => i.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setDay = (date: string) => { selectDay(date); setOpened(false); };
+  // An Activity link may target another day or the other account, even while Brief is already open.
+  const query = useSearchParams();
+  const linkedDay = query.get('date');
+  const linkedItem = query.get('item');
+  useEffect(() => {
+    if (!linkedDay || !linkedItem || !/^\d{4}-\d{2}-\d{2}$/.test(linkedDay)) return;
+    const item = br.days[linkedDay]?.items.find(i => i.id === linkedItem);
+    if (!item) { toast('This conversation is no longer available.'); return; }
+    selectDay(linkedDay);
+    setAcct(acctOf(item));
+    setSel(item.id);
+    setOpened(true);
+    // Reapply only on navigation, so workspace refreshes never undo a manual selection.
+  }, [linkedDay, linkedItem]); // eslint-disable-line react-hooks/exhaustive-deps
   const switchAcct = (a: BriefAccount) => { setAcct(a); setSel(null); setOpened(false); };
 
   /* ── item writes (optimistic) ── */

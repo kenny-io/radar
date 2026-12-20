@@ -1,0 +1,20 @@
+Email #29A · Three owner actions
+From: Ekene from Radar <notifications@radar.example>
+Reply-To: team@thally.io
+Subject: Help more customers discover Fieldnote this week
+
+Sharing useful posts and replying to questions regularly can help more customers find Fieldnote.
+
+Radar has 3 actions waiting for you. Open Activity on your Radar dashboard and choose Review to finish each one.
+
+Review pending actions on your dashboard
+https://radar.thally.io/api/b/current?id=11111111-1111-4111-8111-111111111111&next=%2Fdashboard%3Factivity%3D1
+
+You’ll get this Friday summary only when Autopilot has work waiting for you. Manage Autopilot in Settings
+https://radar.thally.io/api/b/current?id=11111111-1111-4111-8111-111111111111&next=%2Fsettings%3Fsection%3Dautopilot
+
+Ekene
+Founder, Radar
+team@thally.io
+
+Email preferences: https://radar.thally.io/email-preferences

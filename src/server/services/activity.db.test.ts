@@ -16,6 +16,7 @@ import { Fixtures, type TUser } from '../testing/fixtures';
 import { entryFromRow } from '../workspace';
 import { runJobNow } from '../jobs/queue';
 import { NOTIFICATION_DAYS, pruneNotifications } from '../jobs/maintenance';
+import { workspaceEvents } from '../events/workspace';
 import { notify } from '../notify';
 import { activityUnread, failedJobsOf } from './activity';
 import { POST as ACT } from '@/app/api/b/[bid]/act/route';
@@ -150,6 +151,9 @@ describe.skipIf(!ON)('activity and failed states (database)', () => {
     await as(owner); await act(biz.id, { action: 'activity.seen', input: {} }); await as(editor); await act(biz.id, { action: 'activity.seen', input: {} });
     await new Promise(r => setTimeout(r, 15));
     await db.insert(schema.notifications).values({ businessId: biz.id, userId: editor.id, payload: { msg: 'PRIVATE-TO-EDITOR', tone: 'ok' } });
+    const shared = await workspaceEvents(biz.id);
+    expect(shared.notifications.length).toBeGreaterThan(0);
+    expect(shared.notifications.every(n => n.userId === null)).toBe(true);
     await as(editor); const e = await list(biz.id);
     expect(e.body.data.items[0].msg).toBe('PRIVATE-TO-EDITOR'); expect(e.body.data.unread).toBe(1);
     await as(owner); const o = await list(biz.id, { limit: 50 });
