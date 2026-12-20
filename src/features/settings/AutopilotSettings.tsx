@@ -67,9 +67,9 @@ export function AutopilotSettings({ onSection }: { onSection: (section: 'calenda
           <button type="button" className="unlink" onClick={() => go('social', { auto: true })}>Social draft settings · YouTube choices</button>
         </div>
       </Row>
-      <Row title="When you’re needed" hint="Radar emails the workspace owner.">
+      <Row title="When you’re needed" hint="The workspace owner gets notifications in Activity.">
         {ownerEmail && <span className="small" style={{ overflowWrap: 'anywhere' }}>{ownerEmail}</span>}
-        <p className="small sub">You receive the prepared text and a link for actions Radar can’t take, including Reddit comments and other replies. Missing connections and publishing problems also reach your inbox.</p>
+        <p className="small sub">Open the bell to review prepared replies, reconnect accounts or fix publishing problems. On Fridays, Radar emails the owner a summary only if actions are still waiting.</p>
         <p className="xs sub">Search and visibility monitoring keep running. Backlink participation follows your existing opt-in.</p>
       </Row>
       <Row title="Latest activity" hint={lastRun ? `Last checked ${lastRun} · ${B.tz}` : 'The first check starts when Autopilot is turned on.'}>

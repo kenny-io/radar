@@ -18,8 +18,9 @@ const rows = (email: string) => db.select().from(schema.outboxEmails).where(eq(s
 async function owner() { const u=await F.user(); recipients.push(u.email); const b=await F.biz(u); await db.update(schema.businesses).set({timezone:'UTC'}).where(eq(schema.businesses.id,b.id)); return {u,b}; }
 async function master(bid: string, on: boolean, activationId='main-integration-activation') { await db.update(schema.businesses).set({autopilot:{enabled:on,activationId,enabledAt:now.toISOString()}}).where(eq(schema.businesses.id,bid)); }
 async function handoff() {
+  vi.setSystemTime(new Date('2026-11-13T12:00:00Z'));
   const {u,b}=await owner(); await master(b.id,true);
-  const ctx: JobCtx<HandoffPayload>={ businessId:b.id,payload:{activationId:'main-integration-activation',ownerId:u.id,name:'Private business',items:[{key:'reply',title:'Review a reply',reason:'Replies need you',href:env.appUrl+'/brief',text:'Private saved reply',sourceUrl:'https://example.com/thread'}]},attempt:1,job:{id:randomUUID(),maxAttempts:4} as any,progress:async()=>{},touch:async()=>{} };
+  const ctx: JobCtx<HandoffPayload>={ businessId:b.id,payload:{day:'2026-11-13',weekly:true,activationId:'main-integration-activation',ownerId:u.id,name:'Private business',items:[{key:'reply',title:'Review a reply',reason:'Replies need you',href:env.appUrl+'/brief',text:'Private saved reply',sourceUrl:'https://example.com/thread'}]},attempt:1,job:{id:randomUUID(),maxAttempts:4} as any,progress:async()=>{},touch:async()=>{} };
   return {u,b,ctx};
 }
 describe.skipIf(!process.env.DATABASE_URL)('deployed Autopilot and lifecycle integration (fake mail only)',()=>{
@@ -55,7 +56,12 @@ describe.skipIf(!process.env.DATABASE_URL)('deployed Autopilot and lifecycle int
   it('turns stale-recipient and expired handoff retries into controlled permanent failures',async()=>{
     const {u,b,ctx}=await handoff(),fake=vi.fn(async()=>new Response('',{status:503}));vi.stubGlobal('fetch',fake);await expect(deliverHandoff(ctx)).rejects.toThrow();
     const newEmail='changed-'+u.email;recipients.push(newEmail);await db.update(schema.users).set({email:newEmail,emailVerifiedAt:now}).where(eq(schema.users.id,u.id));
-    await expect(deliverHandoff({...ctx,attempt:2})).rejects.toBeInstanceOf(PermanentJobError);expect(fake).toHaveBeenCalledTimes(1);expect((await getBiz(b.id)).autopilot.lastError).toContain('email address changed');expect((await rows(u.email))[0].text).toContain('Private saved reply');
+    await expect(deliverHandoff({...ctx,attempt:2})).rejects.toBeInstanceOf(PermanentJobError);expect(fake).toHaveBeenCalledTimes(1);expect((await getBiz(b.id)).autopilot.lastError).toContain('email address changed');const sent = (await rows(u.email))[0];
+    expect(sent.text).not.toContain('Private saved reply');
+    expect(sent.text).not.toContain('example.com/thread');
+    expect(sent.text).toContain('1 action waiting');
+    expect(sent.text).toContain(encodeURIComponent('/dashboard?activity=1'));
+    expect(sent.subject + sent.text).toContain('Private business');
     await db.update(schema.users).set({email:u.email}).where(eq(schema.users.id,u.id));await db.update(schema.outboxEmails).set({createdAt:new Date(now.getTime()-23*3600e3)}).where(eq(schema.outboxEmails.to,u.email));
     await expect(deliverHandoff({...ctx,attempt:3})).rejects.toBeInstanceOf(PermanentJobError);expect(fake).toHaveBeenCalledTimes(1);expect((await getBiz(b.id)).autopilot.lastError).toContain('retry window expired');
   });

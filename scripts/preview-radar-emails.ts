@@ -79,10 +79,12 @@ for (const reason of ['missing', 'rel'] as const) legacy(`backlink-lost-${reason
   legacy('ai-weekly-report-no-topic', 'report', 'A missed question is available without a saved Content Calendar topic', 'Same weekly report; no saved topic promised', report({ ...summary, weeklyBiggestMiss: { ...summary.weeklyBiggestMiss, entryId: null } }), 'ai-weekly-report', 'No saved article topic', false);
 }
 const manageUrl = `${origin}/api/b/current?id=${businessId}&next=${encodeURIComponent('/settings?section=autopilot')}`;
-const handoffItem = { title: 'Connect your publishing destination', reason: 'Radar can prepare articles. Connect a blog so Autopilot can publish them.', href: `${origin}/api/b/current?id=${businessId}&next=${encodeURIComponent('/settings?section=publishing')}` };
-const replyItem = { title: 'Reddit: Choosing design tools for a small studio', reason: 'Radar cannot post this comment. Open the conversation and send the prepared reply from your account.', href: `${origin}/api/b/current?id=${businessId}&next=${encodeURIComponent('/brief?date=2026-11-09')}`, sourceUrl: 'https://www.reddit.com/r/design/comments/example', text: 'Start by comparing the tools against one project your studio runs often. Which part of the workflow is slowing you down?' };
-for (const [suffix, scenario, items] of [['actions', 'Two owner actions', [handoffItem, replyItem]], ['reply', 'One conversation and prepared draft', [replyItem]], ['publication', 'Unconfirmed publication', [{ title: 'A LinkedIn post needs attention', reason: 'The provider did not confirm publication. Check your account before trying again to avoid a duplicate.', href: `${origin}/api/b/current?id=${businessId}&next=${encodeURIComponent('/social')}` }]]] as const) {
-  legacy(`autopilot-${suffix}`, 'work', 'Owner-enabled Autopilot has owner actions not yet emailed', 'At most one per business per business-local day, after the daily social time once the day’s brief and pack are processed, two hours later at the latest; a standing problem once per occurrence; activation required; separate from lifecycle cadence', autopilotHandoffEmail({ appUrl: origin, businessName: 'Fieldnote', items: [...items], manageUrl }), 'autopilot-handoff', scenario, suffix === 'actions');
+const dashboardUrl = `${origin}/api/b/current?id=${businessId}&next=${encodeURIComponent('/dashboard?activity=1')}`;
+for (const [suffix, scenario, count] of [['actions', 'Three owner actions', 3], ['reply', 'One owner action', 1]] as const) {
+  legacy(`autopilot-${suffix}`, 'work', 'Autopilot has pending owner actions', 'Once per business on Friday in its local timezone after the daily checks', autopilotHandoffEmail({ appUrl: origin, businessName: 'Fieldnote', day: '2026-12-25',
+    items: [{key: 'brief:2026-12-25:1', href: '/brief'}, {key: 'blog', href: '/settings'}, {key: 'pack:2:x', href: '/social'}].slice(0, count),
+    performance: count > 1 ? 'Your site received 70 Google Search clicks in the seven days ending Dec 22. Matching your best week of the previous three (77 clicks) would mean about 10% more clicks.' : undefined,
+    dashboardUrl, manageUrl }), 'autopilot-handoff', scenario, suffix === 'actions');
 }
 // Permanent review numbers: append new families instead of renumbering existing feedback.
 const familyNumbers: Record<string, number> = {

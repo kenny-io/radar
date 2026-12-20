@@ -1,0 +1,22 @@
+Email #29A · Three owner actions
+From: Ekene from Radar <notifications@radar.example>
+Reply-To: team@thally.io
+Subject: Put your Fieldnote blog to work
+
+A blog can answer questions before customers reach out. Open publishing settings and confirm where Radar should send articles.
+
+Your site received 70 Google Search clicks in the seven days ending Dec 22. Matching your best week of the previous three (77 clicks) would mean about 10% more clicks.
+
+Radar has 3 actions waiting for you. Choose Review in Activity to get started.
+
+Open your Radar dashboard
+https://radar.thally.io/api/b/current?id=11111111-1111-4111-8111-111111111111&next=%2Fdashboard%3Factivity%3D1
+
+You get this Friday summary when Autopilot has work waiting for you. Manage Autopilot in Settings
+https://radar.thally.io/api/b/current?id=11111111-1111-4111-8111-111111111111&next=%2Fsettings%3Fsection%3Dautopilot
+
+Ekene
+Founder, Radar
+team@thally.io
+
+Email preferences: https://radar.thally.io/email-preferences

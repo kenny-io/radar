@@ -27,10 +27,12 @@ export function socialSlot(tz: string, time: string, now = new Date()): { date: 
   return { date: addDays(today, 1), time };
 }
 
+// The YYYY-MM-DD string already identifies a business-local date. Read its weekday without a second zone conversion.
+export const isFriday = (date: string) => new Date(date + 'T00:00:00Z').getUTCDay() === 5;
 export const HANDOFF_WAIT_MS = 2 * 3600e3;
 /** A saved timezone the runtime does not know must not fail a run. */
 export const safeZone = (tz: string) => { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }).format(); return tz; } catch { return 'UTC'; } };
-/** The day's owner email: not before the saved daily time, then as soon as the brief and the daily pack are
+/** Friday summary timing: not before the saved daily time, then as soon as the brief and the daily pack are
  *  processed, and two hours after the program could start at the latest (23:30 local at the very latest). */
 export function handoffReady(o: { tz: string; date: string; time: string; enabledAt: string | null; settled: boolean; now: number }): boolean {
   const tz = safeZone(o.tz); const start = zonedTimeToUtc(o.date, o.time, tz);

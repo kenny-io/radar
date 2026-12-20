@@ -74,22 +74,73 @@ export function backlinkLostEmail(p: { appUrl: string; page: string; displayPage
   ].join('\n\n') };
 }
 
-/** `sourceLabel` names the `sourceUrl` link (default "Open conversation", the Daily Brief's source; a pull request says so). */
-export interface AutopilotEmailItem { title: string; reason: string; href: string; text?: string; sourceUrl?: string; sourceLabel?: string }
-/** Action details come from the saved Autopilot handoff, never an invented completion claim. */
-export function autopilotHandoffEmail(p: { appUrl: string; businessName: string; items: AutopilotEmailItem[]; manageUrl: string }): LegacyEmail {
-  const business = name(p.businessName), count = p.items.length;
-  const source = (value?: string) => { try { const u = new URL(value || ''); return ['http:', 'https:'].includes(u.protocol) ? u.href : null; } catch { return null; } };
-  return { subject: `Radar Autopilot: ${count} ${count === 1 ? 'action needs' : 'actions need'} you · ${business}`, text: [
-    `Autopilot needs your help with ${count === 1 ? 'this action' : `these ${count} actions`} for ${business}:`,
-    ...p.items.map((item, index) => [
-      `${index + 1}. ${item.title}`, item.reason,
-      ...(source(item.sourceUrl) ? [`${item.sourceLabel || 'Open conversation'}: ${source(item.sourceUrl)}`] : []),
-      `Review in Radar: ${item.href}`,
-      ...(item.text ? [`Prepared draft:\n${item.text}`] : []),
-    ].join('\n\n')),
-    `Manage Autopilot: ${p.manageUrl}`,
-    'You’re receiving this because Autopilot is on for this business. You can turn it off in Autopilot settings.',
+type FridayAction = { key: string; href: string };
+function focusOf({ key }: FridayAction) {
+  if (key.startsWith('brief:')) return 'brief';
+  if (key.startsWith('pack:')) return 'social';
+  if (key.startsWith('pr-') || key.startsWith('failed-article:')) return 'article';
+  if (key === 'blog' || key === 'blog-paused') return 'blog';
+  if (key.startsWith('social:') || key.startsWith('failed-post:')) return 'publishing';
+  return 'other';
+}
+
+/** Use only known action types. Never put a thread title, draft, or customer-supplied URL in mail. */
+function fridayCopy(business: string, focus: ReturnType<typeof focusOf>, turn: number) {
+  const options = {
+    brief: [
+      [`Help people discover ${business} through a useful answer`, 'A practical answer can introduce your business to someone who needs it. Review today’s Daily Brief and add a tip from your own experience.'],
+      [`Show what ${business} knows`, 'A concrete example can make your advice easier to trust. Open the Daily Brief draft and add one detail from your work.'],
+      [`Start a conversation around ${business}`, 'A timely contribution can get the right people talking. Check your Daily Brief draft and make sure it’s still timely before sharing.'],
+      [`Make ${business} memorable with a practical tip`, 'People remember advice they can use right away. Pick a Daily Brief draft and lead with the most useful step.'],
+    ],
+    social: [
+      [`Give people a reason to follow ${business}`, 'A useful post can bring readers back for more. Review your social draft and check what it needs before it can go live.'],
+      [`Keep ${business} visible between launches`, 'A steady posting rhythm helps people remember your business. Check the publishing options for your pending social post.'],
+      [`Reach more of your audience with ${business}`, 'Sharing your work where customers already spend time can help them find you. Review the next social post and its publishing settings.'],
+      [`Keep the conversation going for ${business}`, 'A post that answers a customer question can start a conversation. Open your pending social work and check what’s left to publish.'],
+    ],
+    article: [
+      [`Get your next ${business} article in front of readers`, 'A published article gives readers something useful to share. Review the article’s publishing status and the next step in Radar.'],
+      [`Give readers another way to find ${business}`, 'An article can keep bringing people to your site long after publication. Open the saved article and check what’s holding it up.'],
+      [`Make your expertise at ${business} easier to find`, 'Helpful articles give potential customers a way to discover your work through search. Start with the article awaiting publication.'],
+      [`Bring readers back to ${business}`, 'Fresh articles give readers a reason to return. Check the publishing notice on your article before trying to publish again.'],
+    ],
+    blog: [
+      [`Help readers discover ${business} through your blog`, 'Publishing regularly gives people more ways to find your site. Check your blog connection and publishing settings.'],
+      [`Keep your ${business} blog up to date`, 'New articles give customers a reason to return. Review your blog settings to see what’s holding up publishing.'],
+      [`Make it easier to publish for ${business}`, 'A working blog connection can save you a manual publishing step. Check the destination and whether publishing is on.'],
+      [`Put your ${business} blog to work`, 'A blog can answer questions before customers reach out. Open publishing settings and confirm where Radar should send articles.'],
+    ],
+    publishing: [
+      [`Keep ${business} visible on social media`, 'A quick account check can help keep your posting schedule on track. Verify what’s live before retrying any post.'],
+      [`Avoid posting twice for ${business}`, 'Checking the live feed first can prevent duplicate posts. Review the publishing alert and confirm the account is connected.'],
+      [`Get social publishing back on track for ${business}`, 'Resolving a publishing issue can get your work in front of followers. Check the affected social account and its latest posts.'],
+      [`Keep your ${business} posting schedule moving`, 'A regular posting rhythm helps followers stay familiar with your work. Open the social publishing alert and check the account status.'],
+    ],
+    other: [
+      [`Keep marketing moving for ${business}`, 'A quick review can keep your marketing plans on track. Start with the Autopilot notice in Activity.'],
+      [`Make more time for ${business}`, 'Clearing a pending decision can save you a manual follow-up later. Check the next step in Activity.'],
+      [`Keep your plans for ${business} on schedule`, 'Catching a problem early can prevent delays. Review what Autopilot couldn’t finish in Activity.'],
+      [`Help Autopilot do more for ${business}`, 'Resolving a blocker can let Radar take over the next step. Open Activity to see where your input is needed.'],
+    ],
+  };
+  const choices = options[focus];
+  return choices[turn % choices.length];
+}
+
+export function autopilotHandoffEmail(p: { appUrl: string; businessName: string; items: readonly FridayAction[]; day: string; performance?: string; dashboardUrl: string; manageUrl: string }): LegacyEmail {
+  const count = p.items.length;
+  if (!count) throw new Error('A Friday summary requires pending actions');
+  // Rotate topics, then advance each topic's copy. Sorting makes a retry independent of database row order.
+  const topics = [...new Set(p.items.map(focusOf))].sort();
+  const week = Math.floor(Date.parse(p.day + 'T00:00:00Z') / (7 * 864e5));
+  const [subject, lead] = fridayCopy(name(p.businessName), topics[week % topics.length], Math.floor(week / topics.length));
+  return { subject, text: [
+    lead,
+    ...(p.performance ? [p.performance] : []),
+    `Radar has ${count} ${count === 1 ? 'action' : 'actions'} waiting for you. Choose Review in Activity to get started.`,
+    `Open your Radar dashboard\n${p.dashboardUrl}`,
+    `You get this Friday summary when Autopilot has work waiting for you. Manage Autopilot in Settings\n${p.manageUrl}`,
     footer(p.appUrl),
   ].join('\n\n') };
 }

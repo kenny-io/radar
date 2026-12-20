@@ -63,6 +63,17 @@ export function ActivityBell(): React.ReactElement | null {
   useEffect(() => { if (open && live > 0 && st.status === 'ready') load(true); }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { close(); }, [bid, close]);
 
+  // The Friday link first selects the correct business. Wait for its workspace before marking Activity seen.
+  useEffect(() => {
+    if (!bid || B?.id !== bid || app.route.page !== 'dashboard') return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('activity') !== '1') return;
+    url.searchParams.delete('activity');
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    setOpen(true);
+    load();
+  }, [bid, B?.id, app.route.page, load]);
+
   const follow = (href: string) => (ev: React.MouseEvent<HTMLAnchorElement>) => {
     if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return; // a new tab is the browser's business
     ev.preventDefault(); close(); router.push(href);

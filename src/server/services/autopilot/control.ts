@@ -3,7 +3,8 @@ import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { db, schema } from '@/server/db';
 import { RadarError } from '@/server/errors';
 import type { ActCtx } from '@/server/actions/define';
-import { autopilotOf } from './policy';
+import { todayIn } from '@/lib/format';
+import { autopilotOf, isFriday } from './policy';
 
 /** State and first durable run commit together; concurrent toggles never merge stale ctx.biz. */
 export async function setAutopilot(ctx: ActCtx, enabled: boolean) {
@@ -35,7 +36,9 @@ export async function requestAutopilotRun(ctx: ActCtx) {
     const a = autopilotOf(b);
     if (!a.enabled || !a.activationId) throw new RadarError('Turn on Autopilot before running it.', 400, 'autopilot_off');
     // Keep the original mail job id: the persisted outbox/provider key remains idempotent across an explicit retry.
-    await tx.update(schema.jobs).set({ status: 'queued', attempts: 0, runAt: new Date(), finishedAt: null, lockedAt: null, lockedBy: null }).where(and(eq(schema.jobs.businessId, ctx.bid), eq(schema.jobs.kind, 'autopilot.handoff'), eq(schema.jobs.status, 'failed'), sql`${schema.jobs.payload}->>'activationId' = ${a.activationId}`));
+    const day = todayIn(b.timezone);
+    if (isFriday(day)) await tx.update(schema.jobs).set({ status: 'queued', attempts: 0, runAt: new Date(), finishedAt: null, lockedAt: null, lockedBy: null }).where(and(eq(schema.jobs.businessId, ctx.bid), eq(schema.jobs.kind, 'autopilot.handoff'), eq(schema.jobs.status, 'failed'), sql`${schema.jobs.payload}->>'activationId' = ${a.activationId}`,
+      sql`${schema.jobs.payload}->>'weekly' = 'true' AND ${schema.jobs.payload}->>'day' = ${day}`));
     const key = `autopilot.run:${ctx.bid}`;
     const [existing] = await tx.select({ id: schema.jobs.id }).from(schema.jobs).where(and(eq(schema.jobs.singletonKey, key), inArray(schema.jobs.status, ['queued', 'running']))).limit(1);
     if (existing) return { jobId: existing.id };
