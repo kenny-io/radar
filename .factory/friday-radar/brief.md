@@ -5,3 +5,4 @@ Reduce Autopilot inbox fatigue while preserving timely owner actions.
 - AC3. Lead with a discovery benefit without unsubstantiated figures. Give a short count and a link that switches to the correct business dashboard and opens Activity on desktop and mobile. Keep drafts inside the product.
 - AC4. Explain cadence in Settings. Keep other email types and automation schedules unchanged.
 Use existing notifications and jobs. No schema change. Deliver a clean local branch from upstream 4ecf4df5, preserving the older dirty checkout.
+- AC5. Vary Friday messages by week and pending work. Include real performance and percentage comparisons only where supported. Deploy to production and verify the daily sender has stopped.

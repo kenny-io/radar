@@ -5,6 +5,7 @@ import { RadarError } from '@/server/errors';
 import { PermanentJobError } from '@/server/jobs/queue';
 import { autopilotHandoffEmail } from '../legacyContent';
 import { sendMail } from '../mail';
+import { fridayPerformance } from './searchHighlight';
 import { canRun } from './guard';
 import { authorized, isFriday } from './policy';
 import { todayIn } from '@/lib/format';
@@ -64,7 +65,8 @@ export async function deliverHandoff(ctx: JobCtx<HandoffPayload>) {
   if (!owner || owner.guest) return { skipped: 'no_owner' };
   if (!owner.verified) return { skipped: 'unverified_owner' };
   if (!isFriday(p.day) || todayIn(b.timezone) !== p.day) return { skipped: 'outside_friday' };
-  const email = autopilotHandoffEmail({ appUrl: env.appUrl, businessName: p.name, count: p.items.length,
+  const email = autopilotHandoffEmail({ appUrl: env.appUrl, businessName: p.name, items: p.items, day: p.day,
+    performance: await fridayPerformance(bid, p.day),
     dashboardUrl: businessHref(bid, '/dashboard?activity=1'), manageUrl: businessHref(bid, '/settings?section=autopilot') });
   try {
     await sendMail(owner.email, email.subject, email.text, undefined, { idempotencyKey: `autopilot-handoff:${ctx.job.id}` });

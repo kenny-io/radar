@@ -81,7 +81,10 @@ for (const reason of ['missing', 'rel'] as const) legacy(`backlink-lost-${reason
 const manageUrl = `${origin}/api/b/current?id=${businessId}&next=${encodeURIComponent('/settings?section=autopilot')}`;
 const dashboardUrl = `${origin}/api/b/current?id=${businessId}&next=${encodeURIComponent('/dashboard?activity=1')}`;
 for (const [suffix, scenario, count] of [['actions', 'Three owner actions', 3], ['reply', 'One owner action', 1]] as const) {
-  legacy(`autopilot-${suffix}`, 'work', 'Autopilot has pending owner actions', 'Once per business on Friday in its local timezone after the daily checks', autopilotHandoffEmail({ appUrl: origin, businessName: 'Fieldnote', count, dashboardUrl, manageUrl }), 'autopilot-handoff', scenario, suffix === 'actions');
+  legacy(`autopilot-${suffix}`, 'work', 'Autopilot has pending owner actions', 'Once per business on Friday in its local timezone after the daily checks', autopilotHandoffEmail({ appUrl: origin, businessName: 'Fieldnote', day: '2026-12-25',
+    items: [{key: 'brief:2026-12-25:1', href: '/brief'}, {key: 'blog', href: '/settings'}, {key: 'pack:2:x', href: '/social'}].slice(0, count),
+    performance: count > 1 ? 'Your site received 70 Google Search clicks in the seven days ending Dec 22. Matching your best week of the previous three (77 clicks) would mean about 10% more clicks.' : undefined,
+    dashboardUrl, manageUrl }), 'autopilot-handoff', scenario, suffix === 'actions');
 }
 // Permanent review numbers: append new families instead of renumbering existing feedback.
 const familyNumbers: Record<string, number> = {

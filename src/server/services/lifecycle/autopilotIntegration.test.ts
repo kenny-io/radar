@@ -61,7 +61,7 @@ describe.skipIf(!process.env.DATABASE_URL)('deployed Autopilot and lifecycle int
     expect(sent.text).not.toContain('example.com/thread');
     expect(sent.text).toContain('1 action waiting');
     expect(sent.text).toContain(encodeURIComponent('/dashboard?activity=1'));
-    expect(sent.subject).toContain('discover Private business');
+    expect(sent.subject + sent.text).toContain('Private business');
     await db.update(schema.users).set({email:u.email}).where(eq(schema.users.id,u.id));await db.update(schema.outboxEmails).set({createdAt:new Date(now.getTime()-23*3600e3)}).where(eq(schema.outboxEmails.to,u.email));
     await expect(deliverHandoff({...ctx,attempt:3})).rejects.toBeInstanceOf(PermanentJobError);expect(fake).toHaveBeenCalledTimes(1);expect((await getBiz(b.id)).autopilot.lastError).toContain('retry window expired');
   });

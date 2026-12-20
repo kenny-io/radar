@@ -9,6 +9,7 @@ import { setAutopilot, requestAutopilotRun } from './control';
 import { autopilotOf } from './policy';
 import { runAutopilot } from './run';
 import { enqueueHandoff, deliverHandoff, businessHref } from './handoff';
+import { fridayPerformance } from './searchHighlight';
 import { canRun } from './guard';
 import { pruneNotifications } from '@/server/jobs/maintenance';
 import { visibleTo } from '../activity';
@@ -343,6 +344,19 @@ describe.skipIf(!process.env.DATABASE_URL)('Autopilot program (database)', () =>
       vi.useFakeTimers({ toFake: ['Date'] }); at(...(o.enabled || [D0, '12:00']));
       await setAutopilot(await context(), true); act = autopilotOf(await getBiz(bid)).activationId!;
     }
+
+    it('uses only this business’s complete connected Search Console data, excluding stub accounts', async () => {
+      await db.insert(S.gscConnections).values({businessId: bid, property: 'sc-domain:autopilot.test', status: 'connected', lastSyncedThrough: addDays(D1, -3), tokensEnc: encrypt({stub:true})});
+      await db.insert(S.gscRows).values(Array.from({length:28}, (_,i) => ({
+        businessId: bid, kind: 'date' as const, date: addDays(D1, i-30), key: '', clicks: i < 7 ? 11 : 10, impressions: 100, ctr: .1, position: 5
+      })));
+      expect(await fridayPerformance(bid, D1)).toBeUndefined();
+      await db.update(S.gscConnections).set({tokensEnc: encrypt({access_token:'test-only'})}).where(eq(S.gscConnections.businessId, bid));
+      expect(await fridayPerformance(bid, D1)).toContain('10% more clicks');
+      expect(await fridayPerformance(foreign, D1)).toBeUndefined();
+      await db.delete(S.gscConnections).where(eq(S.gscConnections.businessId, bid));
+      expect(await fridayPerformance(bid, D1)).toBeUndefined();
+    });
 
     it('notifies immediately before and after the Friday digest, and all weekend without email', async () => {
       await program({ social: ['reddit'] });
