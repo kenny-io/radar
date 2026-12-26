@@ -192,10 +192,18 @@ export async function startWorker({ concurrency = Number(process.env.WORKER_CONC
     recoverStale().catch(e => reportFailure(e, { source: 'system', operation: 'worker.recoverStale', incidentKey: 'worker.recoverStale' }));
   }, 20_000);
   const loop = async () => {
+    let pollMs = 400;
     while (!stopping) {
       if (active >= concurrency) { await new Promise(r => setTimeout(r, 100)); continue; }
-      const job = await claim(workerId).catch(async e => { await reportFailure(e, { source: 'system', operation: 'worker.claim', incidentKey: 'worker.claim' }); return null; });
-      if (!job) { await new Promise(r => setTimeout(r, 400)); continue; }
+      const job = await claim(workerId).catch(async e => { await reportFailure(e, { source: 'system', operation: 'worker.claim', incidentKey: 'worker.claim' }); });
+      // Only back off after confirmed empty polls while idle. Errors and busy workers keep the normal cadence.
+      if (job === null && active === 0) {
+        await new Promise(r => setTimeout(r, pollMs));
+        pollMs = Math.min(2000, pollMs * 2);
+        continue;
+      }
+      pollMs = 400;
+      if (!job) { await new Promise(r => setTimeout(r, pollMs)); continue; }
       active++;
       execute(job, workerId).catch(e => job.kind === 'observability.alert' ? undefined : reportFailure(e, { source: 'system', operation: 'worker.execute', jobId: job.id, businessId: job.businessId })).finally(() => { active--; });
     }
