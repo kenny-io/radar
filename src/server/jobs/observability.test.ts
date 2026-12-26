@@ -63,6 +63,20 @@ describe('job failure observability', () => {
     expect(state.deliver).not.toHaveBeenCalled();
     expect(state.updates).toContainEqual(expect.objectContaining({ status: 'failed' }));
   });
+  it.each(['done', 'queued'])('releases long deadlines as soon as the attempt settles (%s)', async status => {
+    vi.useFakeTimers();
+    try {
+      defineJob({ kind: state.job.kind, timeoutMs: 20 * 60_000, run: async () => {
+        if (status === 'queued') throw new Error('retry');
+      } });
+      for (let i = 0; i < 100; i++) await runJobNow(state.job.id);
+      expect(state.updates).toHaveLength(100);
+      expect(state.updates.every(update => update.status === status)).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it('does not page for a queue deadline while the final handler can still finish', async () => {
     state.job.attempts = 3;
     let finish!: () => void;

@@ -115,6 +115,21 @@ async function endFailedAttempt(job: JobRow, def: JobDef, workerId: string, e: a
   }
 }
 
+async function runWithDeadline(def: JobDef, ctx: JobCtx) {
+  const attempt = def.run(ctx);
+  if (!def.timeoutMs) return attempt;
+
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new JobDeadlineReached('Job timed out')), def.timeoutMs);
+  });
+  try {
+    return await Promise.race([attempt, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function execute(job: JobRow, workerId: string) {
   return withFailureContext({ source: 'job', operation: job.kind, jobId: job.id, businessId: job.businessId, ref: job.ref, attempt: job.attempts, maxAttempts: job.maxAttempts }, () => executeInContext(job, workerId));
 }
@@ -150,7 +165,7 @@ async function executeInContext(job: JobRow, workerId: string) {
     touch: async () => { if (job.businessId) await bump(job.businessId); },
   };
   try {
-    const result = await (def.timeoutMs ? Promise.race([def.run(ctx), new Promise((_, rej) => setTimeout(() => rej(new JobDeadlineReached('Job timed out')), def.timeoutMs))]) : def.run(ctx));
+    const result = await runWithDeadline(def, ctx);
     if (timer) clearTimeout(timer); await flush();
     await db.update(schema.jobs).set({ status: 'done', result: result ?? null, finishedAt: new Date(), lockedAt: null }).where(owned(job.id, workerId));
     trackSoon(`job.${job.kind}`, { bid: job.businessId, ref: job.ref, props: { status: 'done', attempt: job.attempts, ms: Date.now() - started, result } });
