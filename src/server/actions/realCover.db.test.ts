@@ -83,6 +83,8 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {}); vi.spyOn(console, 'info').mockImplementation(() => {});
 });
 afterAll(async () => {
+  // The two input tests run even when all database fixtures are skipped.
+  if (!process.env.DATABASE_URL) return;
   await clearLimits('sitepic:biz:');
   for (let attempt = 1; ; attempt++) {
     try { await F.cleanup(); break; }

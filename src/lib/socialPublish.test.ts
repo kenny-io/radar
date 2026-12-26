@@ -150,7 +150,11 @@ describe('time zone labels (Intl, any IANA zone)', () => {
     expect(tzLabel('Europe/Berlin', jan)).toEqual({ abbr: 'CET', name: 'Central European Time' });
     expect(tzLabel('Europe/Berlin', jul).abbr).toBe('CEST');
     expect(tzLabel('Asia/Dubai', jul)).toEqual({ abbr: 'GST', name: 'Gulf Standard Time' });
-    expect(tzLabel('Africa/Lagos', jul)).toEqual({ abbr: 'GMT+1', name: 'West Africa Standard Time' });
+    // Node 22 releases ship different ICU names for Lagos. Require the exact generic name for this runtime.
+    const lagos = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Lagos', timeZoneName: 'longGeneric' })
+      .formatToParts(jul).find(part => part.type === 'timeZoneName')?.value;
+    expect(lagos).toMatch(/^West Africa (?:Standard )?Time$/);
+    expect(tzLabel('Africa/Lagos', jul)).toEqual({ abbr: 'GMT+1', name: lagos });
     expect(tzLabel('UTC', jul)).toEqual({ abbr: 'UTC', name: 'Coordinated Universal Time' });
   });
   it('builds the status time and the Schedule window note', () => {
