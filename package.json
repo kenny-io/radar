@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "seo:cards": "node --import tsx scripts/generate-social-cards.ts",
     "test": "vitest run",
+    "test:agent": "vitest run --maxWorkers=2 --minWorkers=1",
     "lint": "tsc --noEmit",
     "db:push": "drizzle-kit push --force",
     "billing:setup": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/billing.ts setup",
